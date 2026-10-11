@@ -14,6 +14,7 @@ import { discoverSkills, buildCompactIndex } from './externalSkills.js';
 import { configureSwordBackend, readLocalUnifiedKey } from './backend.js';
 import { createSharedClient, recentContext } from './shared.js';
 import { resolveModel, listModels } from './model.js';
+import { checkFreeModels, getBestFreeModel } from './freeModels.js';
 import { RagEngine } from './brain/rag.js';
 import { sessions } from './skills/sessions.js';
 import { loadMcpConfig } from './mcpConfig.js';
@@ -92,19 +93,34 @@ async function ensureSkillBlock(cwd) {
 // null so the configured local backend stays in charge. Falling back to "the last
 // provider in the file" would silently hijack every default run — e.g. a stale
 // .sword/providers.json entry would send all traffic to a dead URL and force g4f.
-async function resolveCustomProvider(modelHint, fallbackOnly) {
+export async function resolveCustomProvider(modelHint, fallbackOnly) {
   if (fallbackOnly) return null;
   if (!modelHint) return null;
   const custom = listProviders();
   if (!custom.length) return null;
   const hint = String(modelHint).toLowerCase();
-  const match = custom.find(
+  let match = custom.find(
     p => p.model && p.model.toLowerCase() === hint
       || p.name && p.name.toLowerCase() === hint
       || p.id && p.id.toLowerCase() === hint
   );
+  if (!match) {
+    if (hint.includes(':free') || hint.startsWith('meta-llama/') || hint.startsWith('qwen/') || hint.startsWith('deepseek/')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'openrouter' || p.baseUrl?.includes('openrouter.ai'));
+    } else if (hint.startsWith('gemini-')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'google' || p.baseUrl?.includes('generativelanguage.googleapis.com'));
+    } else if (hint.includes('groq') || hint.startsWith('llama-3.3-70b-versatile')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'groq' || p.baseUrl?.includes('groq.com'));
+    } else if (hint.includes('cerebras') || hint.startsWith('llama3.3-70b')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'cerebras' || p.baseUrl?.includes('cerebras.ai'));
+    } else if (hint.includes('mistral')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'mistral' || p.baseUrl?.includes('mistral.ai'));
+    } else if (hint.includes('freemodel') || hint.startsWith('claude-')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'freemodel' || p.baseUrl?.includes('freemodel.dev'));
+    }
+  }
   if (!match) return null;
-  return { url: match.baseUrl, key: match.apiKey, model: match.model || 'auto' };
+  return { url: match.baseUrl, key: match.apiKey, model: modelHint || match.model || 'auto' };
 }
 
 // ── g4f direct request (no backend needed) ────────────────────────────────────
@@ -269,6 +285,7 @@ Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --persona      Character persona to use (e.g. --persona izuku). Default: neutral.
                  Also: SWORD_PERSONA=izuku env var.
   --model        Override the model (default: strongest available, else auto)
+  --free         Auto-select and use the best free-tier model across providers
   --team         Round-robin team discussion: all 10 agents deliberate, then a writer responds
   --team-rounds N  Deliberation rounds 1..5 (default 1); later rounds see the vote tally
    --json         One-shot JSON output; includes toolsUsed/toolsRan in the response object
@@ -353,6 +370,7 @@ async function main() {
     prompt: { type: 'string', short: 'p' }, cwd: { type: 'string' },
     model: { type: 'string' }, session: { type: 'string' }, mode: { type: 'string', default: 'coding' },
     persona: { type: 'string' },
+    free: { type: 'boolean' },
     json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     version: { type: 'boolean', short: 'v' },
     shared: { type: 'boolean' }, local: { type: 'boolean' }, 'shared-session': { type: 'string' }, 'import-session': { type: 'string' },
@@ -420,6 +438,12 @@ async function main() {
   const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']));
   if ((useShared && values.session) || (values['import-session'] && (!values.shared || values['shared-session']))) throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
   const teamRounds = parseTeamRounds(values['team-rounds']);
+  if (values.free && !values.model) {
+    try {
+      const freeModel = await getBestFreeModel();
+      if (freeModel) values.model = freeModel;
+    } catch {}
+  }
   const customProvider = await resolveCustomProvider(values.model, useG4f);
   const config = useG4f ? { url: '', key: '', model: 'auto' } : (customProvider || providerConfig(swordEnv));
   // Prefer a strong tool-capable model over the backend's balanced auto-routing.
@@ -1043,6 +1067,11 @@ async function main() {
       const parts = line.split(/\s+/);
       const targetModel = line === '/models' ? '' : parts.slice(1).join(' ').trim();
       if (targetModel) {
+        const custom = await resolveCustomProvider(targetModel, useG4f);
+        if (custom) {
+          provider.url = custom.url;
+          provider.key = custom.key;
+        }
         provider.model = targetModel;
         if (shared) shared.model = targetModel;
         console.error(`Active model switched to: ${targetModel}`);
@@ -1062,6 +1091,44 @@ async function main() {
         console.error(`    - qwen2.5:1.5b\n    - qwen2.5-coder:7b\n    - gpt-4o\n    - claude-3-5-sonnet`);
         console.error(`\nUsage: /model <name>\n`);
       }
+      return;
+    }
+    if (line === '/freemodels' || line.startsWith('/freemodel')) {
+      const parts = line.split(/\s+/);
+      const targetModel = line === '/freemodels' ? '' : parts.slice(1).join(' ').trim();
+      if (!targetModel || targetModel === 'list' || targetModel === 'ls') {
+        console.error(chalk.cyan('\n[Free Models] Scanning configured providers for free models...'));
+        const freeList = await checkFreeModels();
+        console.error(chalk.bold(`\nFree Models Available (${freeList.length}):`));
+        for (const m of freeList) {
+          const currentMarker = m.id === provider.model ? chalk.green(' (current)') : '';
+          const prov = m.providerName ? chalk.dim(` [${m.providerName}]`) : '';
+          console.error(`  - ${chalk.yellow(m.id)}${prov}${currentMarker} ${chalk.dim(m.name || '')}`);
+        }
+        console.error(`\nUsage: /freemodel <id>    (switch to specific free model)`);
+        console.error(`       /freemodel auto    (auto-select best available free model)\n`);
+        return;
+      }
+      if (targetModel === 'auto' || targetModel === 'best') {
+        const best = await getBestFreeModel();
+        const custom = await resolveCustomProvider(best, useG4f);
+        if (custom) {
+          provider.url = custom.url;
+          provider.key = custom.key;
+        }
+        provider.model = best;
+        if (shared) shared.model = best;
+        console.error(chalk.green(`Auto-selected best free model: ${best}`));
+        return;
+      }
+      const custom = await resolveCustomProvider(targetModel, useG4f);
+      if (custom) {
+        provider.url = custom.url;
+        provider.key = custom.key;
+      }
+      provider.model = targetModel;
+      if (shared) shared.model = targetModel;
+      console.error(chalk.green(`Active model switched to free model: ${targetModel}`));
       return;
     }
     if (line.startsWith('/rag ')) {
@@ -1120,6 +1187,7 @@ async function main() {
         '  /team add <char>    Add character to team\n' +
         '  /team remove <char> Remove character from team\n' +
         '  /models         List available models\n' +
+        '  /freemodels     List/switch free models across providers\n' +
         '  /provider       List/configure custom providers\n' +
         '  /rag add <path|url>  Add to knowledge base\n' +
         '  /rag search <query>  Search knowledge base\n' +
