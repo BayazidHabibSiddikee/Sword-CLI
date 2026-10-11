@@ -291,7 +291,7 @@ export async function loadSession(cwd, name) {
 export async function saveSession(cwd, name, messages) {
   const file = await sessionPath(cwd, name);
   await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
-  const temp = `${file}.${process.pid}.tmp`;
-  await writeFile(temp, JSON.stringify({ cwd, messages }), { mode: 0o600, flag: 'wx' });
+  const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile(temp, JSON.stringify({ cwd, messages }), { mode: 0o600 });
   await rename(temp, file);
 }

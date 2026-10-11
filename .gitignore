@@ -51,3 +51,5 @@ swordcli/logs/
 character-flow/character-flow/
 # local CLI runtime state (custom providers are per-machine, never committed)
 .flow/
+.agents/
+.freebuff/

@@ -2,7 +2,7 @@
 import { parseArgs } from 'node:util';
 import { realpath, stat, readdir } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
 import { providerConfig, createRequest, runTurn, loadSession, saveSession } from './agent.js';
@@ -24,7 +24,7 @@ import { listInstalledSkills } from './skills/store.js';
 import { aggregateVotes, formatTeamSummary, parseTeamRounds, TEAM_ROUNDS_DEFAULT } from './team.js';
 import * as checkpoints from './checkpoint.js';
 import { listProviders } from './providers.js';
-import { archiveMessages, archiveHint, HISTORY_THRESHOLD } from './historyArchive.js';
+import { archiveMessages, archiveHint, parseArchivedCount, HISTORY_THRESHOLD } from './historyArchive.js';
 import { projectRequest, degrade, contextBudgetEvent, DEFAULT_BUDGET_TOKENS } from './budget.js';
 import { sessionDiff, formatSessionDiff } from './sessionDiff.js';
 import { withRetry, classifyError, providerHealth, circuitOpenError } from './providerRetry.js';
@@ -219,6 +219,43 @@ export function buildCompletions(cwd = process.cwd()) {
   return Array.from(completions).sort();
 }
 
+/** Complete local filesystem paths for readline tab-completion */
+export function resolvePathCompletions(line, cwd = process.cwd()) {
+  const match = line.match(/(?:^|\s)([\.\/~][^\s]*)$/);
+  if (!match) return null;
+  const token = match[1];
+  const linePrefix = line.slice(0, line.length - token.length);
+
+  const isHome = token.startsWith('~');
+  const homedir = process.env.HOME || '/';
+  const expandedToken = isHome ? join(homedir, token.slice(1)) : token;
+
+  let searchDir;
+  let partialBase;
+  if (token.endsWith('/') || token.endsWith('\\')) {
+    searchDir = resolve(cwd, expandedToken);
+    partialBase = '';
+  } else {
+    searchDir = resolve(cwd, dirname(expandedToken));
+    partialBase = basename(expandedToken);
+  }
+
+  try {
+    if (!existsSync(searchDir)) return null;
+    const entries = readdirSync(searchDir, { withFileTypes: true });
+    const hits = [];
+    const dirPrefix = token.slice(0, token.length - partialBase.length);
+    for (const e of entries) {
+      if (partialBase && !e.name.startsWith(partialBase)) continue;
+      const suffix = e.isDirectory() ? '/' : '';
+      hits.push(linePrefix + dirPrefix + e.name + suffix);
+    }
+    return hits.length ? hits.sort() : null;
+  } catch {
+    return null;
+  }
+}
+
 const HELP = `SwordCLI — project coding assistant
 Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --prompt, -p   Run one task (writes and commands denied without a TTY)
@@ -332,6 +369,7 @@ async function main() {
     return;
   }
   if (values.json && !values.prompt) throw new Error('--json requires --prompt');
+  if (values.prompt !== undefined && !values.prompt.trim()) throw new Error('Prompt must not be empty');
   if (!['coding', 'marketing-video'].includes(values.mode)) throw new Error(`Unknown mode: ${values.mode}`);
   // Only `izuku` has a persona prompt; anything else is not silent — warn and fall
   // back to the neutral default so `--persona turing` can't masquerade as working.
@@ -468,7 +506,7 @@ async function main() {
   let indicator = null;
   let active;
   let teamMode = Boolean(values.team);
-  let archivedCount = 0;
+  let archivedCount = parseArchivedCount(history);
   // Highest retry attempt seen in the current turn, reset at each turn start so the
   // capability_lost event reports THIS turn's retries, not a session-running total.
   let lastRetryAttempts = 0;
@@ -478,6 +516,17 @@ async function main() {
   // unexpected readline close, a stray async error — may end the session.
   let exitRequested = false;
   let ctrlCArmed = false;
+  let ctrlCTimer = null;
+  const armCtrlC = () => {
+    ctrlCArmed = true;
+    if (ctrlCTimer) clearTimeout(ctrlCTimer);
+    ctrlCTimer = setTimeout(() => { ctrlCArmed = false; ctrlCTimer = null; }, 3000);
+    if (typeof ctrlCTimer?.unref === 'function') ctrlCTimer.unref();
+  };
+  const disarmCtrlC = () => {
+    ctrlCArmed = false;
+    if (ctrlCTimer) { clearTimeout(ctrlCTimer); ctrlCTimer = null; }
+  };
   let stdinLossNotified = false;
   let lastQuestionError = null;
   const quit = () => { exitRequested = true; try { rl?.close(); } catch { /* already closed */ } };
@@ -487,20 +536,20 @@ async function main() {
   const cancel = () => {
     if (active) {
       // A turn is in flight: abort it and keep the session; a second Ctrl+C exits.
-      ctrlCArmed = true;
+      armCtrlC();
       active.abort();
       return;
     }
     const iface = rl;
     if (iface && !iface.closed && iface.line) {
       // Mid-line: clear what was typed first, exactly like a plain readline prompt.
-      ctrlCArmed = true;
+      armCtrlC();
       try { iface.write(null, { ctrl: true, name: 'u' }); } catch { /* closed meanwhile */ }
       console.error('\n(To exit, press Ctrl+C again or Ctrl+D)');
       return;
     }
     if (ctrlCArmed) { console.error('\nSession closed by Ctrl+C.'); quit(); return; }
-    ctrlCArmed = true;
+    armCtrlC();
     console.error('\n(To exit, press Ctrl+C again or Ctrl+D)');
   };
   const makeInterface = () => {
@@ -508,6 +557,8 @@ async function main() {
       input: process.stdin,
       output: process.stderr,
       completer: (line) => {
+        const pathHits = resolvePathCompletions(line, cwd);
+        if (pathHits && pathHits.length > 0) return [pathHits, line];
         const hits = buildCompletions(cwd).filter(c => c.startsWith(line));
         return [hits.length ? hits : [], line];
       }
@@ -1295,7 +1346,7 @@ async function main() {
           await new Promise(resolve => setTimeout(resolve, 50));
           continue;
         }
-        ctrlCArmed = false;
+        disarmCtrlC();
         const line = String(asked.value).trim();
         if (!line) continue;
         try {

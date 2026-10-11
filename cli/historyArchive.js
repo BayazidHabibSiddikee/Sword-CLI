@@ -53,6 +53,17 @@ export function placeholderMessage(archivedCount = 0) {
   };
 }
 
+export function parseArchivedCount(messages) {
+  if (!Array.isArray(messages)) return 0;
+  for (const m of messages) {
+    if (isPlaceholder(m)) {
+      const match = m.content.match(/\[archived-history\]\s+(\d+)\s+earlier turn/);
+      if (match) return parseInt(match[1], 10);
+    }
+  }
+  return 0;
+}
+
 /**
  * Split the log so the retained tail is at least `keepCount` messages and the cut
  * never lands inside a (tool_use, tool_result) group. `messages.slice(n)` can strand

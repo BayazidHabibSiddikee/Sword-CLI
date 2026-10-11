@@ -188,19 +188,16 @@ export function markdownLite(text, interactive) {
   return safe(text);
 }
 
-export const KNOWN_COMMANDS = [
+export const KNOWN_COMMANDS = Array.from(new Set([
   'help', 'clear', 'status', 'exit', 'quit',
   'team', 'team list', 'team add', 'team remove',
-  'clear', 'status', 'models', 'provider', 'providers',
+  'models', 'provider', 'providers',
   'rag', 'rag add', 'rag search',
   'web', 'download', 'scrape', 'undo',
-  // no /tasks here: it is implemented in cli/tui.js only, so flow.js must not suggest it
-  'session', 'history', 'brain', 'info', 'provider',
+  'session', 'history', 'brain', 'info',
   'model', 'character', 'char', 'c',
-  'rag add', 'rag search',
-  'download', 'scrape', 'web',
-  'help', 'clear', 'status', 'exit', 'quit',
-];
+  'routine'
+]));
 
 export function closestCommand(input) {
   // Special case: "/" alone shows all commands
