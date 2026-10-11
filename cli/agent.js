@@ -52,6 +52,14 @@ async function readJsonBody(response) {
   try { return JSON.parse(text + decoder.decode()); } catch { throw new Error('Invalid provider response'); }
 }
 
+export function stripThinking(text) {
+  if (typeof text !== 'string') return text;
+  return text
+    .replace(/<think>[\s\S]*?<\/think>/gi, '')
+    .replace(/<think>[\s\S]*$/gi, '')
+    .trim();
+}
+
 /**
  * Assemble an OpenAI-compatible SSE stream into the same shape as a buffered
  * completion, invoking onToken for each content delta. Tool-call deltas arrive
@@ -64,6 +72,40 @@ export async function readEventStream(response, onToken) {
   let buffer = '';
   let content = '';
   let done = false;
+  let inThink = false;
+  let thinkBuffer = '';
+
+  const emitToken = text => {
+    if (!text || typeof onToken !== 'function') return;
+    if (inThink) {
+      thinkBuffer += text;
+      const closeIdx = thinkBuffer.indexOf('</think>');
+      if (closeIdx !== -1) {
+        inThink = false;
+        const after = thinkBuffer.slice(closeIdx + 8);
+        thinkBuffer = '';
+        if (after) onToken(after);
+      }
+      return;
+    }
+    const openIdx = text.indexOf('<think>');
+    if (openIdx !== -1) {
+      const before = text.slice(0, openIdx);
+      if (before) onToken(before);
+      inThink = true;
+      thinkBuffer = text.slice(openIdx);
+      const closeIdx = thinkBuffer.indexOf('</think>');
+      if (closeIdx !== -1) {
+        inThink = false;
+        const after = thinkBuffer.slice(closeIdx + 8);
+        thinkBuffer = '';
+        if (after) onToken(after);
+      }
+      return;
+    }
+    onToken(text);
+  };
+
   const consume = payload => {
     if (payload === '[DONE]') { done = true; return; }
     let data;
@@ -74,7 +116,7 @@ export async function readEventStream(response, onToken) {
     if (typeof delta.content === 'string' && delta.content) {
       content += delta.content;
       if (content.length > 1000000) throw new Error('Provider response too large');
-      onToken(delta.content);
+      emitToken(delta.content);
     }
     for (const call of delta.tool_calls || []) {
       const index = Number.isSafeInteger(call.index) ? call.index : calls.size;
@@ -102,7 +144,8 @@ export async function readEventStream(response, onToken) {
     const tail = buffer.trim();
     if (tail.startsWith('data:')) consume(tail.slice(5).trim());
   }
-  const message = { role: 'assistant', content: content || null };
+  const cleanContent = stripThinking(content);
+  const message = { role: 'assistant', content: cleanContent || null };
   if (calls.size) message.tool_calls = [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([, value]) => value);
   return { choices: [{ message }] };
 }
@@ -168,7 +211,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     onCheckpoint(history);
     if (!calls.length) {
       if (typeof msg.content !== 'string' || !msg.content.trim()) throw new Error('Empty provider response');
-      return { text: msg.content, messages: history };
+      return { text: stripThinking(msg.content), messages: history };
     }
     for (const call of calls) {
       if (!call?.id || !call.function?.name) throw new Error('Invalid tool call');
@@ -237,7 +280,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     const stepFailed = completed.some(outcome => outcome?.ok === false)
       || entries.some(entry => entry.outcome?.ok === false);
     if (hardStop) {
-      const spoken = typeof msg.content === 'string' && msg.content.trim() ? msg.content.trim() : null;
+      const spoken = typeof msg.content === 'string' && msg.content.trim() ? stripThinking(msg.content.trim()) : null;
       const pendingIds = new Set(history.filter(m => m.role === 'tool').map(m => m.tool_call_id));
       const missing = calls.filter(c => c.id && !pendingIds.has(c.id));
       if (missing.length) {

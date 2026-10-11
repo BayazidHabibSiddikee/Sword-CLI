@@ -360,6 +360,18 @@ function extractText(parts: GeminiPart[] | undefined): string | null {
   return text.length > 0 ? text : null;
 }
 
+function resolveGoogleModel(modelId: string): string {
+  const map: Record<string, string> = {
+    'gemini-3.6-flash': 'gemini-2.5-flash',
+    'gemini-3.5-flash': 'gemini-2.5-flash',
+    'gemini-3.5-flash-lite': 'gemini-2.5-flash-lite',
+    'gemini-2.0-flash-exp': 'gemini-2.5-flash',
+    'gemini-flash': 'gemini-flash-latest',
+    'gemini-pro': 'gemini-pro-latest',
+  };
+  return map[modelId] || modelId;
+}
+
 export class GoogleProvider extends BaseProvider {
   readonly platform = 'google' as const;
   readonly name = 'Google AI Studio';
@@ -384,7 +396,8 @@ export class GoogleProvider extends BaseProvider {
     };
     if (systemInstruction) body.systemInstruction = systemInstruction;
 
-    const url = `${API_BASE}/models/${modelId}:generateContent?key=${apiKey}`;
+    const targetModel = resolveGoogleModel(modelId);
+    const url = `${API_BASE}/models/${targetModel}:generateContent?key=${apiKey}`;
     const res = await this.fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -447,7 +460,8 @@ export class GoogleProvider extends BaseProvider {
     };
     if (systemInstruction) body.systemInstruction = systemInstruction;
 
-    const url = `${API_BASE}/models/${modelId}:streamGenerateContent?alt=sse&key=${apiKey}`;
+    const targetModel = resolveGoogleModel(modelId);
+    const url = `${API_BASE}/models/${targetModel}:streamGenerateContent?alt=sse&key=${apiKey}`;
     const res = await this.fetchWithTimeout(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

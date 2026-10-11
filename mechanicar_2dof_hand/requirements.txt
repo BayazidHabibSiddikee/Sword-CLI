@@ -1,0 +1,14 @@
+# FreeCAD dependencies for MechaniCar 2DOF Hand
+# FreeCAD is installed natively as a system package on Linux:
+# Arch Linux: pacman -S freecad
+# Debian/Ubuntu: apt install freecad
+#
+# FreeCAD provides its own embedded Python environment and modules:
+# - FreeCAD (App)
+# - Part (OpenCASCADE solid modeling kernel)
+# - Mesh (Mesh evaluation and STL export)
+#
+# Optional python dependencies for kinematics & simulations:
+numpy>=1.24.0
+scipy>=1.10.0
+matplotlib>=3.7.0

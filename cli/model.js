@@ -11,11 +11,14 @@ import { listProviders } from './providers.js';
 
 const PREFERRED_MODELS = [
   // Frontier coding and reasoning models (confirmed production IDs)
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-2.0-flash',
   'claude-3-7-sonnet',
   'claude-3-5-sonnet',
   'claude-3-5-sonnet-20241022',
   'gpt-4o',
-  'gpt-4o-2024-11-20',
+  'gpt-4o-mini',
   'o1',
   'o3-mini',
   'deepseek-ai/DeepSeek-R1',
@@ -23,11 +26,12 @@ const PREFERRED_MODELS = [
   'deepseek-reasoner',
   'deepseek-chat',
   'Qwen/Qwen2.5-Coder-32B-Instruct',
+  'Qwen/Qwen3-Coder-480B',
+  'llama-3.3-70b-versatile',
   'qwen2.5-coder:7b',
   'qwen2.5:1.5b',
   'moonshotai/Kimi-K2.7-Code',
-  'gemini-2.0-flash',
-  'gemini-2.0-flash-thinking-exp',
+  'moonshotai/Kimi-K3',
   'gemini-1.5-pro',
   'gemini-1.5-flash',
   // Backward compatibility aliases for local simulated / router mocks

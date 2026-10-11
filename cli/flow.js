@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
-import { providerConfig, createRequest, runTurn, loadSession, saveSession } from './agent.js';
+import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking } from './agent.js';
 import { attemptFallback, fallbackNotice } from './providerFallback.js';
 import { createTools, toolDefinitions } from './tools.js';
 import { buildSystemPrompt, buildMemoryBlock, g4fDegradedNotice, subagentPrompt, testCommandBlock, KNOWN_PERSONAS } from './prompts.js';
@@ -859,10 +859,11 @@ async function main() {
       // a chat-only turn looked identical in --json mode.
       const turnMessages = result.messages.slice(inputs.length);
       const toolsRan = turnMessages.filter(m => m.role === 'tool').length;
-      if (values.json) { console.log(JSON.stringify({ response: result.text, toolsUsed: toolsRan > 0, toolsRan })); }
+      const cleanResponse = stripThinking(result.text || '');
+      if (values.json) { console.log(JSON.stringify({ response: cleanResponse, toolsUsed: toolsRan > 0, toolsRan })); }
       else if (streamed) process.stderr.write('\n');
-      else if (interactive) console.log(markdownLite(result.text, true));
-      else console.log(safe(result.text));
+      else if (interactive) console.log(markdownLite(cleanResponse, true));
+      else console.log(safe(cleanResponse));
     } catch (error) {
       // The finally below clears `active` before the REPL catch sees this error, so
       // read the abort fact now. A Ctrl+C anywhere in a turn — including on an
