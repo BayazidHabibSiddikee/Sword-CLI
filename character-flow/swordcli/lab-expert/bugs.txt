@@ -43,7 +43,7 @@ fix everything and always do git push after every changes
 
   5. API key is committed in plaintext in settings.json
 
-  settings.json contains "api_key": "sk-nry-TeauyPpk2F3OHFaHuZunwEJaj6j_cJbftoPCMITEc_4". This is a
+  settings.json contains "api_key": "sk-[REDACTED]". This is a
   live third-party API key hardcoded in a tracked file.
 
   6. settings.json is not in .gitignore
@@ -154,8 +154,8 @@ fix everything and always do git push after every changes
 
   19. rag.py has hardcoded absolute paths
 
-  RAG_DIR = "/home/sword/Documents/LAB_Expert/labgen/rag_data"
-  INDEX_DIR = "/home/sword/Documents/LAB_Expert/labgen/rag_index"
+  RAG_DIR = "/home/sword/Documents/Characters/character-flow/swordcli/lab-expert/labgen/rag_data"
+  INDEX_DIR = "/home/sword/Documents/Characters/character-flow/swordcli/lab-expert/labgen/rag_index"
 
   This breaks on any other machine or if the project is moved. Should use Path(__file__).parent
    relative paths.
@@ -289,7 +289,7 @@ fix everything and always do git push after every changes
   36. scraper_integration.py hardcodes a path to knowledge_hub.py that likely doesn't exist on other
   machines
 
-  KNOWLEDGE_HUB_PATH = "/home/sword/Documents/projects/tools/knowledge_hub.py"
+  KNOWLEDGE_HUB_PATH = "/home/sword/Documents/Characters/character-flow/tools/knowledge_hub.py"
 
   37. server.py imports run_labgen_generation from main.py but never uses it
 

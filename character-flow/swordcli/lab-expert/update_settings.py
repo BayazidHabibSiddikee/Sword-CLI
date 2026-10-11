@@ -1,9 +1,11 @@
+import os
 import json
 
-with open('/home/sword/Documents/LAB_Expert/labgen/settings.json', 'r') as f:
+settings_path = os.path.join(os.path.dirname(__file__), 'labgen', 'settings.json')
+with open(settings_path, 'r') as f:
     data = json.load(f)
 
 data['llm']['base_url'] = 'https://router.bynara.id/v1'
 
-with open('/home/sword/Documents/LAB_Expert/labgen/settings.json', 'w') as f:
+with open(settings_path, 'w') as f:
     json.dump(data, f, indent=2)

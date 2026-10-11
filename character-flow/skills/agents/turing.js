@@ -89,7 +89,10 @@ export const TOOL_DEFINITIONS = [
   },
 ];
 
-const BASE = '/home/sword/Documents/Characters/character-flow';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.CHARACTER_WORKSPACE || path.resolve(__dirname, '../..');
 
 async function runPython(code, timeout = 5000) {
   const tmp = `/tmp/turing_py_${Date.now()}.py`;

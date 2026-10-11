@@ -72,7 +72,7 @@ admin routes (including unified-key retrieval) remain unauthenticated.
 ## Push targets
 
 The canonical GitHub home is
-`BayazidHabibSiddikee/swordcli-x-debate-x-agentic-AI` — always push there.
+`Author/swordcli-x-debate-x-agentic-AI` — always push there.
 The workspace origin `tashfeenahmed/swordcli` is the upstream source this
 project was built from; it is read-only for you (403 on push) and must never
 receive pushes or PRs. Before pushing, fetch that combined repo's `main`

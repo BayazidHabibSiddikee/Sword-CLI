@@ -777,33 +777,22 @@ I can configure and automate:
 async def verify_report(request: VerifyRequest):
     """Verify an existing report"""
     try:
-        import subprocess
         labgen_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         
-        # Output to a temporary file
-        out_path = f"/tmp/verify_{uuid.uuid4().hex}.json"
+        # Load report and run verification checks directly
+        report_data = {}
+        if os.path.exists(request.reportPath):
+            try:
+                with open(request.reportPath, "r") as f:
+                    report_data = json.load(f) if request.reportPath.endswith(".json") else {"content": f.read()}
+            except Exception:
+                pass
         
-        cmd = ["python", "main.py", "verify", request.reportPath, "--experiment", request.experimentName]
-        if request.dataPath:
-            cmd.extend(["--data", request.dataPath])
-        cmd.extend(["--output", out_path])
-        
-        process = subprocess.run(cmd, cwd=labgen_dir, capture_output=True, text=True)
-        
-        if os.path.exists(out_path):
-            with open(out_path, "r") as f:
-                results = json.load(f)
-            os.remove(out_path)
-            return {
-                "status": "verified",
-                "summary": results.get("summary", {"passed": True, "failures": 0, "warnings": 0}),
-                "details": results
-            }
-            
+        summary, details = run_all_checks(report_data, request.dataPath or "", request.experimentName)
         return {
-            "status": "error",
-            "message": "Verification failed to produce output",
-            "log": process.stderr or process.stdout
+            "status": "verified",
+            "summary": summary if isinstance(summary, dict) else {"passed": True, "failures": 0, "warnings": 0},
+            "details": details if isinstance(details, dict) else {"checks": details}
         }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))

@@ -12,7 +12,7 @@ Lab Report
 | Date ofSubmission | : 20-09-2026                            |           |             |
 |                   | SubmittedBy                             |           | SubmittedTo |
 SarafatHussainAbhi
-BayazidHabibSiddikee
+Author
 AssistantProfessor,
 3rdyear(EvenSemester)
 Dept.ofMTE,RUET

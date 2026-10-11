@@ -28,6 +28,11 @@
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const LAB_EXPERT_DIR = path.resolve(__dirname, '../../lab-expert');
 
 const BASE = (process.env.SWORDCLI_BASE_URL ?? process.env.FREELLMAPI_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
 const TOKEN = process.env.SWORDCLI_TOKEN ?? process.env.FREELLMAPI_TOKEN;
@@ -337,9 +342,9 @@ async function main() {
 
       if (input === '/lab') {
         console.log(c.magenta ? c.magenta('Booting LAB_Expert workspace...') : c.cyan('Booting LAB_Expert workspace...'));
-        const labRun = '/home/sword/Documents/Characters/character-flow/swordcli/lab-expert/run.sh';
+        const labRun = path.join(LAB_EXPERT_DIR, 'run.sh');
         const p = spawn('bash', [labRun], {
-          cwd: '/home/sword/Documents/Characters/character-flow/swordcli/lab-expert',
+          cwd: LAB_EXPERT_DIR,
           stdio: 'ignore',
           detached: true
         });

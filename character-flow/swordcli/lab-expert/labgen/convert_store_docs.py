@@ -10,9 +10,10 @@ import subprocess
 import json
 from pathlib import Path
 
-WEB_SCRAPER_PATH = "/home/sword/Documents/web-scraper"
-STORE_DIR = "/home/sword/Documents/LAB_Expert/store"
-OUTPUT_DIR = "/home/sword/Documents/LAB_Expert/labgen/rag_data"
+BASE_DIR = Path(__file__).resolve().parent
+STORE_DIR = str(BASE_DIR.parent / "store")
+OUTPUT_DIR = str(BASE_DIR / "rag_data")
+WEB_SCRAPER_PATH = os.environ.get("WEB_SCRAPER_PATH", str(BASE_DIR.parent.parent.parent / "web-scraper"))
 
 MARKITDOWN_SCRIPT = os.path.join(WEB_SCRAPER_PATH, "examples", "content_extract", "markitdown_convert.py")
 

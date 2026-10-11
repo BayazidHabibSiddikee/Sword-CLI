@@ -8,7 +8,10 @@ import * as bridge from '../bridge.js';
 import fs from 'fs';
 import path from 'path';
 
-const BASE = process.env.CHARACTER_WORKSPACE || '/home/sword/Documents/Characters/character-flow';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.CHARACTER_WORKSPACE || path.resolve(__dirname, '../..');
 
 export const TOOL_DEFINITIONS = [
   {

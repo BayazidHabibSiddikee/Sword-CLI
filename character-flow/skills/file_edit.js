@@ -7,14 +7,14 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 
-const DOCS_ROOT = '/home/sword/Documents';
+const DOCS_ROOT = process.env.SWORD_DOCS_ROOT || process.env.DOCS_ROOT || process.cwd();
 
 function resolvePath(rel) {
   if (rel.startsWith('/')) return rel;
   const tries = [
-    `${DOCS_ROOT}/${rel}`,
-    `./${rel}`,
     path.join(process.cwd(), rel),
+    path.join(DOCS_ROOT, rel),
+    `./${rel}`,
   ];
   for (const p of tries) {
     if (fs.existsSync(p)) return p;
@@ -38,7 +38,7 @@ export const TOOL_DEFINITIONS = [
       parameters: {
         type: 'object',
         properties: {
-          path: { type: 'string', description: 'File path (resolved relative to /home/sword/Documents/)' },
+          path: { type: 'string', description: 'File path (resolved relative to workspace)' },
           old_string: { type: 'string', description: 'Exact text to find (case-sensitive, includes whitespace)' },
           new_string: { type: 'string', description: 'Replacement text' },
         },

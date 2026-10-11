@@ -5,6 +5,11 @@
 
 import { execSync } from 'child_process';
 import { writeFileSync } from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.CHARACTER_WORKSPACE || path.resolve(__dirname, '../..');
 
 const ALLOWED_CMDS = new Set([
   'ls', 'cat', 'head', 'tail', 'wc', 'find', 'grep', 'sed', 'awk', 'sort', 'uniq',
@@ -73,7 +78,7 @@ export async function execute(toolName, args) {
     }
     try {
       const out = execSync(cmd, {
-        cwd: args.cwd || process.env.CHARACTER_WORKSPACE || '/home/sword/Documents/Characters/character-flow',
+        cwd: args.cwd || BASE,
         timeout: args.timeout || 30000,
         encoding: 'utf-8',
         stdio: ['pipe', 'pipe', 'pipe'],
@@ -85,7 +90,7 @@ export async function execute(toolName, args) {
     }
   }
   else if (toolName === 'run_python') {
-    const ws = '/home/sword/Documents/projects';
+    const ws = process.env.PROJECTS_WORKSPACE || path.resolve(BASE, '..');
     try {
       let cmd = 'python3';
       if (args.file) {

@@ -19,19 +19,61 @@ function dbCandidates(baseHref) {
   return port === '3101' ? [swordServer, ...freeapi] : [...freeapi, swordServer];
 }
 
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
 function readKeyFromDb({ rel, key }) {
   const dbUrl = new URL(rel, import.meta.url);
-  if (!existsSync(fileURLToPath(dbUrl))) return null;
-  let db;
+  const filePath = fileURLToPath(dbUrl);
+  if (!existsSync(filePath)) return null;
+
+  const dir = path.dirname(filePath);
+  const keyPath = path.join(dir, 'db.key');
+  let dbKey = null;
+  if (existsSync(keyPath)) {
+    try { dbKey = readFileSync(keyPath, 'utf8').trim(); } catch {}
+  }
+
+  // 1. Try better-sqlite3-multiple-ciphers (for SQLCipher encrypted databases)
   try {
-    const require = createRequire(new URL('../package.json', dbUrl));
-    const Database = require('better-sqlite3');
-    db = new Database(fileURLToPath(dbUrl), { readonly: true, fileMustExist: true });
-    const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
-    return typeof value === 'string' && value.trim() ? value.trim() : null;
-  } catch {
-    return null;
-  } finally { db?.close(); }
+    let Database;
+    try {
+      const targetRequire = createRequire(new URL('../package.json', dbUrl));
+      Database = targetRequire('better-sqlite3-multiple-ciphers');
+    } catch {
+      const localRequire = createRequire(import.meta.url);
+      Database = localRequire('better-sqlite3-multiple-ciphers');
+    }
+    const db = new Database(filePath);
+    try {
+      if (dbKey) db.pragma(`key = '${dbKey}'`);
+      const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } catch {}
+
+  // 2. Try plain better-sqlite3
+  try {
+    let Database;
+    try {
+      const targetRequire = createRequire(new URL('../package.json', dbUrl));
+      Database = targetRequire('better-sqlite3');
+    } catch {
+      const localRequire = createRequire(import.meta.url);
+      Database = localRequire('better-sqlite3');
+    }
+    const db = new Database(filePath, { readonly: true, fileMustExist: true });
+    try {
+      const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } catch {}
+
+  return null;
 }
 
 /**

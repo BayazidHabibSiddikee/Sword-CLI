@@ -7,16 +7,19 @@ import { execSync } from 'child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import path from 'path';
 
-const BRIDGE = '/home/sword/Documents/projects/tools/tool_bridge.py';
-const TOOLS_DIR = '/home/sword/Documents/projects/tools';
-const RESULTS_DIR = '/home/sword/Documents/Characters/character-flow/data/results';
+
+import { fileURLToPath } from 'url';
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BRIDGE = path.resolve(__dirname, '../tools/tool_bridge.py');
+const TOOLS_DIR = path.resolve(__dirname, '../tools');
+const RESULTS_DIR = path.resolve(__dirname, '../data/results');
 mkdirSync(RESULTS_DIR, { recursive: true });
 
-// Resolve any path: absolute passes through, relative searches /home/sword/Documents/ and ./data/results/
+// Resolve any path: absolute passes through, relative searches ${path.resolve(__dirname, '../../')}/ and ./data/results/
 function resolvePath(rel) {
   if (rel.startsWith('/')) return rel;
   const tries = [
-    `/home/sword/Documents/${rel}`,
+    `${path.resolve(__dirname, '../../')}/${rel}`,
     `${RESULTS_DIR}/${rel}`,
     `./${rel}`,
   ];
@@ -72,8 +75,7 @@ export const TOOL_DEFINITIONS = [
   { type: 'function', function: { name: 'run_python', description: 'Execute arbitrary Python code. Returns stdout. Great for data processing, algorithms, ML experiments.', parameters: { type: 'object', properties: { code: { type: 'string' }, timeout_sec: { type: 'integer', default: 30 } }, required: ['code'] } }},
   { type: 'function', function: { name: 'run_node', description: 'Execute arbitrary Node.js code. Returns stdout.', parameters: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'] } }},
   { type: 'function', function: { name: 'run_shell', description: 'Execute shell command (git, npm, find, grep, ls, python3, etc). Returns stdout/stderr.', parameters: { type: 'object', properties: { command: { type: 'string' }, timeout_sec: { type: 'integer', default: 30 } }, required: ['command'] } }},
-  // File Operations
-  { type: 'function', function: { name: 'read_file', description: 'Read file contents. Resolves paths relative to /home/sword/Documents/ automatically.', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } }},
+  { type: 'function', function: { name: 'read_file', description: 'Read file contents. Resolves relative paths automatically.', parameters: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } }},
   { type: 'function', function: { name: 'write_file', description: 'Write content to a file. Creates parent directories automatically.', parameters: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path','content'] } }},
   { type: 'function', function: { name: 'list_dir', description: 'List files and directories recursively.', parameters: { type: 'object', properties: { path: { type: 'string' }, recursive: { type: 'boolean', default: false } }, required: ['path'] } }},
   { type: 'function', function: { name: 'find_files', description: 'Find files matching a glob pattern like "*.py" or "**/*.js".', parameters: { type: 'object', properties: { root: { type: 'string' }, pattern: { type: 'string' } }, required: ['root','pattern'] } }},

@@ -4,7 +4,7 @@ logger = logging.getLogger(__name__)
 
 import argparse
 import os
-import datetime
+from datetime import datetime
 import subprocess
 import json
 import pandas as pd
@@ -352,3 +352,82 @@ def run_generation(args, settings):
 .endc
 .end
 """
+        with open(cir_path, "w") as f:
+            f.write(fb_netlist)
+        subprocess.run(["ngspice", "-b", cir_path], capture_output=True)
+
+    # Save DC characteristics plot
+    plot_path = os.path.join(run_dir, "figs", f"{slug}_plot.png")
+    try:
+        plt.legend()
+        plt.savefig(plot_path)
+    except Exception:
+        pass
+    plt.close()
+
+    # Plot transient data if present
+    if tran_data:
+        try:
+            plt.figure(figsize=(8, 6))
+            for r_val, col, df_tran in tran_data:
+                plt.plot(df_tran[1] * 1000, df_tran[3] if df_tran.shape[1] >= 4 else df_tran[1], linewidth=2, color=col, label=f"R={r_val}")
+            plt.title(f"{args.name} Transient Response", fontsize=14)
+            plt.xlabel("Time (ms)", fontsize=12)
+            plt.ylabel("Voltage (V)", fontsize=12)
+            plt.grid(True)
+            plt.legend()
+            plt.savefig(os.path.join(run_dir, "figs", f"{slug}_tran_plot.png"))
+            plt.close()
+        except Exception:
+            pass
+
+    # Draw schematic safely with AST validation
+    schemdraw_code = circuit_json.get("schemdraw_code", "")
+    if schemdraw_code:
+        try:
+            from security.ast_validator import validate_schemdraw_ast
+            if validate_schemdraw_ast(schemdraw_code):
+                exec(schemdraw_code)
+        except Exception as e:
+            logger.error(f"Error drawing schematic: {e}")
+
+    # Build data table
+    data_table = _build_data_table_from_simulation(txt_out)
+
+    # Scrape theory image
+    theory_img = ""
+    try:
+        from pipeline.scraper_integration import get_theory_image
+        theory_img = get_theory_image(args.name, run_dir)
+    except Exception:
+        pass
+
+    # Assemble report and compile PDF
+    tex_path = os.path.join(run_dir, f"Exp_02_{slug}.tex")
+    plots = []
+    if os.path.exists(plot_path):
+        plots.append({"path": plot_path, "caption": f"{args.name} Characteristics Plot"})
+    tran_plot = os.path.join(run_dir, "figs", f"{slug}_tran_plot.png")
+    if os.path.exists(tran_plot):
+        plots.append({"path": tran_plot, "caption": f"{args.name} Transient Plot"})
+
+    context = {
+        "title": args.name,
+        "author": "Author",
+        "date": datetime.now().strftime("%B %d, %Y"),
+        "theory": llm_sections.get("theory", ""),
+        "procedure": llm_sections.get("procedure", ""),
+        "apparatus": llm_sections.get("apparatus", ""),
+        "precautions": llm_sections.get("precautions", ""),
+        "discussion": llm_sections.get("discussion", ""),
+        "conclusion": llm_sections.get("conclusion", ""),
+        "theory_img": theory_img,
+        "circuit_img": schem_path if os.path.exists(schem_path) else "",
+        "plots": plots,
+        "data_table": data_table
+    }
+
+    template_path = os.path.join(os.path.dirname(__file__), "templates", "report.tex.j2")
+    render_latex(template_path, tex_path, context)
+    compile_pdf(tex_path, run_dir)
+    logger.info("Report generation complete!")

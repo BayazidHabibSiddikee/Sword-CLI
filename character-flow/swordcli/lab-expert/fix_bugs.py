@@ -2,7 +2,7 @@ import os
 import re
 import sys
 
-labgen_dir = "/home/sword/Documents/Characters/character-flow/swordcli/lab-expert/labgen"
+labgen_dir = os.path.join(os.path.dirname(__file__), "labgen")
 
 def read_file(path):
     with open(path, "r", encoding="utf-8") as f:

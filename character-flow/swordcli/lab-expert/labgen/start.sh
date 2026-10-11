@@ -39,9 +39,13 @@ check_deps() {
 setup_python() {
     log "Using marin_venv Python environment..."
     
-    cd "$ROOT_DIR/backend"
-    
-    source /home/sword/marin_venv/bin/activate
+    if [ -n "$VIRTUAL_ENV" ]; then
+        log "Using active virtual environment ($VIRTUAL_ENV)..."
+    elif [ -f "$HOME/marin_venv/bin/activate" ]; then
+        source "$HOME/marin_venv/bin/activate"
+    elif [ -f "$ROOT_DIR/venv/bin/activate" ]; then
+        source "$ROOT_DIR/venv/bin/activate"
+    fi
     
     log "Verifying Python dependencies..."
     pip install -r requirements.txt
@@ -86,8 +90,13 @@ build_rag_index()
 start_backend() {
     log "Starting backend server..."
     
-    cd "$ROOT_DIR/backend"
-    source /home/sword/marin_venv/bin/activate
+    if [ -n "$VIRTUAL_ENV" ]; then
+        :
+    elif [ -f "$HOME/marin_venv/bin/activate" ]; then
+        source "$HOME/marin_venv/bin/activate"
+    elif [ -f "$ROOT_DIR/venv/bin/activate" ]; then
+        source "$ROOT_DIR/venv/bin/activate"
+    fi
     
     # Run in background
     nohup python -m uvicorn server:app --host 0.0.0.0 --port 8000 > backend.log 2>&1 &

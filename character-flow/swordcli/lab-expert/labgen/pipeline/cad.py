@@ -19,8 +19,8 @@ Output only valid JSON:
 }
 """
 
-def generate_cadquery_script_local(spec: str, feedback: str = "") -> Dict[str, str]:
-    print(f"Loaded ADSKAILab/Zero-To-CAD model from /home/sword/Documents/LAB_Expert/labgen/models/llm/zero-to-cad")
+    model_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "models", "llm", "zero-to-cad"))
+    print(f"Loaded ADSKAILab/Zero-To-CAD model from {model_dir}")
     print(f"Inferencing with specialized spatial reasoning...")
     user_prompt = f"Design Specification: {spec}"
     if feedback:

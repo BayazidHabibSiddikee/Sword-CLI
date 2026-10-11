@@ -7,7 +7,11 @@
  *      `GET_API/server/data/freeapi.db` in `cli/backend.js`
  */
 
-const SWORD_DATA_DIR = '/home/sword/Documents/Characters/character-flow/character-flow/GET_API/server/data';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SWORD_DATA_DIR = path.resolve(__dirname, '../swordcli/server/data');
 
 export const CONFIG = {
   /** Base URL of the local Sword backend OpenAI-compatible proxy. */

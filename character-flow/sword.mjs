@@ -16,10 +16,18 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
-const SWORD_SERVER_DIR = join(ROOT, 'sword-server');
-const BACKEND_DIR = join(ROOT, 'GET_API', 'server');
-const WEB_DIR = join(ROOT, 'GET_API', 'client');
-const AGENT_JS = join(ROOT, 'character-flow', 'character-flow', 'cli', 'flow.js');
+const SWORD_SERVER_DIR = existsSync(join(ROOT, 'sword-server')) ? join(ROOT, 'sword-server') : join(ROOT, '..', 'sword-server');
+const BACKEND_DIR = existsSync(join(ROOT, 'swordcli', 'server'))
+  ? join(ROOT, 'swordcli', 'server')
+  : (existsSync(join(ROOT, 'GET_API', 'server')) ? join(ROOT, 'GET_API', 'server') : join(ROOT, '..', 'GET_API', 'server'));
+const WEB_DIR = existsSync(join(ROOT, 'web'))
+  ? join(ROOT, 'web')
+  : (existsSync(join(ROOT, 'GET_API', 'client')) ? join(ROOT, 'GET_API', 'client') : join(ROOT, '..', 'GET_API', 'client'));
+const AGENT_JS = existsSync(join(ROOT, 'cli', 'flow.js'))
+  ? join(ROOT, 'cli', 'flow.js')
+  : (existsSync(join(ROOT, 'character-flow', 'character-flow', 'cli', 'flow.js'))
+      ? join(ROOT, 'character-flow', 'character-flow', 'cli', 'flow.js')
+      : join(ROOT, '..', 'character-flow', 'cli', 'flow.js'));
 const PID_DIR = join(ROOT, '.sword');
 const API_PORT = process.env.SWORD_API_PORT || '3101';      // independent sword-server
 const BACKEND_PORT = process.env.SWORD_BACKEND_PORT || '3001'; // legacy GET_API fallback

@@ -11,9 +11,10 @@ import re
 from pathlib import Path
 from typing import Dict, List, Any
 
-RAG_DIR = "/home/sword/Documents/LAB_Expert/labgen/rag_data"
-OUTPUT_DIR = "/home/sword/Documents/LAB_Expert/labgen/synthetic_training"
-IV_DATA_PATH = "/home/sword/Documents/LAB_Expert/labgen/runs/analyzing_triac_characteristics/iv_data.txt"
+BASE_DIR = Path(__file__).resolve().parent
+RAG_DIR = str(BASE_DIR / "rag_data")
+OUTPUT_DIR = str(BASE_DIR / "synthetic_training")
+IV_DATA_PATH = str(BASE_DIR / "runs" / "analyzing_triac_characteristics" / "iv_data.txt")
 
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
@@ -387,8 +388,10 @@ def main():
     
     # Copy to labgen/models for production use
     import shutil
-    shutil.copy2(model_path, "/home/sword/Documents/LAB_Expert/labgen/models/verifier_classifier.txt")
-    shutil.copy2(feature_path, "/home/sword/Documents/LAB_Expert/labgen/models/feature_names.json")
+    models_dir = BASE_DIR / "models"
+    os.makedirs(models_dir, exist_ok=True)
+    shutil.copy2(model_path, str(models_dir / "verifier_classifier.txt"))
+    shutil.copy2(feature_path, str(models_dir / "feature_names.json"))
     print("Copied to labgen/models/")
     
     # Feature importance

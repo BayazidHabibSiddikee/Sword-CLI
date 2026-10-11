@@ -40,7 +40,7 @@ export const TOOL_DEFINITIONS = [
       parameters: {
         type: 'object',
         properties: {
-          path: { type: 'string', description: 'File path (resolved relative to /home/sword/Documents/)' },
+          path: { type: 'string', description: 'File path (resolved relative to workspace)' },
           old_string: { type: 'string', description: 'Exact text to find (case-sensitive, includes whitespace)' },
           new_string: { type: 'string', description: 'Replacement text' },
         },

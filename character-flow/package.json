@@ -6,10 +6,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BayazidHabibSiddikee/character-flow.git"
+    "url": "git+https://github.com/Author/character-flow.git"
   },
-  "homepage": "https://github.com/BayazidHabibSiddikee/character-flow#readme",
-  "bugs": "https://github.com/BayazidHabibSiddikee/character-flow/issues",
+  "homepage": "https://github.com/Author/character-flow#readme",
+  "bugs": "https://github.com/Author/character-flow/issues",
   "keywords": [
     "cli",
     "ai",

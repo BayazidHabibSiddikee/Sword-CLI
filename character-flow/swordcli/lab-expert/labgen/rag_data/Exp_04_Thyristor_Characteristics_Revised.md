@@ -14,7 +14,7 @@ Lab Report
 |     | SubmittedBy |     | SubmittedTo |
 | --- | ----------- | --- | ----------- |
 SarafatHussainAbhi
-BayazidHabibSiddikee
+Author
 AssistantProfessor,
 3rdyear(EvenSemester)
 Dept.ofMTE,RUET

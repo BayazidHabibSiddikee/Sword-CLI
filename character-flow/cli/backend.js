@@ -1,37 +1,116 @@
 import { createRequire } from 'node:module';
-import { existsSync, realpathSync } from 'node:fs';
+import { existsSync, realpathSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+
+import { execFileSync } from 'node:child_process';
 
 // Local API databases that may hold the CLI's credential. Every candidate is
 // inside this repository (the swordcli API background and the plain-node
 // sword-server), so a fresh clone never depends on an external project.
 const FREEAPI_DBS = [
   '../swordcli/server/data/freeapi.db',
+  '../../swordcli/server/data/freeapi.db',
+  '../GET_API/server/data/freeapi.db',
+  '../../GET_API/server/data/freeapi.db',
 ];
-const SWORD_SERVER_DB = '../sword-server/data/sword.db';
+const SWORD_SERVER_DBS = [
+  '../sword-server/data/sword.db',
+  '../../sword-server/data/sword.db',
+];
 
 /** sword-server (:3101) keeps its token under `api_token`; freeapi backends (:3001) under `unified_api_key`. */
 function dbCandidates(baseHref) {
   let port = '';
   try { port = new URL(baseHref).port; } catch { /* default order */ }
+  const candidates = [];
+  if (process.env.SWORD_DB_FILE?.trim()) {
+    candidates.push({ rel: process.env.SWORD_DB_FILE.trim(), key: port === '3101' ? 'api_token' : 'unified_api_key' });
+  }
   const freeapi = FREEAPI_DBS.map(rel => ({ rel, key: 'unified_api_key' }));
-  const swordServer = { rel: SWORD_SERVER_DB, key: 'api_token' };
-  return port === '3101' ? [swordServer, ...freeapi] : [...freeapi, swordServer];
+  const swordServer = SWORD_SERVER_DBS.map(rel => ({ rel, key: 'api_token' }));
+  if (port === '3101') {
+    candidates.push(...swordServer, ...freeapi);
+  } else {
+    candidates.push(...freeapi, ...swordServer);
+  }
+  return candidates;
 }
 
 function readKeyFromDb({ rel, key }) {
-  const dbUrl = new URL(rel, 'file://' + realpathSync(fileURLToPath(import.meta.url)));
-  if (!existsSync(fileURLToPath(dbUrl))) return null;
-  let db;
+  let filePath;
   try {
-    const require = createRequire(new URL('../package.json', dbUrl));
-    const Database = require('better-sqlite3');
-    db = new Database(fileURLToPath(dbUrl), { readonly: true, fileMustExist: true });
-    const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
-    return typeof value === 'string' && value.trim() ? value.trim() : null;
+    if (rel.startsWith('/') || rel.match(/^[A-Za-z]:[\\/]/)) {
+      filePath = rel;
+    } else {
+      const baseFile = realpathSync(fileURLToPath(import.meta.url));
+      const dbUrl = new URL(rel, 'file://' + baseFile);
+      filePath = fileURLToPath(dbUrl);
+    }
   } catch {
     return null;
-  } finally { db?.close(); }
+  }
+  if (!existsSync(filePath)) return null;
+
+  const dir = path.dirname(filePath);
+  const keyPath = path.join(dir, 'db.key');
+  let dbKey = null;
+  if (existsSync(keyPath)) {
+    try { dbKey = readFileSync(keyPath, 'utf8').trim(); } catch {}
+  }
+
+  // 1. Try better-sqlite3-multiple-ciphers (for SQLCipher encrypted databases)
+  try {
+    let Database;
+    try {
+      const targetRequire = createRequire(new URL('../package.json', 'file://' + filePath));
+      Database = targetRequire('better-sqlite3-multiple-ciphers');
+    } catch {
+      const localRequire = createRequire(import.meta.url);
+      Database = localRequire('better-sqlite3-multiple-ciphers');
+    }
+    const db = new Database(filePath);
+    try {
+      if (dbKey) db.pragma(`key = '${dbKey}'`);
+      const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } catch {}
+
+  // 2. Try plain better-sqlite3
+  try {
+    let Database;
+    try {
+      const targetRequire = createRequire(new URL('../package.json', 'file://' + filePath));
+      Database = targetRequire('better-sqlite3');
+    } catch {
+      const localRequire = createRequire(import.meta.url);
+      Database = localRequire('better-sqlite3');
+    }
+    const db = new Database(filePath, { readonly: true, fileMustExist: true });
+    try {
+      const value = db.prepare('SELECT value FROM settings WHERE key = ?').get(key)?.value;
+      if (typeof value === 'string' && value.trim()) return value.trim();
+    } finally {
+      try { db.close(); } catch {}
+    }
+  } catch {}
+
+  // 2. Fallback to sqlite3 CLI
+  try {
+    const out = execFileSync('sqlite3', [filePath, `SELECT value FROM settings WHERE key='${key}';`], {
+      encoding: 'utf8',
+      timeout: 3000,
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (out) return out;
+  } catch {
+    // sqlite3 CLI not available or errored
+  }
+
+  return null;
 }
 
 /**

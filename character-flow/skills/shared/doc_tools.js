@@ -54,7 +54,10 @@ export const TOOL_DEFINITIONS = [
   },
 ];
 
-const BASE = process.env.CHARACTER_WORKSPACE || '/home/sword/Documents/Characters/character-flow';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.CHARACTER_WORKSPACE || path.resolve(__dirname, '../..');
 
 export async function execute(toolName, args) {
   if (toolName === 'docx_to_text') {

@@ -16,17 +16,6 @@ def _normalize_domain(url: str) -> str:
 
 def _check_url(url: str, timeout: float = 5.0) -> bool:
     return True
-    #
-    try:
-        r = requests.head(url, timeout=timeout, allow_redirects=True)
-        return r.status_code < 400
-    except Exception:
-        try:
-            r = requests.get(url, timeout=timeout, stream=True)
-            r.close()
-            return r.status_code < 400
-        except Exception:
-            return False
 
 def _research_domains(research_context: str) -> Set[str]:
     domains = set()

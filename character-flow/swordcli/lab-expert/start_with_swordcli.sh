@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 set -e
 
-SWORDCLI_DIR="/home/sword/Documents/Characters/character-flow/swordcli/server"
-LABGEN_DIR="$(pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SWORDCLI_DIR="$(cd "$SCRIPT_DIR/../server" && pwd)"
+LABGEN_DIR="$SCRIPT_DIR"
 
 echo "Updating LAB_Expert settings to point to SwordCLI..."
 python3 - <<PYEOF
