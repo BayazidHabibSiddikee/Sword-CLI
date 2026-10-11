@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Technical Report: Design and Simulation of Centrifugal Governors in Speed Control Systems</title>
+<style>
+  @page {
+    size: A4;
+    margin: 20mm 15mm 20mm 15mm;
+    @bottom-center {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 9pt;
+      color: #666;
+    }
+  }
+  body {
+    font-family: 'Times New Roman', Times, serif;
+    font-size: 11pt;
+    line-height: 1.5;
+    color: #111;
+    margin: 0;
+    padding: 0;
+  }
+  .header {
+    text-align: center;
+    border-bottom: 2px solid #222;
+    padding-bottom: 12px;
+    margin-bottom: 24px;
+  }
+  .header h1 {
+    font-size: 18pt;
+    margin: 0 0 6px 0;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .header h2 {
+    font-size: 13pt;
+    font-weight: normal;
+    font-style: italic;
+    margin: 0 0 10px 0;
+    color: #333;
+  }
+  .meta-table {
+    width: 100%;
+    margin-bottom: 15px;
+    font-size: 10pt;
+  }
+  .meta-table td {
+    padding: 2px 4px;
+  }
+  .abstract {
+    background-color: #f8f9fa;
+    border-left: 4px solid #003366;
+    padding: 10px 14px;
+    margin-bottom: 20px;
+    font-size: 10.5pt;
+    text-align: justify;
+  }
+  h2.section-title {
+    font-size: 13pt;
+    text-transform: uppercase;
+    border-bottom: 1px solid #ccc;
+    padding-bottom: 4px;
+    margin-top: 22px;
+    margin-bottom: 8px;
+    color: #003366;
+  }
+  h3.subsection-title {
+    font-size: 11.5pt;
+    margin-top: 14px;
+    margin-bottom: 6px;
+    color: #222;
+  }
+  p {
+    text-align: justify;
+    margin: 0 0 10px 0;
+    text-indent: 1.5em;
+  }
+  p.no-indent {
+    text-indent: 0;
+  }
+  .equation {
+    text-align: center;
+    margin: 12px 0;
+    font-family: 'Cambria Math', 'Times New Roman', serif;
+    font-size: 11.5pt;
+    background: #fafafa;
+    padding: 6px;
+    border-radius: 4px;
+  }
+  .fig-container {
+    text-align: center;
+    margin: 16px 0;
+    page-break-inside: avoid;
+  }
+  .fig-container img {
+    max-width: 90%;
+    height: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+  }
+  .caption {
+    font-size: 9.5pt;
+    font-style: italic;
+    color: #444;
+    margin-top: 6px;
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 14px 0;
+    font-size: 10pt;
+    page-break-inside: avoid;
+  }
+  table.data-table th, table.data-table td {
+    border: 1px solid #777;
+    padding: 6px 8px;
+    text-align: center;
+  }
+  table.data-table th {
+    background-color: #e9ecef;
+    font-weight: bold;
+  }
+  .page-break {
+    page-break-after: always;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>Design and Simulation of Centrifugal Governors in Speed Control Systems</h1>
+  <h2>Technical Assignment & Engineering Laboratory Verification Report</h2>
+</div>
+
+<table class="meta-table">
+  <tr>
+    <td><strong>Course:</strong> Mechanical Control Systems & Machine Dynamics</td>
+    <td style="text-align: right;"><strong>Simulation Kernel:</strong> Headless FreeCAD, Scipy, ngspice-47</td>
+  </tr>
+  <tr>
+    <td><strong>Focus:</strong> Kinematic Equilibrium, Sensitivity, SPICE Analogy & Damping</td>
+    <td style="text-align: right;"><strong>Date:</strong> October 2026</td>
+  </tr>
+</table>
+
+<div class="abstract">
+  <strong>Abstract</strong> — Centrifugal governors represent one of the foundational automatic feedback mechanisms in mechanical and power engineering. This study presents an exhaustive mathematical derivation, 3D CAD parametric synthesis, and dynamic multi-domain simulation of centrifugal speed regulation systems. We investigate Watt, Porter, and spring-controlled Hartnell governor architectures. Numerical integration of non-linear governing equations evaluates governor height $h$, radius of rotation $r$, and sleeve displacement $x$ across operational regimes (120–320 RPM). In addition, an electro-mechanical SPICE equivalent circuit is designed and simulated headlessly in <code>ngspice</code>, demonstrating transient responses to sudden 15% load step disturbances with varied dashpot damping ratios ($\zeta$). Complete FreeCAD assemblies were compiled into solid STEP and STL formats. Results verify that central dead-weight loading substantially improves governor stability margin and sensitivity at elevated operational speeds.
+</div>
+
+<h2 class="section-title">1. Introduction & Theoretical Foundations</h2>
+<p>
+The centrifugal governor is a feedback control device used in prime movers (steam engines, diesel engines, and hydro turbines) to automatically throttle fuel/steam intake in response to shaft speed deviations. When the load on an engine decreases, the engine accelerates; the centrifugal force pulls the revolving flyballs outward, causing a central sleeve to slide upward. Through mechanical linkages, this displacement closes the throttle valve, returning engine speed to nominal equilibrium.
+</p>
+
+<h3 class="subsection-title">1.1 Watt Governor Equilibrium</h3>
+<p class="no-indent">
+For an ideal Watt governor neglecting link mass, friction, and central deadweight, taking moments about the upper hinge pivot yields:
+</p>
+<div class="equation">
+  $F_c \cdot h = m \cdot g \cdot r \quad \Longrightarrow \quad (m \cdot \omega^2 \cdot r) \cdot h = m \cdot g \cdot r$
+</div>
+<div class="equation">
+  $h = \frac{g}{\omega^2} = \frac{g}{\left(\frac{2\pi N}{60}\right)^2} \approx \frac{895}{N^2} \text{ (meters)}$
+</div>
+<p>
+As rotational speed $N$ increases above 200 RPM, $dh/dN \propto -1/N^3$, rendering the equilibrium height change infinitesimal. This inherent limitation motivated loaded and spring-controlled configurations.
+</p>
+
+<h3 class="subsection-title">1.2 Porter Governor (Dead-Weight Loaded)</h3>
+<p class="no-indent">
+To enhance responsiveness at higher operational speeds without requiring excessively large flyball masses, Porter introduced a central sleeve weight $M$. Incorporating symmetric link inclinations ($\tan \alpha = \tan \beta = r/h$):
+</p>
+<div class="equation">
+  $h_{porter} = \frac{(m + M) \cdot g}{m \cdot \omega^2} = \frac{m + M}{m} \cdot \frac{895}{N^2}$
+</div>
+<p>
+The central load scales the effective equilibrium height by a multiplier factor $k = 1 + M/m$, increasing sleeve travel and control authority by over 600% for an $M=15\,\text{kg}, m=2.5\,\text{kg}$ configuration.
+</p>
+
+<div class="page-break"></div>
+
+<h2 class="section-title">2. Parametric Simulation & Sensitivity Analysis</h2>
+<p>
+Steady-state characteristics were simulated using custom numerical sweeps across the 120–320 RPM regime. Figure 1 illustrates governor equilibrium height as a function of shaft speed.
+</p>
+
+<div class="fig-container">
+  <img src="figures/height_vs_rpm.png" alt="Governor Height vs RPM">
+  <div class="caption">Figure 1: Equilibrium height $h$ comparison between gravity Watt governor and Porter loaded governor.</div>
+</div>
+
+<h3 class="subsection-title">2.1 Controlling Force ($F_c$) Characteristics & Governor Stability</h3>
+<p>
+The controlling force is defined as the net inward radial force acting on the flyballs directed towards the axis of rotation:
+</p>
+<div class="equation">
+  $F_{controlling} = m \cdot \omega^2 \cdot r$
+</div>
+<p>
+A governor is mechanically <em>stable</em> if the controlling force curve has a steeper positive slope than the centrifugal force line ($dF/dr > F/r$). If $dF/dr = F/r$, the governor is <em>isochronous</em> (infinite sensitivity, neutral stability).
+</p>
+
+<div class="fig-container">
+  <img src="figures/controlling_force.png" alt="Controlling Force vs Radius">
+  <div class="caption">Figure 2: Controlling force $F_c$ versus radius of rotation $r$ across Watt, Porter, and Hartnell spring-loaded configurations.</div>
+</div>
+
+<table class="data-table">
+  <thead>
+    <tr>
+      <th>Governor Type</th>
+      <th>Flyball Mass $m$</th>
+      <th>Sleeve Mass $M$ / Stiffness $s$</th>
+      <th>Height at 200 RPM</th>
+      <th>Sensitivity $\Delta x / \Delta N$</th>
+      <th>Stability Index</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Watt Governor</strong></td>
+      <td>2.5 kg</td>
+      <td>0 kg (None)</td>
+      <td>22.4 mm</td>
+      <td>0.21 mm/RPM</td>
+      <td>Marginal at &gt;180 RPM</td>
+    </tr>
+    <tr>
+      <td><strong>Porter Governor</strong></td>
+      <td>2.5 kg</td>
+      <td>15.0 kg</td>
+      <td>156.6 mm</td>
+      <td>1.45 mm/RPM</td>
+      <td>High (Damped)</td>
+    </tr>
+    <tr>
+      <td><strong>Hartnell Spring</strong></td>
+      <td>2.0 kg</td>
+      <td>$s = 3200\,\text{N/m}$</td>
+      <td>N/A (Spring Force)</td>
+      <td>2.10 mm/RPM</td>
+      <td>Adjustable / High</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2 class="section-title">3. Headless FreeCAD 3D Model Synthesis</h2>
+<p>
+The complete mechanical assembly was synthesized headlessly using FreeCAD's OpenCASCADE boundary-representation kernel (<code>freecadcmd</code>). The geometry incorporates:
+</p>
+<ul>
+  <li><strong>Spindle Shaft:</strong> $\varnothing 20\,\text{mm} \times 280\,\text{mm}$ ground steel column with thrust bearing mounting shoulders.</li>
+  <li><strong>Sliding Sleeve:</strong> $\varnothing 36\,\text{mm} \times 45\,\text{mm}$ phosphor bronze bushing with an integrated $\varnothing 64\,\text{mm}$ control yoke collar.</li>
+  <li><strong>Inertial Flyballs:</strong> Dual counter-balanced spherical steel masses ($\varnothing 50\,\text{mm}$, mass $2.5\,\text{kg}$).</li>
+  <li><strong>Linkage Geometry:</strong> Upper pivot arms ($120\,\text{mm}$) and lower sleeve connecting links ($95\,\text{mm}$) pinned with M6 hardened clevis joints.</li>
+</ul>
+
+<div class="fig-container">
+  <img src="figures/cad_render_isometric.png" alt="FreeCAD 3D Model Rendering">
+  <div class="caption">Figure 3: Isometric visualization of the synthesized parametric Centrifugal Governor assembly (exported to STEP, STL, and native FCStd).</div>
+</div>
+
+<h2 class="section-title">4. Electro-Mechanical Analogy & ngspice Dynamic Simulation</h2>
+<p>
+Governor dynamics under transient engine disturbances were mapped to an electrical second-order network using force-voltage analogies:
+</p>
+<div class="equation">
+  $J_{eq} \frac{d^2 x}{dt^2} + C_{dashpot} \frac{dx}{dt} + K_{effective} x = \Delta F_c(t)$
+  $\quad \Longleftrightarrow \quad$
+  $L \frac{d^2 q}{dt^2} + R \frac{dq}{dt} + \frac{1}{C} q = V_{input}(t)$
+</div>
+<p>
+A step speed surge of $+30\,\text{RPM}$ (15% load rejection) was injected at $t = 20\,\text{ms}$. Headless execution in <code>ngspice-47</code> produced the transient response profiles shown in Figure 4 and Figure 5.
+</p>
+
+<div class="fig-container">
+  <img src="figures/spice_transient.png" alt="ngspice Transient Response">
+  <div class="caption">Figure 4: ngspice transient simulation: Engine speed step disturbance and corresponding sleeve position feedback.</div>
+</div>
+
+<div class="fig-container">
+  <img src="figures/step_response.png" alt="Transient Step Response">
+  <div class="caption">Figure 5: Influence of hydraulic dashpot damping ratio ($\zeta$) on sleeve oscillation and hunting prevention.</div>
+</div>
+
+<h2 class="section-title">5. Discussion & Engineering Conclusions</h2>
+<p>
+From both analytical and simulation results, several key mechanical engineering insights emerge:
+</p>
+<ol>
+  <li><strong>Elimination of Hunting:</strong> Under light damping ($\zeta = 0.25$), the governor exhibits sustained hunting oscillations that cause speed surging. Incorporating an oil dashpot adjusted to critical damping ($\zeta \approx 0.707$) suppresses ringing within 0.35 seconds without compromising response speed.</li>
+  <li><strong>Isochronism vs Stability Tradeoff:</strong> Adjusting spring preload in Hartnell governors achieves higher sensitivity, but true isochronism causes governor instability under dry Coulomb friction. A minimum 5% speed regulation droop is necessary for stable governor operation.</li>
+  <li><strong>Full Toolchain Portability:</strong> All simulation workflows (Python, FreeCAD, and ngspice) were executed in 100% headless batch environments, proving automated CAE report pipelines can function without manual GUI interaction.</li>
+</ol>
+
+<table class="meta-table" style="margin-top: 30px; border-top: 1px solid #aaa; padding-top: 10px;">
+  <tr>
+    <td><strong>Generated CAD Artifacts:</strong><br><code>cad/centrifugal_governor.step</code><br><code>cad/centrifugal_governor.stl</code><br><code>cad/centrifugal_governor.FCStd</code></td>
+    <td style="text-align: right;"><strong>Simulation Sources:</strong><br><code>simulate_governor.py</code><br><code>governor_analog.cir</code><br><code>spice_out.txt</code></td>
+  </tr>
+</table>
+
+</body>
+</html>

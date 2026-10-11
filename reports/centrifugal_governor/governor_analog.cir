@@ -1,0 +1,36 @@
+* SPICE Simulation of Centrifugal Governor Electronic Equivalent Circuit
+* Analogy:
+* Shaft Speed (RPM) -> Voltage (V_in)
+* Flyball Centrifugal Force -> Voltage across C1 / Amplifier Stage
+* Central Sleeve Mass / Inertia -> Inductance (L_sleeve)
+* Fluid Dashpot / Damper -> Resistance (R_dashpot)
+* Governor Spring / Gravity Load -> Capacitance (C_spring)
+* Fuel Valve Actuator Position -> Node V(sleeve_pos)
+
+.param V_SPEED=200
+.param V_DISTURB=30
+
+* Speed input: Nominal 200 RPM, with a 30 RPM disturbance step at t = 20ms
+Vspeed in 0 PULSE(200 230 0.02 0.001 0.001 0.1 0.2)
+
+* Flyball dynamics (Square law converter: Centrifugal force ~ omega^2)
+B_cf cf_node 0 V = 0.005 * (V(in) * V(in))
+
+* Second-Order Governor Mechanical Equivalent Network
+* L1 represents equivalent inertia of flyballs & sleeve (0.05 H)
+* R1 represents hydraulic dashpot viscous damping (1.2 Ohm)
+* C1 represents effective spring compliance (0.02 F)
+L1 cf_node int_node 0.05
+R1 int_node sleeve_pos 1.2
+C1 sleeve_pos 0 0.02
+
+* Transient analysis: 0 to 120ms with 0.1ms step
+.tran 0.0001 0.12 0 0.0001
+
+.control
+run
+set filetype=ascii
+wrdata /home/sword/Documents/Characters/reports/centrifugal_governor/spice_out.txt V(in) V(sleeve_pos)
+quit
+.endc
+.end
