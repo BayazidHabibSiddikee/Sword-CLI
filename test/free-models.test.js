@@ -15,11 +15,12 @@ test('checkFreeModels without custom providers returns baseline known models', a
   const models = await checkFreeModels({ customProviders: [], fetchRemote: false });
   assert.ok(Array.isArray(models));
   assert.ok(models.length > 0);
-  assert.equal(models[0].id, 'gemini-2.5-flash');
+  assert.equal(models[0].id, 'agnes-2.5-flash');
 });
 
 test('checkFreeModels identifies free models from configured providers', async () => {
   const fakeProviders = [
+    { name: 'bynara', baseUrl: 'https://router.bynara.id/v1', apiKey: 'test-key', model: 'agnes-2.5-flash' },
     { name: 'google', baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', apiKey: 'test-key' },
     { name: 'groq', baseUrl: 'https://api.groq.com/openai/v1', apiKey: 'test-key' },
     { name: 'freemodel', baseUrl: 'https://api.freemodel.dev/v1', apiKey: 'test-key', model: 'claude-3-5-sonnet' }
@@ -28,6 +29,7 @@ test('checkFreeModels identifies free models from configured providers', async (
   const models = await checkFreeModels({ customProviders: fakeProviders, fetchRemote: false });
   assert.ok(models.length >= 3);
   const platforms = models.map(m => m.platform);
+  assert.ok(platforms.includes('bynara'));
   assert.ok(platforms.includes('google'));
   assert.ok(platforms.includes('groq'));
   assert.ok(platforms.includes('freemodel'));
@@ -35,7 +37,7 @@ test('checkFreeModels identifies free models from configured providers', async (
 
 test('getBestFreeModel returns top-ranked available free model', async () => {
   const best = await getBestFreeModel({ customProviders: [], fetchRemote: false });
-  assert.equal(best, 'gemini-2.5-flash');
+  assert.equal(best, 'agnes-2.5-flash');
 });
 
 test('resolveCustomProvider routes free models to matching provider endpoints', async () => {

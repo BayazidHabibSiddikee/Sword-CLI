@@ -4,17 +4,18 @@ import { listProviders } from './providers.js';
  * Known free-tier models per platform when queried without live network or as baseline.
  */
 export const KNOWN_FREE_MODELS = Object.freeze([
-  { id: 'gemini-2.5-flash', platform: 'google', name: 'Gemini 2.5 Flash', ranking: 1 },
-  { id: 'gemini-2.5-flash-lite', platform: 'google', name: 'Gemini 2.5 Flash Lite', ranking: 2 },
-  { id: 'llama-3.3-70b-versatile', platform: 'groq', name: 'Llama 3.3 70B (Groq)', ranking: 3 },
-  { id: 'llama3.3-70b', platform: 'cerebras', name: 'Llama 3.3 70B (Cerebras)', ranking: 4 },
-  { id: 'meta-llama/llama-3.3-70b-instruct:free', platform: 'openrouter', name: 'Llama 3.3 70B (OR free)', ranking: 5 },
-  { id: 'qwen/qwen-2.5-coder-32b-instruct:free', platform: 'openrouter', name: 'Qwen 2.5 Coder 32B (OR free)', ranking: 6 },
-  { id: 'deepseek/deepseek-r1:free', platform: 'openrouter', name: 'DeepSeek R1 (OR free)', ranking: 7 },
-  { id: 'gpt-4o-mini', platform: 'github', name: 'GPT-4o Mini (GitHub free tier)', ranking: 8 },
-  { id: 'mistral-small-latest', platform: 'mistral', name: 'Mistral Small (Free Experiment)', ranking: 9 },
-  { id: 'deepseek-v4-flash-free', platform: 'opencode', name: 'DeepSeek V4 Flash (OpenCode)', ranking: 10 },
-  { id: 'qwen2.5:1.5b', platform: 'ollama', name: 'Qwen 2.5 1.5B (Local)', ranking: 11 },
+  { id: 'agnes-2.5-flash', platform: 'bynara', name: 'Agnes 2.5 Flash (ByNara)', ranking: 1 },
+  { id: 'agnes-3-flash', platform: 'bynara', name: 'Agnes 3 Flash (ByNara)', ranking: 2 },
+  { id: 'gemini-2.5-flash', platform: 'google', name: 'Gemini 2.5 Flash', ranking: 3 },
+  { id: 'gemini-2.5-flash-lite', platform: 'google', name: 'Gemini 2.5 Flash Lite', ranking: 4 },
+  { id: 'llama-3.3-70b-versatile', platform: 'groq', name: 'Llama 3.3 70B (Groq)', ranking: 5 },
+  { id: 'llama3.3-70b', platform: 'cerebras', name: 'Llama 3.3 70B (Cerebras)', ranking: 6 },
+  { id: 'meta-llama/llama-3.3-70b-instruct:free', platform: 'openrouter', name: 'Llama 3.3 70B (OR free)', ranking: 7 },
+  { id: 'qwen/qwen-2.5-coder-32b-instruct:free', platform: 'openrouter', name: 'Qwen 2.5 Coder 32B (OR free)', ranking: 8 },
+  { id: 'deepseek/deepseek-r1:free', platform: 'openrouter', name: 'DeepSeek R1 (OR free)', ranking: 9 },
+  { id: 'gpt-4o-mini', platform: 'github', name: 'GPT-4o Mini (GitHub free tier)', ranking: 10 },
+  { id: 'mistral-small-latest', platform: 'mistral', name: 'Mistral Small (Free Experiment)', ranking: 11 },
+  { id: 'deepseek-v4-flash-free', platform: 'opencode', name: 'DeepSeek V4 Flash (OpenCode)', ranking: 12 },
 ]);
 
 /**

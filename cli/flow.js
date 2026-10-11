@@ -107,6 +107,8 @@ export async function resolveCustomProvider(modelHint, fallbackOnly) {
   if (!match) {
     if (hint.includes(':free') || hint.startsWith('meta-llama/') || hint.startsWith('qwen/') || hint.startsWith('deepseek/')) {
       match = custom.find(p => p.name?.toLowerCase() === 'openrouter' || p.baseUrl?.includes('openrouter.ai'));
+    } else if (hint.startsWith('agnes-') || hint.includes('bynara')) {
+      match = custom.find(p => p.name?.toLowerCase() === 'bynara' || p.baseUrl?.includes('bynara.id'));
     } else if (hint.startsWith('gemini-')) {
       match = custom.find(p => p.name?.toLowerCase() === 'google' || p.baseUrl?.includes('generativelanguage.googleapis.com'));
     } else if (hint.includes('groq') || hint.startsWith('llama-3.3-70b-versatile')) {
