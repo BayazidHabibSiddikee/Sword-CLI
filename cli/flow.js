@@ -450,7 +450,9 @@ async function main() {
     detectedTests ? `\n\n${testCommandBlock(detectedTests.raw)}` : '',
     useG4f ? `\n\n${g4fDegradedNotice()}` : '',   // G3: honest about a tool-less provider
   ].join('');
-  const system = { role: 'system', content: buildSystemPrompt(cwd, shared?.mode || values.mode, values.persona || null) + systemExtras };
+  const requestedPersona = values.persona || process.env.SWORD_PERSONA || null;
+  const initialPersonaPrompt = requestedPersona && requestedPersona !== 'izuku' ? await brainPrompt(requestedPersona) : null;
+  const system = { role: 'system', content: buildSystemPrompt(cwd, shared?.mode || values.mode, values.persona || null, initialPersonaPrompt) + systemExtras };
   let activeCharacter = values.persona || 'default';
   let teamMembers = [...TEAM_CHARACTERS];
   const provider = { ...config, model: values.model || shared?.model || selectedModel };
@@ -1239,9 +1241,11 @@ async function main() {
         activeCharacter = targetChar;
         const charPrompt = await brainPrompt(targetChar);
         if (charPrompt) {
-          system.content = `${charPrompt}\n\nProject directory: ${cwd}\n${buildSystemPrompt(cwd, shared?.mode || values.mode, null)}${systemExtras}`;
+          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar, charPrompt) + systemExtras;
         } else if (targetChar === 'izuku') {
           system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, 'izuku') + systemExtras;
+        } else {
+          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar) + systemExtras;
         }
         console.error(`Active character switched to: ${targetChar}`);
         return;

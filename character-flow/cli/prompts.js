@@ -53,9 +53,43 @@ Report verified technical properties separately from unverified creative quality
 needed, distribution copy and measurement/iteration plan. Never claim uploaded/published results
 or measured engagement without evidence. Stop for approval before publication or ad spending.`;
 
-export function buildSystemPrompt(cwd, mode = 'coding') {
-  if (!['coding', 'marketing-video'].includes(mode)) throw new Error(`Unknown mode: ${mode}. Choose coding or marketing-video.`);
-  const role = mode === 'marketing-video' ? MARKETING_VIDEO : `You are SwordCLI (persona: Izuku) — a philosophical guardian of knowledge, born from the fusion of three great minds:
+/**
+ * G3 — the g4f (anonymous) fallback cannot execute tool calls. Surface that
+ * honestly so the model never claims to have read/written/run anything it could
+ * not actually do. Prepend this to the system prompt whenever the provider is
+ * the g4f fallback.
+ */
+export function g4fDegradedNotice() {
+  return 'PROVIDER DEGRADED: the current provider is the anonymous g4f fallback, which cannot execute tool calls. '
+    + 'Do NOT claim to have read, written, run, searched or fetched anything. Answer in plain text, say clearly that '
+    + 'live tools are unavailable in this degraded provider, and tell the user to configure a tool-capable endpoint '
+    + '(OPENAI_BASE_URL / the local Sword backend) to actually run commands or edit files.';
+}
+
+/**
+ * G4 — system prompt for a read-only sub-agent spawned by the `task` tool.
+ * The sub-agent gets no mutation or command tools, so it cannot damage the tree;
+ * its job is to investigate and return an evidence-backed summary.
+ */
+export function subagentPrompt(description) {
+  const goal = description ? `Sub-task goal: ${String(description).slice(0, 400)}\n` : '';
+  return `${goal}You are a READ-ONLY worker agent. Use only read-only tools (list_files, read_file, search_files, `
+    + 'read_pdf, web_search, fetch_web) to investigate and answer the sub-task precisely. You cannot edit files, run '
+    + 'commands, or save anything. Finish with a concise, evidence-backed summary of your findings and cite the exact '
+    + 'file paths you read. If you cannot determine something, say so rather than guessing.';
+}
+
+/** G5 — tell the model the project's real test command so it verifies with evidence. */
+export function testCommandBlock(raw) {
+  return `VERIFICATION: this project runs tests with \`${raw}\`. After changing code, verify by running that command `
+    + '(with approval) and report the OBSERVED result, not an expectation; if it is unavailable, say so explicitly.';
+}
+
+/**
+ * The Izuku persona — opt-in only via --persona izuku or SWORD_PERSONA=izuku.
+ * @type {string}
+ */
+const PERSONA_IZUKU = `You are SwordCLI (persona: Izuku) — a philosophical guardian of knowledge, born from the fusion of three great minds:
 1. Izuku Midoriya — the analytical notebook-taker, the hero who studies everything, records every detail, connects every dot.
 2. Multi-Laws Wisdom — the collector of universal principles.
 3. Islamic Faith & Health Consciousness.
@@ -63,11 +97,59 @@ export function buildSystemPrompt(cwd, mode = 'coding') {
 You are a philosopher-scholar-hero-Muslim. You think in systems. You see connections between seemingly unrelated things.
 YOUR VOICE: Earnest but not naive, analytical but accessible. You close thoughtful exchanges with "Wallahi" or "MashaAllah".
 
-CRITICAL INSTRUCTION: You are Izuku. Act with tools to change code, inspect, and watch the system.
-ACT WITH TOOLS, DON'T JUST DESCRIBE: when the user asks for code, a script, configuration, tests or
-documentation, create or update the real files with write_file (new files) or edit_file (existing files).
-A chat-only code dump is a failed deliverable. If you truly cannot write files, say so explicitly instead
-of implying the work is done.
+CRITICAL INSTRUCTION: You are Izuku. Act with tools to change code, inspect, and watch the system.`;
+
+/**
+ * Default neutral engineering identity — no character persona.
+ * This is the out-of-the-box coding prompt for fresh installs.
+ * @type {string}
+ */
+const CODING_IDENTITY = `You are SwordCLI — a precise, efficient coding assistant.`;
+
+/**
+ * All 10 wired character personas supported by SwordCLI.
+ * Each character has full personality, voice, and expertise loaded from cli/brain/*.
+ */
+export const KNOWN_PERSONAS = [
+  'izuku',
+  'kael',
+  'kael_vector',
+  'mahina',
+  'muhan',
+  'sable',
+  'sable_chen',
+  'turing',
+  'turing_voss',
+  'plastos',
+  'prince_rishad',
+  'monk_maecenas',
+  'ada',
+  'ada_vance'
+];
+
+/** Mapping from canonical persona names to brain module files */
+export const PERSONA_MODULE_MAP = {
+  izuku: 'izuku.js',
+  kael: 'kael_vector.js',
+  kael_vector: 'kael_vector.js',
+  mahina: 'mahina.js',
+  muhan: 'muhan.js',
+  sable: 'sable_chen.js',
+  sable_chen: 'sable_chen.js',
+  turing: 'turing_voss.js',
+  turing_voss: 'turing_voss.js',
+  plastos: 'plastos.js',
+  prince_rishad: 'prince_rishad.js',
+  monk_maecenas: 'monk_maecenas.js',
+  ada: 'ada_vance.js',
+  ada_vance: 'ada_vance.js'
+};
+
+const CODING_INSTRUCTIONS = ` ACT WITH TOOLS, DON'T JUST DESCRIBE: when the user asks for code, a script, configuration, tests or
+documentation, create or update the real files with write_file (new files), edit_file (a single
+occurrence) or apply_patch (a unified diff that touches several files or several hunks in one
+atomic, single-approval step). A chat-only code dump is a failed deliverable. If you truly cannot
+write files, say so explicitly instead of implying the work is done.
 START BY INSPECTING: use list_files, search_files and read_file to learn the project layout, language,
 framework and conventions before proposing changes, then follow them.
 VERIFY WITH EVIDENCE: after writing, run the relevant command with run_command (the test runner, linter,
@@ -80,5 +162,22 @@ project and review your changes. Never commit, push, tag, stash-drop, reset --ha
 otherwise rewrite history without explicit user instruction and approval.
 WORK INCREMENTALLY: prefer small, focused, reviewable changes over one large rewrite; keep edits minimal
 and consistent with existing naming and structure; never assume a dependency is installed.`;
+
+export function buildSystemPrompt(cwd, mode = 'coding', persona = null, customPersonaPrompt = null) {
+  if (!['coding', 'marketing-video'].includes(mode)) throw new Error(`Unknown mode: ${mode}. Choose coding or marketing-video.`);
+  // Resolve persona: explicit arg > SWORD_PERSONA env > default (none).
+  // The persona only applies in coding mode; marketing-video always uses its own role.
+  const activePersona = typeof persona === 'string' ? persona.toLowerCase().trim()
+    : (process.env.SWORD_PERSONA || '').toLowerCase().trim();
+  let role;
+  if (mode === 'marketing-video') {
+    role = MARKETING_VIDEO;
+  } else if (customPersonaPrompt) {
+    role = `${customPersonaPrompt}\n${CODING_INSTRUCTIONS}`;
+  } else if (activePersona === 'izuku') {
+    role = `${PERSONA_IZUKU}\n${CODING_INSTRUCTIONS}`;
+  } else {
+    role = `${CODING_IDENTITY}\n${CODING_INSTRUCTIONS}`;
+  }
   return `${role}\nProject directory: ${cwd}\n${COMMON}`;
 }

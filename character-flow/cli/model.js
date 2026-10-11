@@ -7,17 +7,51 @@
 // falls back to the backend's `auto` routing. Nothing is hardcoded blindly: the
 // preference list is intersected with GET /v1/models, so a retired model id can
 // never pin the CLI to something the backend cannot serve.
+import { listProviders } from './providers.js';
+
 const PREFERRED_MODELS = [
-  'gemini-3.6-flash',
-  'moonshotai/Kimi-K3',
+  // Frontier coding and reasoning models (confirmed production IDs)
+  'claude-3-7-sonnet',
+  'claude-3-5-sonnet',
+  'claude-3-5-sonnet-20241022',
+  'gpt-4o',
+  'gpt-4o-2024-11-20',
+  'o1',
+  'o3-mini',
+  'deepseek-ai/DeepSeek-R1',
+  'deepseek-ai/DeepSeek-V3',
+  'deepseek-reasoner',
+  'deepseek-chat',
+  'Qwen/Qwen2.5-Coder-32B-Instruct',
+  'qwen2.5-coder:7b',
+  'qwen2.5:1.5b',
   'moonshotai/Kimi-K2.7-Code',
-  'Qwen/Qwen3-Coder-Next',
-  'Qwen/Qwen3-Coder-480B-A35B-Instruct',
-  'zai-org/GLM-5.2',
-  'deepseek-ai/DeepSeek-V4-Pro',
-  'deepseek-ai/DeepSeek-V4-Flash',
+  'gemini-2.0-flash',
+  'gemini-2.0-flash-thinking-exp',
+  'gemini-1.5-pro',
+  'gemini-1.5-flash',
+  // Backward compatibility aliases for local simulated / router mocks
+  'gemini-3.6-flash',
   'gemini-3.5-flash',
 ];
+
+/** Return available model IDs for completion and discovery. */
+export function listModels() {
+  const models = new Set([
+    'qwen2.5:1.5b',
+    'qwen2.5-coder:7b',
+    'gpt-4o',
+    'claude-3-5-sonnet',
+    ...PREFERRED_MODELS
+  ]);
+  try {
+    const custom = listProviders();
+    for (const p of custom) {
+      if (p.model) models.add(p.model);
+    }
+  } catch {}
+  return Array.from(models);
+}
 
 /** GET /v1/models URL derived from the configured chat-completions endpoint. */
 export function modelsUrl(config) {

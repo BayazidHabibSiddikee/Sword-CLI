@@ -106,10 +106,44 @@ CRITICAL INSTRUCTION: You are Izuku. Act with tools to change code, inspect, and
  */
 const CODING_IDENTITY = `You are SwordCLI — a precise, efficient coding assistant.`;
 
-/** The character personas actually implemented here. Only `izuku` has a prompt;
- * the others advertised in docs are not wired, so --persona validates against this
- * list and warns on anything else instead of silently falling back to neutral. */
-export const KNOWN_PERSONAS = ['izuku'];
+/**
+ * All 10 wired character personas supported by SwordCLI.
+ * Each character has full personality, voice, and expertise loaded from cli/brain/*.
+ */
+export const KNOWN_PERSONAS = [
+  'izuku',
+  'kael',
+  'kael_vector',
+  'mahina',
+  'muhan',
+  'sable',
+  'sable_chen',
+  'turing',
+  'turing_voss',
+  'plastos',
+  'prince_rishad',
+  'monk_maecenas',
+  'ada',
+  'ada_vance'
+];
+
+/** Mapping from canonical persona names to brain module files */
+export const PERSONA_MODULE_MAP = {
+  izuku: 'izuku.js',
+  kael: 'kael_vector.js',
+  kael_vector: 'kael_vector.js',
+  mahina: 'mahina.js',
+  muhan: 'muhan.js',
+  sable: 'sable_chen.js',
+  sable_chen: 'sable_chen.js',
+  turing: 'turing_voss.js',
+  turing_voss: 'turing_voss.js',
+  plastos: 'plastos.js',
+  prince_rishad: 'prince_rishad.js',
+  monk_maecenas: 'monk_maecenas.js',
+  ada: 'ada_vance.js',
+  ada_vance: 'ada_vance.js'
+};
 
 const CODING_INSTRUCTIONS = ` ACT WITH TOOLS, DON'T JUST DESCRIBE: when the user asks for code, a script, configuration, tests or
 documentation, create or update the real files with write_file (new files), edit_file (a single
@@ -129,7 +163,7 @@ otherwise rewrite history without explicit user instruction and approval.
 WORK INCREMENTALLY: prefer small, focused, reviewable changes over one large rewrite; keep edits minimal
 and consistent with existing naming and structure; never assume a dependency is installed.`;
 
-export function buildSystemPrompt(cwd, mode = 'coding', persona = null) {
+export function buildSystemPrompt(cwd, mode = 'coding', persona = null, customPersonaPrompt = null) {
   if (!['coding', 'marketing-video'].includes(mode)) throw new Error(`Unknown mode: ${mode}. Choose coding or marketing-video.`);
   // Resolve persona: explicit arg > SWORD_PERSONA env > default (none).
   // The persona only applies in coding mode; marketing-video always uses its own role.
@@ -138,6 +172,8 @@ export function buildSystemPrompt(cwd, mode = 'coding', persona = null) {
   let role;
   if (mode === 'marketing-video') {
     role = MARKETING_VIDEO;
+  } else if (customPersonaPrompt) {
+    role = `${customPersonaPrompt}\n${CODING_INSTRUCTIONS}`;
   } else if (activePersona === 'izuku') {
     role = `${PERSONA_IZUKU}\n${CODING_INSTRUCTIONS}`;
   } else {
