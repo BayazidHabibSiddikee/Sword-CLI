@@ -35,6 +35,7 @@
     "flow:agent": "node cli/flow.js",
     "flow:web": "npm run dev --prefix swordcli/client",
     "api": "./sword.mjs api",
+    "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",
     "stack:down": "./sword.mjs down",
     "stack:status": "./sword.mjs status",

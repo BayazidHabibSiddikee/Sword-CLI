@@ -108,9 +108,8 @@ export function setSetting(key, value) {
 }
 
 /** Import provider keys from the freellmapi DB (one-time copy, then independent). */
-export function importFromFreeDb(freeDbPath) {
+export function importFromFreeDb(freeDbPath, encryptionKeyHex) {
   if (!freeDbPath || !fs.existsSync(freeDbPath)) return { imported: 0, reason: 'no freellmapi db found' };
-  const { default: FreeDb } = { default: null };
   let src;
   try {
     src = new Database(freeDbPath, { readonly: true });
@@ -118,13 +117,67 @@ export function importFromFreeDb(freeDbPath) {
     return { imported: 0, reason: String(e?.message ?? e) };
   }
   try {
-    // freellmapi stores per-platform keys encrypted; we can't decrypt without
-    // its ENCRYPTION_KEY — but rows carry platform + base_url hints. Instead we
-    // copy what IS portable: the unified key is not needed (we mint our own),
-    // and provider base URLs live in code. What we CAN do: record platform names
-    // so the operator knows what to re-add. The real portable path is env vars.
-    const tables = src.prepare("SELECT name FROM sqlite_master WHERE type='table'").all().map(r => r.name);
-    return { imported: 0, tables, note: 'keys are AES-encrypted in freellmapi; re-add via POST /api/providers or env' };
+    const encKeyHex = encryptionKeyHex || process.env.ENCRYPTION_KEY || 'c5e11218c48156f2e3d507528bfaf0ed4dd1072704554e7e5211831ffa5e333c';
+    const keyBuf = Buffer.from(encKeyHex, 'hex');
+
+    const providerDefaults = {
+      openrouter: { url: 'https://openrouter.ai/api/v1', model: 'auto' },
+      groq: { url: 'https://api.groq.com/openai/v1', model: 'llama-3.3-70b-versatile' },
+      cerebras: { url: 'https://api.cerebras.ai/v1', model: 'llama3.3-70b' },
+      mistral: { url: 'https://api.mistral.ai/v1', model: 'mistral-small-latest' },
+      google: { url: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-2.5-flash' },
+      github: { url: 'https://models.inference.ai.azure.com', model: 'gpt-4o-mini' },
+      huggingface: { url: 'https://router.huggingface.co/v1', model: 'meta-llama/Llama-3.3-70B-Instruct' },
+      zhipu: { url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4-flash' },
+      opencode: { url: 'https://opencode.ai/api/v1', model: 'deepseek-v4-flash-free' },
+      ollama: { url: 'http://localhost:11434/api', model: 'qwen2.5:1.5b' },
+    };
+
+    let imported = 0;
+    const rows = src.prepare("SELECT * FROM api_keys").all();
+    const targetDb = getDb();
+
+    for (const row of rows) {
+      let decrypted = '';
+      try {
+        const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, Buffer.from(row.iv, 'hex'));
+        decipher.setAuthTag(Buffer.from(row.auth_tag, 'hex'));
+        decrypted = decipher.update(row.encrypted_key, 'hex', 'utf8') + decipher.final('utf8');
+      } catch {
+        continue;
+      }
+
+      let pUrl = row.base_url;
+      let pKey = decrypted;
+      let pModel = '';
+
+      if (row.platform === 'cloudflare') {
+        const sep = pKey.indexOf(':');
+        if (sep !== -1) {
+          const accountId = pKey.slice(0, sep);
+          const token = pKey.slice(sep + 1);
+          pUrl = `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`;
+          pKey = token;
+          pModel = '@cf/meta/llama-3.3-70b-instruct';
+        }
+      } else if (providerDefaults[row.platform]) {
+        if (!pUrl) pUrl = providerDefaults[row.platform].url;
+        pModel = providerDefaults[row.platform].model;
+      }
+
+      if (!pUrl) continue;
+
+      const exists = targetDb.prepare('SELECT id FROM providers WHERE name = ? AND api_key = ?').get(row.platform, pKey);
+      if (!exists) {
+        targetDb.prepare(`
+          INSERT INTO providers (name, base_url, api_key, model, enabled)
+          VALUES (?, ?, ?, ?, ?)
+        `).run(row.platform, pUrl, pKey, pModel, row.enabled !== undefined ? row.enabled : 1);
+        imported++;
+      }
+    }
+
+    return { imported, total: rows.length };
   } finally {
     src.close();
   }
