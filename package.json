@@ -75,7 +75,6 @@
     "scripts/",
     "skills/",
     "sword-server/",
-    "vendor/agent-scripts/skills",
     "sword.mjs",
     "bin/",
     ".github/workflows/ci.yml"
