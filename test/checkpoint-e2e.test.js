@@ -104,9 +104,12 @@ test('denied approval leaves no checkpoint behind', async t => {
 });
 
 test('load_skill tool returns loaded:true when a known skill is requested', async t => {
+  const { discoverSkills } = await import('../cli/externalSkills.js');
+  const skills = await discoverSkills();
+  const targetSkill = skills[0]?.name || 'agent-transcript';
   const cwd = await fixture(t);
   const tools = createTools({ cwd, approve: async () => true, timeout: 5000, ragDb: join(cwd, 'm.db'), checkpoint: { create: (l) => checkpoints.create(cwd, l), restore: (s) => checkpoints.restore(cwd, s) } });
-  const result = await tools('load_skill', { skill_name: 'adapt' });
+  const result = await tools('load_skill', { skill_name: targetSkill });
   assert.equal(result.loaded, true);
   assert.ok(typeof result.content === 'string');
   assert.ok(result.content.length > 0);

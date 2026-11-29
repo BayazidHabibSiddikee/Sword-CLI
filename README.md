@@ -3,7 +3,7 @@
   <p><strong>Advanced Multi-Agent AI Coding Assistant & Terminal REPL</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
-  [![Node.js Version](https://img.shields.io/badge/Node.js-v18+-green.svg)](https://nodejs.org/)
+  [![Node.js Version](https://img.shields.io/badge/Node.js-v22+-green.svg)](https://nodejs.org/)
   [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
   <p>
@@ -53,25 +53,32 @@ Watch the compressed demo video below:<br>
 
 ## 📦 Installation & Setup
 
-Ensure you have **Node.js (v18+)** installed.
+Ensure you have **Node.js (v22+)** installed.
+
+### Option 1: Local CLI (Recommended)
 
 ```bash
 # Clone the repository
-https://github.com/BayazidHabibSiddikee/Sword-CLI.git
+git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
 
 # Install dependencies
 npm install
 
+# Link the `sword` command globally
+npm link
+```
+
+### Option 2: Full-Stack Companion (Self-Hosted Backend + Web UI)
+
+If you want to run the companion Express API, local SQLite database, and React/Vite dashboard alongside the CLI:
+
+```bash
 # Start the full stack (Backend + CLI Agent + Web UI)
 ./sword.mjs up
 ```
 
-### Running the CLI Globally
-To use the `sword` command anywhere on your system, link the package globally:
-```bash
-npm link
-```
+> **Note:** The companion backend (`swordcli/server`) uses a persistent Express server, local encrypted SQLite storage, and background timers, so it requires a persistent Node.js host (VPS, Docker, or local machine) rather than serverless-only hosting.
 
 ## 💻 Usage & Commands
 

@@ -86,7 +86,7 @@ export function testCommandBlock(raw) {
 }
 
 /**
- * The Izuku persona — opt-in only via --persona izuku or SWORD_PERSONA=izuku.
+ * The Bayazid persona — opt-in only via --persona bayazid or SWORD_PERSONA=bayazid.
  * @type {string}
  */
 const PERSONA_IZUKU = `You are SwordCLI (persona: Izuku) — a philosophical guardian of knowledge, born from the fusion of three great minds:
@@ -111,38 +111,40 @@ const CODING_IDENTITY = `You are SwordCLI — a precise, efficient coding assist
  * Each character has full personality, voice, and expertise loaded from cli/brain/*.
  */
 export const KNOWN_PERSONAS = [
-  'izuku',
-  'kael',
-  'kael_vector',
-  'mahina',
-  'muhan',
-  'sable',
-  'sable_chen',
-  'turing',
-  'turing_voss',
-  'plastos',
-  'prince_rishad',
-  'monk_maecenas',
-  'ada',
-  'ada_vance'
+  'bayazid',
+  'preta',
+  'shafiqul',
+  'himel',
+  'sarim',
+  'selim',
+  'rishad',
+  'mohammad',
+  'apurbo',
+  'kiam',
+  'sabbir',
+  'salif',
+  'ratul',
+  'abdullah',
+  'limon'
 ];
 
 /** Mapping from canonical persona names to brain module files */
 export const PERSONA_MODULE_MAP = {
-  izuku: 'izuku.js',
-  kael: 'kael_vector.js',
-  kael_vector: 'kael_vector.js',
-  mahina: 'mahina.js',
-  muhan: 'muhan.js',
-  sable: 'sable_chen.js',
-  sable_chen: 'sable_chen.js',
-  turing: 'turing_voss.js',
-  turing_voss: 'turing_voss.js',
-  plastos: 'plastos.js',
-  prince_rishad: 'prince_rishad.js',
-  monk_maecenas: 'monk_maecenas.js',
-  ada: 'ada_vance.js',
-  ada_vance: 'ada_vance.js'
+  bayazid: 'mechatronics_pentest.js',
+  preta: 'izuku.js',
+  shafiqul: 'kael_vector.js',
+  himel: 'mahina.js',
+  sarim: 'muhan.js',
+  selim: 'sable_chen.js',
+  rishad: 'turing_voss.js',
+  mohammad: 'plastos.js',
+  apurbo: 'prince_rishad.js',
+  kiam: 'monk_maecenas.js',
+  sabbir: 'ada_vance.js',
+  salif: 'turing.js',
+  ratul: 'plastos.js',
+  abdullah: 'izuku.js',
+  limon: 'turing.js'
 };
 
 const CODING_INSTRUCTIONS = ` ACT WITH TOOLS, DON'T JUST DESCRIBE: when the user asks for code, a script, configuration, tests or
@@ -174,7 +176,7 @@ export function buildSystemPrompt(cwd, mode = 'coding', persona = null, customPe
     role = MARKETING_VIDEO;
   } else if (customPersonaPrompt) {
     role = `${customPersonaPrompt}\n${CODING_INSTRUCTIONS}`;
-  } else if (activePersona === 'izuku') {
+  } else if (activePersona === 'bayazid') {
     role = `${PERSONA_IZUKU}\n${CODING_INSTRUCTIONS}`;
   } else {
     role = `${CODING_IDENTITY}\n${CODING_INSTRUCTIONS}`;

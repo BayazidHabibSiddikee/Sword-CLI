@@ -297,6 +297,11 @@ export async function runMcpCommand(argv) {
       case 'list': case 'ls': return await cmdList(rest);
       case 'test': case 'status': return await cmdTest(rest);
       case 'show': return await cmdShow(rest);
+      case 'serve': {
+        const { startMcpServer } = await import('./mcp/serve.js');
+        await startMcpServer();
+        return 0;
+      }
       default:
         console.error(`unknown mcp subcommand: ${sub}\n`);
         console.log(HELP);

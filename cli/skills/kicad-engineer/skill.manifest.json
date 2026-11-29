@@ -1,0 +1,13 @@
+{
+  "name": "kicad-engineer",
+  "version": "1.0.0",
+  "domain": "cad",
+  "description": "KiCad electronics engineering workflows — schematic/PCB verification (ERC/DRC), Gerber/BOM/STEP fabrication output, direct .kicad_sch/.kicad_pcb S-expression manipulation.",
+  "commands": [],
+  "tools": [],
+  "prompts": [],
+  "dependencies": ["kicad-cli"],
+  "loadOrder": 30,
+  "authorizedUseOnly": false,
+  "source": "/home/bayazid/.agents/skills/kicad-engineer"
+}

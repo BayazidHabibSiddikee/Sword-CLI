@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
-import { realpath, stat, readdir } from 'node:fs/promises';
+import { realpath, stat, readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
@@ -37,6 +37,181 @@ import {
   approvePrompt, statusLine, markdownLite, closestCommand,
   banner, safe, thinkingIndicator, initBottomBar, setBottomBar
 } from './ui.js';
+import { FindingsStore, makeFinding } from './audit/findings.js';
+import { exportJson } from './audit/export_json.js';
+import { exportSarif } from './audit/export_sarif.js';
+import { exportMarkdown } from './audit/export_markdown.js';
+import { createCommand, registerCommand, findCommand, getCommand, hasCommand, listCommands, formatDescriptionWithSource } from './commands.js';
+import { themedBox, themedText, toolCallStart, toolCallResult, spinner, statusBlock, commandList } from './ux.js';
+import { selectPersona, selectTeam, loadPersonaPrompt, PERSONA_DOMAINS, rankedDomains } from './persona-router.js';
+
+// ── Register built-in slash commands (OpenClaude command registry pattern) ──
+// Each command is registered once at module load. Persona modules register
+// their own commands via the same registerCommand() entry point.
+
+registerCommand(createCommand('help', {
+  description: 'Show this help menu',
+  handler: () => {
+    console.log(commandList(listCommands()));
+  },
+}));
+registerCommand(createCommand('status', {
+  description: 'Show session, model, cwd, history count',
+  handler: () => {
+    const spend = usage.session();
+    const turns = spend.turns || history.filter(m => m.role === 'user').length;
+    console.error(statusBlock({
+      mode: values.mode,
+      model: provider.model,
+      cwd,
+      session: shared ? shared.id : values.session,
+      historyCount: history.length,
+      approvals: grants.tools.size,
+      persona: activeCharacter || values.persona,
+    }));
+  },
+}));
+registerCommand(createCommand('brain', {
+  description: 'Current character info',
+  handler: () => {
+    const projected = projectRequest({ messages: history, tools: toolDefs });
+    const percent = Math.min(100, Math.round((projected.tokens / contextBudgetTokens) * 100));
+    console.error(`\nWorking Memory & Brain Status:\n  Persona:       ${activeCharacter || values.persona || 'default (coding assistant)'}\n  Mode:          ${values.mode}\n  Context:       ${projected.tokens} / ${contextBudgetTokens} tokens (${percent}%)\n  Memory:        ${history.length} message(s) active\n  Tools/Skills:  ${toolDefs.length} tool(s) in context\n`);
+  },
+}));
+registerCommand(createCommand('audit-export', {
+  description: 'Export session findings (authorized-use only)',
+  authorizedUseOnly: true,
+  domain: 'pentest',
+  handler: async (args) => {
+    const parts = args.split(/\s+/);
+    const fmt = parts.slice(0, 1).join(' ').trim().toLowerCase();
+    const outfile = parts.slice(1).join(' ').trim() || null;
+    const findings = findingsStore.list();
+    let out;
+    if (fmt === 'json') out = exportJson(findings, { session: values.session });
+    else if (fmt === 'sarif') out = exportSarif(findings, { scope: values.session });
+    else if (fmt === 'md' || fmt === 'markdown') out = exportMarkdown(findings, { session: values.session });
+    else {
+      console.error('\nUsage: /audit-export <json|sarif|md> [outfile]\n');
+      return;
+    }
+    if (!findings.length) {
+      console.error('\nNo findings recorded in this session yet.');
+      console.error('Record findings via /pentest, /recon, or /scan (authorized targets only).\n');
+      return;
+    }
+    if (outfile) {
+      try {
+        await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
+        const fp = join(cwd, '.sword', outfile);
+        await writeFile(fp, out, { mode: 0o600 });
+        console.error(`\nAudit report written to ${fp} (${Buffer.byteLength(out, 'utf8')} bytes)\n`);
+      } catch (e) {
+        console.error(`\nFailed to write ${outfile}: ${e instanceof Error ? e.message : e}\n`);
+        console.error(out + '\n');
+      }
+    } else {
+      console.error(`\n${out}\n`);
+    }
+  },
+}));
+registerCommand(createCommand('pentest', {
+  description: 'Authorized penetration test engagement (recon -> scan -> findings -> report)',
+  authorizedUseOnly: true,
+  domain: 'pentest',
+  handler: async (args) => {
+    const target = args.trim();
+    if (!target) {
+      console.error('\nUsage: /pentest <target>\n');
+      console.error('Authorized-use only: written permission + defined scope required.');
+      return;
+    }
+    console.error(chalk.red.bold('[authorized-use] ') +
+      `Penetration test target: ${target}\n` +
+      `  Requires: explicit written permission + defined scope (rules of engagement).\n` +
+      `  Confirm you own this target or hold written authorization before proceeding.\n`);
+    const finding = makeFinding({
+      title: 'Authorized penetration test engagement initiated',
+      severity: 'info',
+      category: 'reconnaissance',
+      target,
+      description: 'Penetration test engagement started for authorized target. Record findings via /scan and /recon.',
+      evidence: 'User-initiated /pentest command',
+      remediation: 'Document all findings and remediate per scope.',
+      references: [],
+      authorized: true,
+      scopeValidated: true,
+    });
+    findingsStore.add(finding);
+    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
+    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+  },
+}));
+registerCommand(createCommand('recon', {
+  description: 'Authorized reconnaissance and attack-surface mapping',
+  authorizedUseOnly: true,
+  domain: 'pentest',
+  handler: async (args) => {
+    const target = args.trim();
+    if (!target) {
+      console.error('\nUsage: /recon <target>\n');
+      console.error('Authorized-use only: written permission + defined scope required.');
+      return;
+    }
+    console.error(chalk.red.bold('[authorized-use] ') +
+      `Reconnaissance target: ${target}\n` +
+      `  Requires: explicit written permission + defined scope.\n` +
+      `  Passive recon only unless explicit active-testing authorization is granted.\n`);
+    const finding = makeFinding({
+      title: 'Authorized reconnaissance initiated',
+      severity: 'low',
+      category: 'reconnaissance',
+      target,
+      description: 'Reconnaissance engagement started for authorized target.',
+      evidence: 'User-initiated /recon command',
+      remediation: 'Document discovered assets and attack surface.',
+      references: [],
+      authorized: true,
+      scopeValidated: true,
+    });
+    findingsStore.add(finding);
+    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
+    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+  },
+}));
+registerCommand(createCommand('scan', {
+  description: 'Authorized vulnerability scan; records findings to session',
+  authorizedUseOnly: true,
+  domain: 'pentest',
+  handler: async (args) => {
+    const target = args.trim();
+    if (!target) {
+      console.error('\nUsage: /scan <target>\n');
+      console.error('Authorized-use only: written permission + defined scope required.');
+      return;
+    }
+    console.error(chalk.red.bold('[authorized-use] ') +
+      `Vulnerability scan target: ${target}\n` +
+      `  Requires: explicit written permission + defined scope + rate limits.\n` +
+      `  Scan only targets you own or are contracted to test.\n`);
+    const finding = makeFinding({
+      title: 'Authorized vulnerability scan initiated',
+      severity: 'medium',
+      category: 'vulnerability',
+      target,
+      description: 'Vulnerability scan engagement started for authorized target.',
+      evidence: 'User-initiated /scan command',
+      remediation: 'Record discovered vulnerabilities and remediate.',
+      references: [],
+      authorized: true,
+      scopeValidated: true,
+    });
+    findingsStore.add(finding);
+    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
+    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+  },
+}));
 
 // ── RAG + Session singletons ───────────────────────────────────────────────────
 const __dirname = import.meta.dirname; // Node ≥20.6; safe in this project
@@ -144,8 +319,8 @@ function createG4fRequest(tools, signal, onToken) {
 }
 
 // Character brain modules for team-mode round-robin
-const TEAM_CHARACTERS = ['izuku', 'kael', 'mahina', 'muhan', 'sable', 'turing', 'plastos', 'prince_rishad', 'monk_maecenas', 'ada_vance'];
-const WRITER_CHARACTERS = ['izuku', 'kael'];
+const TEAM_CHARACTERS = ['bayazid', 'preta', 'shafiqul', 'himel', 'sarim', 'selim', 'rishad', 'mohammad', 'apurbo', 'kiam', 'sabbir', 'salif', 'ratul', 'abdullah', 'limon'];
+const WRITER_CHARACTERS = ['bayazid', 'preta', 'abdullah'];
 // Three character ids do not match their module filenames, so resolve by prefix
 // instead of guessing `${char}.js` — the old guess silently imported nothing and
 // `catch {}` swallowed it, making --team a no-op that still cost 13 LLM calls.
@@ -284,8 +459,8 @@ Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --shared-session ID  Resume a backend session (use its exact workspace)
   --import-session NAME  With --shared, copy a local named session to backend
   --mode         coding | marketing-video (default: coding)
-  --persona      Character persona to use (e.g. --persona izuku). Default: neutral.
-                 Also: SWORD_PERSONA=izuku env var.
+  --persona      Character persona to use (e.g. --persona bayazid). Default: neutral.
+                 Also: SWORD_PERSONA=bayazid env var.
   --model        Override the model (default: strongest available, else auto)
   --free         Auto-select and use the best free-tier model across providers
   --team         Round-robin team discussion: all 10 agents deliberate, then a writer responds
@@ -316,7 +491,7 @@ for this session (use with care — applies to all future turns), N denies.
 Grants live only in this process and are never written to disk.
 Commands are NOT sandboxed.
 Configuration: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL; PROXY_HOST fallback.
-  SWORD_PERSONA=izuku  Enable character persona (same as --persona izuku)
+  SWORD_PERSONA=bayazid  Enable character persona (same as --persona bayazid)
 Model choice: --model, else SWORD_MODEL, else the strongest model the backend
 advertises, else backend auto-routing. The backend's balanced routing strategy
 picks much weaker models (flash-lite class), so SwordCLI selects a strong one.
@@ -391,8 +566,8 @@ async function main() {
   if (values.json && !values.prompt) throw new Error('--json requires --prompt');
   if (values.prompt !== undefined && !values.prompt.trim()) throw new Error('Prompt must not be empty');
   if (!['coding', 'marketing-video'].includes(values.mode)) throw new Error(`Unknown mode: ${values.mode}`);
-  // Only `izuku` has a persona prompt; anything else is not silent — warn and fall
-  // back to the neutral default so `--persona turing` can't masquerade as working.
+  // Only `bayazid` has a persona prompt; anything else is not silent — warn and fall
+  // back to the neutral default so `--persona salif` can't masquerade as working.
   if (values.persona && !KNOWN_PERSONAS.includes(values.persona.toLowerCase())) {
     console.error(`[sword] unknown persona "${values.persona}" — available: ${KNOWN_PERSONAS.join(', ')}. Using the neutral default.`);
     values.persona = undefined;
@@ -477,9 +652,26 @@ async function main() {
     useG4f ? `\n\n${g4fDegradedNotice()}` : '',   // G3: honest about a tool-less provider
   ].join('');
   const requestedPersona = values.persona || process.env.SWORD_PERSONA || null;
-  const initialPersonaPrompt = requestedPersona && requestedPersona !== 'izuku' ? await brainPrompt(requestedPersona) : null;
-  const system = { role: 'system', content: buildSystemPrompt(cwd, shared?.mode || values.mode, values.persona || null, initialPersonaPrompt) + systemExtras };
-  let activeCharacter = values.persona || 'default';
+  // ── Auto persona selection ───────────────────────────────────────────────
+  // If --persona auto (or no persona + SWORD_PERSONA=auto) and we have a task
+  // prompt, pick the best-fit persona by matching task keywords to skill domains.
+  let autoPersonaNote = '';
+  let effectivePersona = requestedPersona;
+  if (effectivePersona === 'auto' || effectivePersona === null) {
+    const taskText = values.prompt || '';
+    const selection = selectPersona(taskText);
+    if (selection.persona) {
+      effectivePersona = selection.persona;
+      autoPersonaNote = ` [auto-selected: ${effectivePersona} — ${selection.reason}]`;
+    } else {
+      effectivePersona = null;
+      autoPersonaNote = ' [auto: no domain match; neutral default]';
+    }
+  }
+  const initialPersonaPrompt = effectivePersona && effectivePersona !== 'bayazid' ? await brainPrompt(effectivePersona) : null;
+  const system = { role: 'system', content: buildSystemPrompt(cwd, shared?.mode || values.mode, effectivePersona || null, initialPersonaPrompt) + systemExtras };
+  let activeCharacter = effectivePersona || 'default';
+  if (autoPersonaNote) console.error(chalk.cyan(autoPersonaNote));
   let teamMembers = [...TEAM_CHARACTERS];
   const provider = { ...config, model: values.model || shared?.model || selectedModel };
   // ── MCP remote tools (Phase 4) ─────────────────────────────────────────────
@@ -508,6 +700,21 @@ async function main() {
   // Local, append-only usage accounting (.sword/usage.jsonl, mode 0600). Best-effort:
   // a failed accounting write must never break a turn, so recordTurn is fire-and-forget.
   const usage = createUsageTracker({ cwd, provider: useG4f ? 'g4f' : 'openai-compatible' });
+  // ── Session-scoped findings store (REDCELL-style audit findings) ─────────────
+  // Loaded with the session, saved alongside it. Authorized-use only.
+  let findingsStore = new FindingsStore();
+  const FINDINGS_FILE_SUFFIX = '.findings.json';
+  async function loadFindings(cwd, name) {
+    const file = join(cwd, '.sword', `${name}${FINDINGS_FILE_SUFFIX}`);
+    try { findingsStore.fromJSON(JSON.parse(await readFile(file, 'utf8'))); } catch { /* start clean */ }
+  }
+  async function saveFindings(cwd, name) {
+    try {
+      await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
+      const file = join(cwd, '.sword', `${name}${FINDINGS_FILE_SUFFIX}`);
+      await writeFile(file, JSON.stringify(findingsStore.toJSON(), null, 2), { mode: 0o600 });
+    } catch { /* best-effort; don't break the session */ }
+  }
   // Load session with crash resilience against corrupt, oversized (>1MB), or invalid files.
   let sessionMessages = [];
   if (values.session) {
@@ -518,6 +725,8 @@ async function main() {
       sessionMessages = [];
     }
   }
+  // Load saved findings for this session (authorized-use audit store).
+  if (values.session) await loadFindings(cwd, values.session);
   // `history` is a const binding: every update below mutates the array in place
   // (replaceAll / splice / push) so live aliases keep observing the same array.
   const history = shared ? shared.messages : sessionMessages;
@@ -867,6 +1076,7 @@ async function main() {
         } catch { /* best-effort; don't break the session */ }
       }
       if (values.session) await saveSession(cwd, values.session, history);
+      if (values.session) await saveFindings(cwd, values.session);
       indicator?.stop();
       indicator = null;
       // Usage accounting is best-effort and never awaited: the turn is already
@@ -935,6 +1145,31 @@ async function main() {
   // Every command runs inside the caller's try/catch: a dead shared backend, a
   // malformed /provider argument or a missing import must never end the session.
   async function handleLine(line) {
+    // ── OpenClaude-style command registry dispatch ─────────────────────────
+    // If the command is registered in the registry (incl. persona commands like
+    // /pentest, /recon, /audit-export), route through its handler. Otherwise
+    // fall through to the existing if/else chain below.
+    if (line.startsWith('/')) {
+      const parts = line.trim().slice(1).split(/\s+/);
+      const cmdName = parts[0].toLowerCase();
+      const cmdArgs = parts.slice(1).join(' ');
+      const cmd = findCommand(cmdName);
+      if (cmd) {
+        if (cmd.authorizedUseOnly) {
+          console.error(chalk.red.bold('[authorized-use] ') + `Command /${cmd.name} requires written permission + defined scope. Confirm before proceeding.`);
+        }
+        try {
+          const result = cmd.handler ? await cmd.handler(cmdArgs) : undefined;
+          if (result === undefined || result === null) return; // handler already printed output
+          console.error(String(result));
+          return;
+        } catch (err) {
+          console.error(`Command /${cmd.name} failed: ${err instanceof Error ? err.message : err}`);
+          return;
+        }
+      }
+    }
+
     if (line === '/help') { console.error(HELP + `\n/status  Show session, model, cwd and history.\n/team    Toggle round-robin team discussion mode (10 agents + writer)`); return; }
     if (line === '/status') {
       // Compute everything BEFORE printing anything: readline drops lines that
@@ -1012,6 +1247,20 @@ async function main() {
           teamMembers.push(char);
           console.error(`Added "${char}" to team (${teamMembers.length} agents).`);
         }
+        return;
+      }
+      if (sub === 'auto') {
+        const task = parts.slice(2).join(' ').trim();
+        if (!task) { console.error('Usage: /team auto <task description>'); return; }
+        const roster = selectTeam(task, { maxMembers: 5 });
+        teamMembers = roster.map(r => r.persona);
+        teamMode = true;
+        console.error(chalk.cyan(`\n[Team] Auto-assembled team for: "${task}"`));
+        console.error(`  Mode:    ON`);
+        console.error(`  Rounds:  ${teamRounds}`);
+        console.error(`  Members (${teamMembers.length}):`);
+        for (const r of roster) console.error(`    - ${r.persona}  (domain: ${r.domain})`);
+        console.error(`\nRun your task now — each team member will deliberate in round-robin.\n`);
         return;
       }
       if (sub === 'remove' || sub === 'rm') {
@@ -1179,6 +1428,40 @@ async function main() {
       return;
     }
 
+    if (line.startsWith('/audit-export')) {
+      const parts = line.split(/\s+/);
+      const fmt = parts.slice(1, 2).join(' ').trim().toLowerCase();
+      const outfile = parts.slice(2).join(' ').trim() || null;
+      const findings = findingsStore.list();
+      let out;
+      if (fmt === 'json') out = exportJson(findings, { session: values.session });
+      else if (fmt === 'sarif') out = exportSarif(findings, { scope: values.session });
+      else if (fmt === 'md' || fmt === 'markdown') out = exportMarkdown(findings, { session: values.session });
+      else {
+        console.error('\nUsage: /audit-export <json|sarif|md> [outfile]\n');
+        return;
+      }
+      if (!findings.length) {
+        console.error('\nNo findings recorded in this session yet.');
+        console.error('Record findings via /pentest, /recon, or /scan (authorized targets only).\n');
+        return;
+      }
+      if (outfile) {
+        try {
+          await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
+          const fp = join(cwd, '.sword', outfile);
+          await writeFile(fp, out, { mode: 0o600 });
+          console.error(`\nAudit report written to ${fp} (${Buffer.byteLength(out, 'utf8')} bytes)\n`);
+        } catch (e) {
+          console.error(`\nFailed to write ${outfile}: ${e instanceof Error ? e.message : e}\n`);
+          console.error(out + '\n');
+        }
+      } else {
+        console.error(`\n${out}\n`);
+      }
+      return;
+    }
+
     if (line === '/') {
       console.log('\nAvailable commands:\n' +
         '  /help           Show this help\n' +
@@ -1196,6 +1479,7 @@ async function main() {
         '  /web <url>      Fetch web page\n' +
         '  /download <url>   Download file\n' +
         '  /scrape <url>    Fetch JS-rendered page\n' +
+        '  /audit-export <json|sarif|md> [outfile]  Export session findings (authorized)\n' +
         '  /undo          Roll back every file change made in the last turn\n' +
         '  /session        Session info\n' +
         '  /history        Conversation history\n' +
@@ -1313,8 +1597,8 @@ async function main() {
         const charPrompt = await brainPrompt(targetChar);
         if (charPrompt) {
           system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar, charPrompt) + systemExtras;
-        } else if (targetChar === 'izuku') {
-          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, 'izuku') + systemExtras;
+        } else if (targetChar === 'bayazid') {
+          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, 'bayazid') + systemExtras;
         } else {
           system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar) + systemExtras;
         }

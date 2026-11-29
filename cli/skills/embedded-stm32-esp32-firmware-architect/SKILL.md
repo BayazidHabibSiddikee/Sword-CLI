@@ -1,0 +1,19 @@
+---
+name: embedded-stm32-and-esp32-firmware-architect
+description: Actionable engineering & problem-solving workflow for Embedded STM32 and ESP32 Firmware Architect, distilled from technical references into step-by-step checks and verification.
+---
+
+# Embedded STM32 and ESP32 Firmware Architect
+
+## Workflow
+1. **Define Inputs & Constraints**: Gather target parameters, tolerances, and operating limits from the user.
+2. **Apply Core Methodology**: Execute the domain calculations/checks step-by-step without skipping edge cases.
+3. **Verify & Output**: Present exact formulas, numeric results, and a prioritized action checklist.
+
+## Grounded Reference Context (from local RAG)
+- `MTE 3104 Project Proposal.pdf` (p.1): l platforms such as Arduino, which abstract critical low-level details of microcontroller operation. While these platforms simplify development, they limit understanding of fundamental concepts such as memory mapping, ti...
+- `B2.b.OReilly_Programming_Embedded_Systems_Second_edition_ebook_copy.pdf` (p.1): *)0x40D00004)) #define INTERRUPT_TYPE_REG (*((uint32_t volatile *)0x40D00008)) /* Interrupt Enable Register Bit Descriptions */ #define GPIO_0_ENABLE (0x00000100) #define UART_ENABLE (0x00400000) #define TIMER_0_ENABLE...
+- `MTE 3104 Project Proposal.pdf` (p.1): . The software will be developed in a modular manner using timer interrupts, PWM techniques, and efficient GPIO handling. System testing will be conducted incrementally, starting from individual module verification and p...
+- `MTE 3104 Project Proposal.pdf` (p.1): sive imported technologies. The economic and social impact of the project lies in its emphasis on affordability and accessibility. The system provides a foundation for developing cost-effective automated solutions that c...
+- `ATmega32.pdf` (p.1): frequency of the fast PWM mode can be twice as high as the phase correct PWM mode that uses dual-slope operation. This high frequency makes the fast PWM mode well suited for power regulation, rectification, and DAC appl...
+- `ATmega32.pdf` (p.1): orresponding interrupt vector. The flag is cleared when the interrupt routine is executed. Alternatively, the flag can be cleared by writing a logical one to it. This flag is always cleared when INT0 is configured as a l...

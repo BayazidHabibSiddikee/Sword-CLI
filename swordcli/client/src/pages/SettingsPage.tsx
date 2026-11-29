@@ -1,16 +1,14 @@
 import { useState, useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Save, TestTube, Mail, Bot, BookOpen, Clock, Bell, Save as SaveIcon } from 'lucide-react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { Save, TestTube, Bot } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Switch } from '@/components/ui/switch'
-import { apiFetch } from '@/lib/api'
 
 // Types
 interface Settings {
@@ -21,8 +19,6 @@ interface Settings {
   routines?: { defaultSchedule: string; defaultCwd: string }
   bookmarks?: { autoArchive: boolean; maxAgeDays: number }
 }
-
-const SETTINGS_QUERY_KEY = ['settings']
 
 function loadSettings(): Promise<Settings> {
   return fetch('/api/settings').then(r => r.ok ? r.json() : {})
@@ -71,11 +67,8 @@ export default function SettingsPage() {
   })
   const [activeTab, setActiveTab] = useState<string>('integrations')
   const [saving, setSaving] = useState(false)
-  const [testing, setTesting] = useState<string | null>(null)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
   const [saved, setSaved] = useState(false)
-
-  const qc = useQueryClient()
 
   const { data: settingsData } = useQuery({
     queryKey: ['settings'],
@@ -123,16 +116,8 @@ export default function SettingsPage() {
     saveMut.mutate({ ...settings })
   }
 
-  const handleChange = <K extends keyof Settings>(section: K, key: keyof Settings[K], value: any) => {
-    setSettings(prev => ({ ...prev, [section]: { ...settings[section], [key]: value } }))
-  }
-
-  const handleTest = (type: 'smtp' | 'imap' | 'telegram') => {
-    setTesting(type)
-    setTestResult(null)
-    if (type === 'smtp') testSmtpMut.mutate(settings.smtp)
-    else if (type === 'imap') testImapMut.mutate(settings.imap)
-    else if (type === 'telegram') testTelegramMut.mutate(settings.telegram)
+  const handleChange = <K extends keyof Settings>(section: K, key: keyof NonNullable<Settings[K]>, value: unknown) => {
+    setSettings(prev => ({ ...prev, [section]: { ...(prev[section] || {}), [key]: value } }))
   }
 
   const tabs = [
@@ -140,12 +125,6 @@ export default function SettingsPage() {
     { id: 'bookmarks', label: 'Bookmarks', icon: 'book' },
     { id: 'routines', label: 'Routines', icon: 'clock' },
     { id: 'appearance', label: 'Appearance', icon: 'palette' },
-  ]
-
-  const testButtons = [
-    { id: 'smtp', label: 'Test SMTP', mut: 'testSmtpMut' as const, icon: Mail },
-    { id: 'imap', label: 'Test IMAP', mut: 'testImapMut' as const, icon: Mail },
-    { id: 'telegram', label: 'Test Telegram', mut: 'testTelegramMut' as const, icon: Bot },
   ]
 
   return (
@@ -179,7 +158,6 @@ export default function SettingsPage() {
                       type="password"
                       value={settings.telegram?.botToken || ''}
                       onChange={e => handleChange('telegram', 'botToken', e.target.value)}
-                      placeholder="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11"
                       placeholder="From @BotFather"
                     />
                   </div>
@@ -188,13 +166,13 @@ export default function SettingsPage() {
                     <Input
                       id="telegram-chat-id"
                       value={settings.telegram?.chatId || ''}
-                      onChange={e => setSettings(prev => ({ ...prev, telegram: { ...settings.telegram, chatId: e.target.value } }))}
+                      onChange={e => handleChange('telegram', 'chatId', e.target.value)}
                       placeholder="123456789 or @channelname"
                     />
                   </div>
                 </div>
                 <div className="flex gap-2">
-                  <Button variant="outline" onClick={() => setTesting('telegram')} disabled={testTelegramMut.isPending}>
+                  <Button variant="outline" onClick={() => testTelegramMut.mutate(settings.telegram)} disabled={testTelegramMut.isPending}>
                     <Bot className="mr-1.5 h-4 w-4" /> Test Connection
                   </Button>
                   {testResult && testResult.ok && <Badge variant="default" className="text-green-600">✓ Connected</Badge>}
@@ -302,8 +280,8 @@ export default function SettingsPage() {
                     <Input type="password" value={settings.smtp?.pass || ''} onChange={e => { handleChange('smtp', 'pass', e.target.value); handleChange('imap', 'pass', e.target.value) }} placeholder="16-char app password" />
                   </div>
                   <div className="space-y-1.5">
-                    <Button variant="outline" onClick={() => testSmtpMut.mutate({ ...settings.smtp, host: 'smtp.gmail.com', port: 587, secure: false })}>Test SMTP (587/STARTTLS)</Button>
-                    <Button variant="outline" onClick={() => testImapMut.mutate({ ...settings.imap, host: 'imap.gmail.com', port: 993, tls: true })}>Test IMAP (993/SSL)</Button>
+                    <Button variant="outline" onClick={() => testSmtpMut.mutate({ user: '', pass: '', ...settings.smtp, host: 'smtp.gmail.com', port: 587, secure: false })}>Test SMTP (587/STARTTLS)</Button>
+                    <Button variant="outline" onClick={() => testImapMut.mutate({ user: '', pass: '', ...settings.imap, host: 'imap.gmail.com', port: 993, tls: true })}>Test IMAP (993/SSL)</Button>
                   </div>
                 </div>
               </CardContent>
@@ -320,7 +298,7 @@ export default function SettingsPage() {
                 <div className="space-y-3">
                   <div className="space-y-1.5">
                     <Label htmlFor="bookmarks-auto-archive">Auto-archive old bookmarks</Label>
-                    <Switch checked={settings.bookmarks?.autoArchive} onCheckedChange={checked => handleChange('bookmarks', 'autoArchive', e.target.checked)} />
+                    <Switch checked={settings.bookmarks?.autoArchive} onCheckedChange={checked => handleChange('bookmarks', 'autoArchive', checked)} />
                   </div>
                   <div className="space-y-1.5">
                     <Label htmlFor="bookmarks-max-age">Archive after (days)</Label>
@@ -384,8 +362,8 @@ export default function SettingsPage() {
       </div>
 
       <div className="flex justify-end gap-2 pt-4 border-t">
-        <Button variant="outline" onClick={() => setSettings(prev => ({ ...settings }))}>Reset</Button>
-        <Button onClick={() => saveSettings()} disabled={saving}>
+        <Button variant="outline" onClick={() => setSettings({ ...settings })}>Reset</Button>
+        <Button onClick={handleSave} disabled={saving}>
           <Save className="mr-2 h-4 w-4" />
           {saving ? 'Saving…' : saved ? 'Saved!' : 'Save Settings'}
         </Button>

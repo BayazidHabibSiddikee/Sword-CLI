@@ -734,9 +734,67 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   return run;
 }
 
-// ============================================================================
-// Book Download Tool (Project Gutenberg + Open Library)
-// ============================================================================
+// ── OpenClaude-style tool pool assembly (adapted from src/tools.ts) ───────────
+// OpenClaude's assembleToolPool() combines built-in tools with MCP tools,
+// filters by permission context and deny rules, and deduplicates by name
+// (built-ins take precedence). SwordCLI already has grants/deniedTools via
+// createTools(); this layer exposes a reusable pool assembler.
+
+/**
+ * Permission context for tool filtering. Mirrors OpenClaude's
+ * ToolPermissionContext.
+ */
+export class ToolPermissionContext {
+  constructor({ enabledTools = null, deniedTools = null, mode = 'default' } = {}) {
+    this.enabledTools = enabledTools instanceof Set ? enabledTools : new Set(enabledTools || []);
+    this.deniedTools = deniedTools instanceof Set ? deniedTools : new Set(deniedTools || []);
+    this.mode = mode;
+  }
+  allows(toolName) {
+    if (this.deniedTools.has(toolName)) return false;
+    if (this.enabledTools.size === 0) return true; // no enable list = allow all
+    return this.enabledTools.has(toolName) || this.enabledTools.has('*');
+  }
+}
+
+/**
+ * Filter tools by deny rules and permission context.
+ * Mirrors OpenClaude's filterToolsByDenyRules().
+ */
+export function filterToolsByDenyRules(tools, permissionContext) {
+  if (!Array.isArray(tools)) return [];
+  const ctx = permissionContext instanceof ToolPermissionContext ? permissionContext : new ToolPermissionContext();
+  return tools.filter(tool => {
+    if (!tool || !tool.function || !tool.function.name) return false;
+    return ctx.allows(tool.function.name);
+  });
+}
+
+/**
+ * Assemble the full tool pool: built-in tools + MCP tools, deduplicated by name
+ * (built-ins take precedence), filtered by permission context and deny rules.
+ * Mirrors OpenClaude's assembleToolPool().
+ *
+ * @param {ToolPermissionContext|Object} permissionContext - enable/deny rules
+ * @param {Array} mcpTools - MCP tool definitions (optional)
+ * @returns {Array} Combined, deduplicated, filtered tool definitions
+ */
+export function assembleToolPool(permissionContext, mcpTools = []) {
+  const ctx = permissionContext instanceof ToolPermissionContext ? permissionContext : new ToolPermissionContext();
+  const builtIn = filterToolsByDenyRules(toolDefinitions, ctx);
+  const allowedMcp = filterToolsByDenyRules(Array.isArray(mcpTools) ? mcpTools : [], ctx);
+  // Deduplicate by name: built-ins win on conflict (OpenClaude pattern)
+  const byName = new Map();
+  for (const t of [...allowedMcp, ...builtIn]) {
+    if (t && t.function && t.function.name) byName.set(t.function.name, t);
+  }
+  // Sort by name for stable ordering (cache stability in OpenClaude)
+  return [...byName.values()].sort((a, b) => (a.function.name || '').localeCompare(b.function.name || ''));
+}
+
+// ── Default permission context (allows all built-in tools) ────────────────────
+
+export const DEFAULT_TOOL_PERMISSION_CONTEXT = new ToolPermissionContext();
 
 async function downloadBooks(query, { source = 'all', format = 'text', maxResults = 5, downloadDir, signal }) {
   const results = [];

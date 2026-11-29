@@ -1,0 +1,13 @@
+{
+  "name": "mechatronics-robotics-engineering-suite",
+  "version": "1.0.0",
+  "domain": "mechatronics",
+  "description": "Complete Mechatronics, Electrical, Control Systems, Embedded Firmware, and Robotics Engineering suite — PID/buck-boost/DH kinematics calculators plus KiCad/FreeCAD/ROS2 verification checklists.",
+  "commands": [],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 20,
+  "authorizedUseOnly": false,
+  "source": "/home/bayazid/.agents/skills/mechatronics-robotics-engineering-suite"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "embedded-stm32-esp32-firmware-architect",
+  "version": "1.0.0",
+  "domain": "firmware",
+  "description": "Embedded STM32 and ESP32 Firmware Architect workflow — timer/PWM configuration, interrupt-safe UART/encoders, watchdog timers, memory mapping, register-level checks.",
+  "commands": [],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 40,
+  "authorizedUseOnly": false,
+  "source": "/home/bayazid/.agents/skills/embedded-stm32-esp32-firmware-architect"
+}

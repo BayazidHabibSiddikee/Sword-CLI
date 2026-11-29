@@ -1,15 +1,14 @@
 {
-  "name": "character-flow",
-  "private": true,
+  "name": "sword-cli",
   "version": "1.0.0",
   "description": "SwordCLI — a project coding assistant CLI with streaming, tool approvals, durable sessions and read-only web tooling",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/swordcli/character-flow.git"
+    "url": "git+https://github.com/BayazidHabibSiddikee/Sword-CLI.git"
   },
-  "homepage": "https://github.com/swordcli/character-flow#readme",
-  "bugs": "https://github.com/swordcli/character-flow/issues",
+  "homepage": "https://github.com/BayazidHabibSiddikee/Sword-CLI#readme",
+  "bugs": "https://github.com/BayazidHabibSiddikee/Sword-CLI/issues",
   "keywords": [
     "cli",
     "ai",
@@ -35,6 +34,7 @@
     "flow:agent": "node cli/flow.js",
     "flow:web": "npm run dev --prefix swordcli/client",
     "api": "./sword.mjs api",
+    "rag:index": "node scripts/index-skills-rag.js",
     "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",
     "stack:down": "./sword.mjs down",
