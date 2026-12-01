@@ -23,7 +23,8 @@ Whether you need a **Local AI coding assistant**, a **multi-agent workflow orche
 
 - 🤖 **Multi-Provider LLM Routing**: Supports OpenAI-compatible endpoints, custom remote Sword backends, and includes a **free built-in fallback provider (g4f)** so you are never left without AI.
 - 👥 **Multi-Agent Teamwork Mode**: Enable `/team` to spin up a round-robin discussion between specialized agent personas to tackle complex architectural problems.
-- 🔌 **Model Context Protocol (MCP) Integration**: Natively discover, configure, and invoke external MCP servers directly from the CLI (`sword mcp list`, `sword mcp add`).
+- 🔌 **Model Context Protocol (MCP) Integration**: Natively discover, configure, and invoke external MCP servers directly from the CLI (`sword mcp list`, `sword mcp add`). Web UI now supports adding MCP connectors with URL, command, args, and environment variables configuration.
+- 🌐 **Web UI MCP Connectors**: New web dashboard interface for managing MCP connectors with visual configuration of URL, command, args, and environment variables - built for engineers and hackers.
 - 🧠 **RAG & Web Search Engine**: Built-in retrieval-augmented generation and live DuckDuckGo web search to pull in current documentation and internet context without leaving the terminal.
 - 🛡️ **Hardened Interactive REPL**: Features dynamic tab-completion for commands, models, characters, and routines. Robust crash handling protects your persistent `.flow` sessions.
 - 🎭 **Dynamic Character Personas**: Inject custom system prompts and behaviors using the `--persona` flag to tailor the AI's coding style and personality.
@@ -105,12 +106,27 @@ Inside the interactive prompt (`sword>`), you can use slash commands with full t
 | `/provider add` | Add a new OpenAI-compatible API endpoint and key. |
 
 ### 🛠️ Managing MCP Servers
-SwordCLI is a fully-featured MCP client. Manage your local tools easily:
+SwordCLI is a fully-featured MCP client. Manage your local tools easily from the CLI:
 ```bash
 sword mcp add sqlite node /path/to/mcp-sqlite/index.js
 sword mcp list
 sword mcp test sqlite
 ```
+
+### 🌐 Web UI MCP Connectors (New)
+The web dashboard now supports adding MCP connectors with full configuration:
+- **MCP Server URL** - The endpoint address (e.g., `http://localhost:8000/sse`)
+- **Command** - Command to execute for stdio-based MCP servers (e.g., `python server.py`)
+- **Arguments** - Command-line arguments (e.g., `--port 8080`)
+- **Environment Variables** - Key-value pairs for server configuration (e.g., `KEY=VALUE`)
+
+To add an MCP connector via the web UI:
+1. Navigate to the "Channels" page
+2. Select "MCP" from the platform dropdown
+3. Enter the server URL, command, args, and environment variables
+4. Save the connection
+
+This complements the CLI-based MCP management, providing a visual interface for engineers and hackers who prefer a web-based approach.
 
 ## ⚙️ Configuration & Environment Variables
 
