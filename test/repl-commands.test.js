@@ -164,10 +164,10 @@ test('all documented slash commands execute valid responses and never return unk
   assert.ok(tListOut.includes('Members (15):'));
 
   // 6c. /team add
-  await runCmd('/team add custom_agent', /Added "custom_agent" to team \(11 agents\)/);
+  await runCmd('/team add custom_agent', /Added "custom_agent" to team \(16 agents\)/);
 
   // 6d. /team remove
-  await runCmd('/team remove custom_agent', /Removed "custom_agent" from team \(10 agents\)/);
+  await runCmd('/team remove custom_agent', /Removed "custom_agent" from team \(15 agents\)/);
 
   // 7. /routine
   await runCmd('/routine', /No routines defined|Routines \(/);

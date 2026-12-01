@@ -22,8 +22,8 @@ test('resolveCharacterNames returns standard TEAM_CHARACTERS by default', () => 
   assert.ok(chars.includes('bayazid'), 'should include bayazid');
   assert.ok(chars.includes('preta'), 'should include preta');
   assert.ok(chars.includes('shafiqul'), 'should include shafiqul');
-  assert.ok(chars.includes('ada_vance'), 'should include ada_vance');
-  assert.equal(chars.length, 10);
+  assert.ok(chars.includes('himel'), 'should include himel');
+  assert.equal(chars.length, 15);
 });
 
 test('resolveCharacterNames dynamically resolves characters from characters/ directory', async t => {
