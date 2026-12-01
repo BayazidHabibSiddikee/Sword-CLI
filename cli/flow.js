@@ -55,11 +55,18 @@ registerCommand(createCommand('help', {
     console.log(commandList(listCommands()));
   },
 }));
+let _replCtx = null;
+
 registerCommand(createCommand('status', {
   description: 'Show session, model, cwd, history count',
-  handler: () => {
+  handler: async () => {
+    if (!_replCtx) return;
+    const { usage, history, values, provider, cwd, shared, grants, getActiveCharacter, projectRequest, toolDefs, contextBudgetTokens } = _replCtx;
     const spend = usage.session();
     const turns = spend.turns || history.filter(m => m.role === 'user').length;
+    void turns;
+    const projected = projectRequest({ messages: history, tools: toolDefs });
+    const percent = Math.min(100, Math.round((projected.tokens / contextBudgetTokens) * 100));
     console.error(statusBlock({
       mode: values.mode,
       model: provider.model,
@@ -67,16 +74,26 @@ registerCommand(createCommand('status', {
       session: shared ? shared.id : values.session,
       historyCount: history.length,
       approvals: grants.tools.size,
-      persona: activeCharacter || values.persona,
+      persona: getActiveCharacter() || values.persona,
     }));
+    console.error(`  context:   ${projected.tokens} / ${contextBudgetTokens} tokens (${percent}%)`);
+    try {
+      const { sessionDiff, formatSessionDiff } = await import('./sessionDiff.js');
+      const diff = await sessionDiff({ cwd, history });
+      const formatted = formatSessionDiff(diff);
+      if (formatted) console.error(formatted);
+    } catch { /* ignore */ }
+    console.error('');
   },
 }));
 registerCommand(createCommand('brain', {
   description: 'Current character info',
   handler: () => {
+    if (!_replCtx) return;
+    const { history, values, getActiveCharacter, projectRequest, toolDefs, contextBudgetTokens } = _replCtx;
     const projected = projectRequest({ messages: history, tools: toolDefs });
     const percent = Math.min(100, Math.round((projected.tokens / contextBudgetTokens) * 100));
-    console.error(`\nWorking Memory & Brain Status:\n  Persona:       ${activeCharacter || values.persona || 'default (coding assistant)'}\n  Mode:          ${values.mode}\n  Context:       ${projected.tokens} / ${contextBudgetTokens} tokens (${percent}%)\n  Memory:        ${history.length} message(s) active\n  Tools/Skills:  ${toolDefs.length} tool(s) in context\n`);
+    console.error(`\nWorking Memory & Brain Status:\n  Persona:       ${getActiveCharacter() || values.persona || 'default (coding assistant)'}\n  Mode:          ${values.mode}\n  Context:       ${projected.tokens} / ${contextBudgetTokens} tokens (${percent}%)\n  Memory:        ${history.length} message(s) active\n  Tools/Skills:  ${toolDefs.length} tool(s) in context\n`);
   },
 }));
 registerCommand(createCommand('audit-export', {
@@ -730,6 +747,19 @@ async function main() {
   // `history` is a const binding: every update below mutates the array in place
   // (replaceAll / splice / push) so live aliases keep observing the same array.
   const history = shared ? shared.messages : sessionMessages;
+  _replCtx = {
+    usage,
+    history,
+    values,
+    provider,
+    cwd,
+    shared,
+    grants,
+    getActiveCharacter: () => activeCharacter,
+    projectRequest,
+    toolDefs,
+    contextBudgetTokens,
+  };
   // Merge local --session history into shared backend messages if both are present.
   // Deduplicate by (role, content) so shared backend messages don't double-appear.
   if (values.session && shared && sessionMessages.length > 0) {

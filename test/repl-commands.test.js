@@ -154,14 +154,14 @@ test('all documented slash commands execute valid responses and never return unk
   assert.ok(cOut.includes('Available characters:'));
 
   // 5b. /character <name>
-  await runCmd('/character izuku', /Active character switched to: izuku/);
+  await runCmd('/character bayazid', /Active character switched to: bayazid/);
 
   // 6. /team (toggle)
   await runCmd('/team', /Team mode is now ON/);
 
   // 6b. /team list
   const tListOut = await runCmd('/team list', /Team configuration:/);
-  assert.ok(tListOut.includes('Members (10):'));
+  assert.ok(tListOut.includes('Members (15):'));
 
   // 6c. /team add
   await runCmd('/team add custom_agent', /Added "custom_agent" to team \(11 agents\)/);

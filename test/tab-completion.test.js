@@ -19,9 +19,9 @@ test('listModels returns available models without throwing', () => {
 test('resolveCharacterNames returns standard TEAM_CHARACTERS by default', () => {
   const chars = resolveCharacterNames();
   assert.ok(Array.isArray(chars));
-  assert.ok(chars.includes('izuku'), 'should include izuku');
-  assert.ok(chars.includes('kael'), 'should include kael');
-  assert.ok(chars.includes('turing'), 'should include turing');
+  assert.ok(chars.includes('bayazid'), 'should include bayazid');
+  assert.ok(chars.includes('preta'), 'should include preta');
+  assert.ok(chars.includes('shafiqul'), 'should include shafiqul');
   assert.ok(chars.includes('ada_vance'), 'should include ada_vance');
   assert.equal(chars.length, 10);
 });
@@ -38,7 +38,7 @@ test('resolveCharacterNames dynamically resolves characters from characters/ dir
   const resolved = resolveCharacterNames(tmp);
   assert.ok(resolved.includes('custom_hero'), 'should include custom_hero from characters/');
   assert.ok(resolved.includes('mentor_bot'), 'should include mentor_bot from characters/');
-  assert.ok(resolved.includes('izuku'), 'should also include standard team characters');
+  assert.ok(resolved.includes('bayazid'), 'should also include standard team characters');
 });
 
 test('resolveCharacterNames dynamically resolves characters from .sword/characters/ directory', async t => {
@@ -51,7 +51,7 @@ test('resolveCharacterNames dynamically resolves characters from .sword/characte
 
   const resolved = resolveCharacterNames(tmp);
   assert.ok(resolved.includes('project_agent'), 'should include project_agent from .sword/characters/');
-  assert.ok(resolved.includes('kael'), 'should also include standard team characters');
+  assert.ok(resolved.includes('preta'), 'should also include standard team characters');
 });
 
 test('buildCompletions includes /model completions with real model names', () => {
@@ -77,8 +77,8 @@ test('buildCompletions includes /character completions with team and dynamic cha
 
   const completions = buildCompletions(tmp);
   assert.ok(completions.includes('/character'), 'slash command /character must be present');
-  assert.ok(completions.includes('/character izuku'), 'should include /character izuku');
-  assert.ok(completions.includes('/character kael'), 'should include /character kael');
+  assert.ok(completions.includes('/character bayazid'), 'should include /character bayazid');
+  assert.ok(completions.includes('/character preta'), 'should include /character preta');
   assert.ok(completions.includes('/character shadow_agent'), 'should include /character shadow_agent from characters/');
 });
 
