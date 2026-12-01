@@ -34,6 +34,7 @@
     "flow:agent": "node cli/flow.js",
     "flow:web": "npm run dev --prefix swordcli/client",
     "api": "./sword.mjs api",
+    "build:bin": "node scripts/build-binary.mjs",
     "rag:index": "node scripts/index-skills-rag.js",
     "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",
