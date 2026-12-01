@@ -218,7 +218,16 @@ export async function ensureMcpClient(server, { importer = mcpSdkImporter, timeo
   if (typeof Client !== 'function' || typeof StdioClientTransport !== 'function') {
     throw new Error('MCP SDK importer returned an unusable module');
   }
-  const env = { ...process.env, ...(server.env ?? {}) };
+  const SAFE_ENV_KEYS = [
+    'PATH', 'HOME', 'USER', 'LOGNAME', 'LANG', 'LC_ALL', 'TERM',
+    'NODE_ENV', 'TMPDIR', 'TEMP', 'TMP',
+    'SystemRoot', 'COMSPEC', 'PATHEXT', 'APPDATA', 'LOCALAPPDATA',
+  ];
+  const baseEnv = {};
+  for (const k of SAFE_ENV_KEYS) {
+    if (process.env[k] !== undefined) baseEnv[k] = process.env[k];
+  }
+  const env = { ...baseEnv, ...(server.env ?? {}) };
   const transport = new StdioClientTransport({ command: server.command, args: [...(server.args ?? [])], env, cwd: server.cwd || undefined, stderr: 'ignore' });
   const client = new Client({ name: `sword-cli:${server.name}`, version: '1.0.0' });
   try {
