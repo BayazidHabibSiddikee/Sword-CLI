@@ -24,13 +24,17 @@ export default function ConnectionsPage() {
   const [secret, setSecret] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [note, setNote] = useState<Record<string, string>>({})
+  const [mcpUrl, setMcpUrl] = useState('')
+  const [mcpCommand, setMcpCommand] = useState('')
+  const [mcpArgs, setMcpArgs] = useState('')
+  const [mcpEnv, setMcpEnv] = useState('')
 
   const spec = PLATFORMS.find(p => p.value === platform)!
 
   const create = useMutation({
-    mutationFn: () => saveChannel({ platform, label: label || undefined, target, agentId, secret: secret || undefined }),
+    mutationFn: () => saveChannel({ platform, label: label || undefined, target, agentId, secret: secret || undefined, mcpUrl, mcpCommand, mcpArgs, mcpEnv }),
     onSuccess: () => {
-      setLabel(''); setTarget(''); setSecret('')
+      setLabel(''); setTarget(''); setSecret(''); setMcpUrl(''); setMcpCommand(''); setMcpArgs(''); setMcpEnv('')
       qc.invalidateQueries({ queryKey: ['channels'] })
     },
   })
@@ -58,7 +62,7 @@ export default function ConnectionsPage() {
     <div>
       <PageHeader
         title="Channels"
-        description="Send agent output to Telegram, Discord, Slack or a webhook. Tokens are stored locally and never read back."
+        description="Send agent output to Telegram, Discord, Slack, Webhook, Gmail, or MCP servers. Tokens are stored locally and never read back."
       />
 
       <div className="space-y-8">
@@ -88,6 +92,28 @@ export default function ConnectionsPage() {
                   placeholder="123456:ABC-DEF… (from @BotFather)" autoComplete="off" />
               </div>
             )}
+            {platform === 'mcp' && (
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="mcpUrl">MCP URL</Label>
+                <Input id="mcpUrl" value={mcpUrl} onChange={e => setMcpUrl(e.target.value)}
+                  placeholder="http://localhost:8000/sse" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="mcpCommand">Command</Label>
+                <Input id="mcpCommand" value={mcpCommand} onChange={e => setMcpCommand(e.target.value)}
+                  placeholder="python server.py" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="mcpArgs">Args</Label>
+                <Input id="mcpArgs" value={mcpArgs} onChange={e => setMcpArgs(e.target.value)}
+                  placeholder="--port 8080" />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="mcpEnv">Env</Label>
+                <Input id="mcpEnv" value={mcpEnv} onChange={e => setMcpEnv(e.target.value)}
+                  placeholder="KEY=VALUE" />
+              </div>
+            )
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="label">Label (optional)</Label>
               <Input id="label" value={label} onChange={e => setLabel(e.target.value)} placeholder="Team channel" />
