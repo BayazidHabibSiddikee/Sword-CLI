@@ -67,8 +67,11 @@ export default function ConnectionsPage() {
 
       <div className="space-y-8">
         {/* Add a connection */}
-        <section className="rounded-lg border border-border p-4 space-y-4">
-          <p className="text-sm font-medium">Add a connection</p>
+        <section className="rounded-md border border-border bg-card/40 p-5 space-y-4">
+          <div className="flex items-center gap-3">
+            <span className="h-px w-5 bg-signal" aria-hidden="true" />
+            <p className="text-sm font-medium">Add a connection</p>
+          </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="platform">Platform</Label>
@@ -93,27 +96,29 @@ export default function ConnectionsPage() {
               </div>
             )}
             {platform === 'mcp' && (
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mcpUrl">MCP URL</Label>
-                <Input id="mcpUrl" value={mcpUrl} onChange={e => setMcpUrl(e.target.value)}
-                  placeholder="http://localhost:8000/sse" />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mcpCommand">Command</Label>
-                <Input id="mcpCommand" value={mcpCommand} onChange={e => setMcpCommand(e.target.value)}
-                  placeholder="python server.py" />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mcpArgs">Args</Label>
-                <Input id="mcpArgs" value={mcpArgs} onChange={e => setMcpArgs(e.target.value)}
-                  placeholder="--port 8080" />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="mcpEnv">Env</Label>
-                <Input id="mcpEnv" value={mcpEnv} onChange={e => setMcpEnv(e.target.value)}
-                  placeholder="KEY=VALUE" />
-              </div>
-            )
+              <>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="mcpUrl">MCP URL</Label>
+                  <Input id="mcpUrl" value={mcpUrl} onChange={e => setMcpUrl(e.target.value)}
+                    placeholder="http://localhost:8000/sse" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="mcpCommand">Command</Label>
+                  <Input id="mcpCommand" value={mcpCommand} onChange={e => setMcpCommand(e.target.value)}
+                    placeholder="python server.py" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="mcpArgs">Args</Label>
+                  <Input id="mcpArgs" value={mcpArgs} onChange={e => setMcpArgs(e.target.value)}
+                    placeholder="--port 8080" />
+                </div>
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label htmlFor="mcpEnv">Env</Label>
+                  <Input id="mcpEnv" value={mcpEnv} onChange={e => setMcpEnv(e.target.value)}
+                    placeholder="KEY=VALUE" />
+                </div>
+              </>
+            )}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="label">Label (optional)</Label>
               <Input id="label" value={label} onChange={e => setLabel(e.target.value)} placeholder="Team channel" />

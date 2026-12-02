@@ -267,7 +267,7 @@ export default function AgentPage() {
         {/* ---- Session list ---- */}
         <div className="space-y-3">
           <div className="rounded-3xl border bg-card p-3">
-            <p className="text-[11px] text-muted-foreground uppercase tracking-wider px-1 pb-2">Sessions</p>
+            <p className="font-mono text-[11px] text-muted-foreground px-1 pb-2">Sessions</p>
             <div className="space-y-1 max-h-[420px] overflow-y-auto">
               {sessions.length === 0 && (
                 <p className="text-xs text-muted-foreground px-1 py-4">No sessions yet — create one to start.</p>
@@ -294,7 +294,7 @@ export default function AgentPage() {
           <div className="rounded-3xl border bg-card p-3">
             <div className="flex items-center gap-2 px-1 pb-2">
               <Wrench className="size-3.5" />
-              <p className="text-[11px] text-muted-foreground uppercase tracking-wider">
+              <p className="font-mono text-[11px] text-muted-foreground">
                 Tools {selectedId ? '' : '(default)'}
               </p>
             </div>

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiFetch, setToken, UNAUTHORIZED_EVENT } from '@/lib/api'
 import { Button } from '@/components/ui/button'
+import { BrandMark } from '@/components/brand-mark'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
@@ -47,9 +48,12 @@ function AuthForm({ mode, onAuthed }: { mode: 'setup' | 'login'; onAuthed: () =>
 
   return (
     <Centered>
-      <div className="mb-6 flex items-center gap-2">
-        <span className="inline-block size-2 rounded-full bg-foreground" />
-        <span className="font-semibold tracking-tight text-sm">SwordCLI</span>
+      <div className="mb-6 flex items-center gap-2.5">
+        <BrandMark className="size-7" />
+        <span className="font-mono text-[0.9rem] font-medium leading-none">
+          Sword<span className="text-[0.82em] font-normal text-muted-foreground">CLI</span>
+        </span>
+        <span className="term-cursor" aria-hidden="true" />
       </div>
       <div className="rounded-3xl border bg-card p-6">
         <h1 className="text-base font-medium">{isSetup ? 'Create your account' : 'Sign in'}</h1>

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, NavLink, Link, useLocation, use
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { Menu, Moon, Sun } from 'lucide-react'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { BrandMark } from '@/components/brand-mark'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,9 +32,9 @@ const navItems: Array<{ to: string; label: string; external?: boolean }> = [
 ]
 
 function getPreferredDarkMode() {
-  if (typeof window === 'undefined') return false
+  if (typeof window === 'undefined') return true
   const stored = localStorage.getItem('theme')
-  return stored === 'dark' || (!stored && window.matchMedia('(prefers-color-scheme: dark)').matches)
+  return stored ? stored === 'dark' : true
 }
 
 function NavItem({ to, children, external = false }: { to: string; children: React.ReactNode; external?: boolean }) {
@@ -49,8 +50,8 @@ function NavItem({ to, children, external = false }: { to: string; children: Rea
   return (
     <NavLink to={to}
       className={({ isActive }) =>
-        `relative text-sm px-1 py-4 transition-colors ${
-          isActive ? 'text-foreground after:absolute after:inset-x-0 after:-bottom-px after:h-px after:bg-foreground'
+        `relative font-mono text-[0.8rem] px-1 py-4 transition-colors ${
+          isActive ? 'text-signal after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-signal'
                    : 'text-muted-foreground hover:text-foreground'
         }`
       }>
@@ -85,9 +86,13 @@ function DarkModeToggle({ dark, onToggle }: { dark: boolean; onToggle: () => voi
 
 function Brand() {
   return (
-    <Link to="/sword" className="flex items-center gap-2 transition-opacity hover:opacity-70">
-      <span className="inline-block size-2 rounded-full bg-foreground" />
-      <span className="font-semibold tracking-tight text-sm">SwordCLI</span>
+    <Link to="/sword"
+      className="inline-flex items-center gap-2.5 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-signal">
+      <BrandMark className="size-7 text-foreground" />
+      <span className="font-mono text-[0.9rem] font-medium leading-none">
+        Sword<span className="text-[0.82em] font-normal text-muted-foreground">CLI</span>
+      </span>
+      <span className="term-cursor" aria-hidden="true" />
     </Link>
   )
 }
@@ -120,8 +125,11 @@ function Navbar() {
             </NavItem>
           ))}
         </nav>
-        <div className="ml-auto hidden items-center gap-1 md:flex"
+        <div className="ml-auto hidden items-center gap-2 md:flex"
           style={isDesktopApp ? ({ WebkitAppRegion: 'no-drag' } as React.CSSProperties) : undefined}>
+          <span className="rounded-sm border border-signal/25 px-1.5 py-0.5 font-mono text-[10px] leading-none text-signal">
+            unfiltered
+          </span>
           <DarkModeToggle dark={dark} onToggle={toggle} />
         </div>
         <div className="ml-auto md:hidden">
@@ -149,7 +157,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <div className={`min-h-screen ${isDesktopApp ? 'desktop-backdrop' : 'bg-background'}`}>
+        <div className={`term-shell min-h-screen ${isDesktopApp ? 'desktop-backdrop' : 'bg-background'}`}>
           <Navbar />
           <main className="max-w-6xl mx-auto px-6 py-8">
             <Routes>

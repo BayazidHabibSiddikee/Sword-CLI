@@ -24,6 +24,7 @@
     --color-chart-2: var(--chart-2);
     --color-chart-1: var(--chart-1);
     --color-ring: var(--ring);
+    --color-signal: var(--signal);
     --color-input: var(--input);
     --color-border: var(--border);
     --color-destructive: var(--destructive);
@@ -41,15 +42,14 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    /* --radius is 0.5rem, so: sm 4px · md 6px · lg 8px (buttons/inputs)
-       · xl 12px · 2xl 16px (tables/lists) · 3xl 24px (cards) · 4xl 32px */
+    /* Tight, instrument-panel radii: 4px at the base, 8px on the largest card. */
     --radius-sm: calc(var(--radius) * 0.5);
     --radius-md: calc(var(--radius) * 0.75);
     --radius-lg: var(--radius);
     --radius-xl: calc(var(--radius) * 1.5);
     --radius-2xl: calc(var(--radius) * 2);
-    --radius-3xl: calc(var(--radius) * 3);
-    --radius-4xl: calc(var(--radius) * 4);
+    --radius-3xl: calc(var(--radius) * 2);
+    --radius-4xl: calc(var(--radius) * 2.5);
 }
 
 :root {
@@ -71,12 +71,17 @@
     --border: oklch(0.92 0 0);
     --input: oklch(0.92 0 0);
     --ring: oklch(0.55 0 0);
-    --chart-1: oklch(0.28 0 0);
+    /* Forged ember — the single non-neutral in the system. Used for the blade
+       glint, active indicators and focus rings; never as a background wash. */
+    --signal: oklch(0.57 0.19 46);
+    --chart-1: oklch(0.57 0.19 46);
     --chart-2: oklch(0.45 0 0);
     --chart-3: oklch(0.6 0 0);
     --chart-4: oklch(0.75 0 0);
     --chart-5: oklch(0.87 0 0);
-    --radius: 0.5rem;
+    --radius: 0.25rem;
+    accent-color: var(--signal);
+    caret-color: var(--signal);
     --sidebar: oklch(0.98 0 0);
     --sidebar-foreground: oklch(0.18 0 0);
     --sidebar-primary: oklch(0.22 0 0);
@@ -88,37 +93,41 @@
 }
 
 .dark {
-    --background: oklch(0.135 0 0);
-    --foreground: oklch(0.98 0 0);
-    --card: oklch(0.175 0 0);
-    --card-foreground: oklch(0.98 0 0);
-    --popover: oklch(0.175 0 0);
-    --popover-foreground: oklch(0.98 0 0);
-    --primary: oklch(0.93 0 0);
-    --primary-foreground: oklch(0.18 0 0);
-    --secondary: oklch(0.24 0 0);
-    --secondary-foreground: oklch(0.98 0 0);
-    --muted: oklch(0.22 0 0);
-    --muted-foreground: oklch(0.68 0 0);
-    --accent: oklch(0.24 0 0);
-    --accent-foreground: oklch(0.98 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 14%);
-    --ring: oklch(0.6 0 0);
-    --chart-1: oklch(0.92 0 0);
-    --chart-2: oklch(0.78 0 0);
-    --chart-3: oklch(0.6 0 0);
-    --chart-4: oklch(0.45 0 0);
-    --chart-5: oklch(0.32 0 0);
-    --sidebar: oklch(0.175 0 0);
-    --sidebar-foreground: oklch(0.98 0 0);
-    --sidebar-primary: oklch(0.93 0 0);
-    --sidebar-primary-foreground: oklch(0.18 0 0);
-    --sidebar-accent: oklch(0.24 0 0);
-    --sidebar-accent-foreground: oklch(0.98 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.6 0 0);
+    /* Near-black console, one phosphor signal. Not a gray-ified light theme. */
+    --background: oklch(0.105 0 0);
+    --foreground: oklch(0.94 0 0);
+    --card: oklch(0.145 0 0);
+    --card-foreground: oklch(0.94 0 0);
+    --popover: oklch(0.145 0 0);
+    --popover-foreground: oklch(0.94 0 0);
+    --primary: oklch(0.94 0 0);
+    --primary-foreground: oklch(0.12 0 0);
+    --secondary: oklch(0.19 0 0);
+    --secondary-foreground: oklch(0.94 0 0);
+    --muted: oklch(0.17 0 0);
+    --muted-foreground: oklch(0.66 0 0);
+    --accent: oklch(0.2 0 0);
+    --accent-foreground: oklch(0.94 0 0);
+    --destructive: oklch(0.7 0.2 24);
+    --border: oklch(1 0 0 / 8%);
+    --input: oklch(1 0 0 / 13%);
+    --ring: oklch(0.82 0.17 150);
+    /* Phosphor green — prompts, focus, active rows, blade glint. */
+    --signal: oklch(0.82 0.17 150);
+    --chart-1: oklch(0.82 0.17 150);
+    --chart-2: oklch(0.7 0 0);
+    --chart-3: oklch(0.55 0 0);
+    --chart-4: oklch(0.4 0 0);
+    --chart-5: oklch(0.28 0 0);
+    --sidebar: oklch(0.145 0 0);
+    --sidebar-foreground: oklch(0.94 0 0);
+    --sidebar-primary: oklch(0.82 0.17 150);
+    --sidebar-primary-foreground: oklch(0.12 0 0);
+    --sidebar-accent: oklch(0.2 0 0);
+    --sidebar-accent-foreground: oklch(0.94 0 0);
+    --sidebar-border: oklch(1 0 0 / 8%);
+    --sidebar-ring: oklch(0.82 0.17 150);
+    color-scheme: dark;
 }
 
 @layer base {
@@ -158,5 +167,91 @@
     /* Tighter focus ring across inputs */
     input, textarea, select {
         font-feature-settings: 'ss01';
+    }
+    ::selection {
+        background-color: color-mix(in oklab, var(--signal) 24%, transparent);
+    }
+}
+
+/* --- Sword mark ---------------------------------------------------------
+   The blade and fittings draw once on mount; a glint crosses the blade on a
+   slow loop. Decorative only — the wordmark carries the name. */
+.sword-mark {
+    display: block;
+    overflow: visible;
+}
+.sword-mark__blade,
+.sword-mark__detail {
+    stroke-dasharray: 64;
+    stroke-dashoffset: 64;
+    animation: sword-draw 820ms cubic-bezier(.2, .75, .2, 1) forwards;
+}
+.sword-mark__detail {
+    stroke-dasharray: 36;
+    stroke-dashoffset: 36;
+    animation-delay: 300ms;
+}
+.sword-mark__glint {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sword-glint 6.4s ease-in-out 1.4s infinite;
+}
+@keyframes sword-draw {
+    to { stroke-dashoffset: 0; }
+}
+@keyframes sword-glint {
+    0%, 60% { opacity: 0; transform: translateY(-9px); }
+    66%     { opacity: 0.9; }
+    74%, 100% { opacity: 0; transform: translateY(15px); }
+}
+
+/* --- Console details --------------------------------------------------- */
+/* A block cursor after the wordmark: the only continuously animated chrome. */
+.term-cursor {
+    display: inline-block;
+    width: 0.42em;
+    height: 0.95em;
+    margin-left: 3px;
+    background-color: var(--signal);
+    vertical-align: -0.14em;
+    animation: term-blink 1.15s steps(1, end) infinite;
+}
+@keyframes term-blink {
+    0%, 49%   { opacity: 1; }
+    50%, 100% { opacity: 0; }
+}
+/* Faint CRT texture, static and behind the application chrome. */
+.term-shell::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+        to bottom,
+        transparent 0 3px,
+        oklch(1 0 0 / 1.4%) 3px 4px
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    .sword-mark__blade,
+    .sword-mark__detail {
+        animation: none;
+        stroke-dashoffset: 0;
+    }
+    .sword-mark__glint {
+        animation: none;
+        opacity: 0;
+    }
+    .term-cursor {
+        animation: none;
+        opacity: 1;
     }
 }

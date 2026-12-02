@@ -80,3 +80,31 @@ api.get('/sessions/:id/context', (req, res) => {
     ok(res, { context: rows.map(r => r.content).reverse().join('\n').slice(0, 14000) });
   } catch (e) { fail(res, e.status || 500, e.message); }
 });
+
+const PERSONAS = [
+  { id: 'izuku', name: 'Izuku', role: 'Full-Stack & Systems Architect', specialty: 'TypeScript, Node.js, architecture, debugging' },
+  { id: 'mahina', name: 'Mahina', role: 'UI/UX & Frontend Engineer', specialty: 'React, CSS systems, accessibility, design' },
+  { id: 'muhan', name: 'Muhan', role: 'Backend & Database Specialist', specialty: 'SQLite, Postgres, APIs, performance' },
+  { id: 'plastos', name: 'Plastos', role: 'CAD & Mechanical Designer', specialty: 'FreeCAD, 3D printing, tolerances, enclosures' },
+  { id: 'monk', name: 'Monk Maecenas', role: 'Security & Pentest Auditor', specialty: 'AppSec, threat modeling, code auditing' },
+  { id: 'prince', name: 'Prince Rishad', role: 'DevOps & Infrastructure', specialty: 'Docker, CI/CD, Linux, deployment' },
+  { id: 'turing', name: 'Turing Voss', role: 'Algorithms & Math Solver', specialty: 'Differential equations, optimization, C++' },
+  { id: 'sable', name: 'Sable Chen', role: 'Embedded & Firmware Engineer', specialty: 'STM32, ESP32, RTOS, hardware bring-up' },
+  { id: 'ada', name: 'Ada Vance', role: 'Applied ML & RAG Engineer', specialty: 'Embeddings, FTS5, LangGraph, evals' },
+  { id: 'kael', name: 'Kael Vector', role: 'Robotics & Control Systems', specialty: 'PID tuning, kinematics, ROS 2, mechatronics' },
+];
+
+// ---- personas & status ----
+api.get('/personas', (req, res) => ok(res, { personas: PERSONAS }));
+api.get('/status', (req, res) => {
+  try {
+    const providers = listProviders().length;
+    const sessions = listSessions().length;
+    ok(res, {
+      status: 'ok',
+      version: '1.0.0',
+      uptimeSeconds: Math.floor(process.uptime()),
+      counts: { providers, sessions, tools: toolDefs.length, personas: PERSONAS.length },
+    });
+  } catch (e) { fail(res, 500, e.message); }
+});

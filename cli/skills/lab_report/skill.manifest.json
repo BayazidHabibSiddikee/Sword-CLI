@@ -1,0 +1,13 @@
+{
+  "name": "lab_report_writing",
+  "version": "1.0.0",
+  "domain": "education",
+  "description": "Lab report writing skill for RUET 32 Semester with consistent cover page and formatting",
+  "commands": ["lab-report"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 50,
+  "authorizedUseOnly": false,
+  "source": "/home/bayazid/Documents/Characters/cli/skills/lab_report"
+}

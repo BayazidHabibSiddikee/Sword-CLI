@@ -4,15 +4,16 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a0a0a" />
     <script>
       try {
-        const theme = localStorage.getItem('theme')
-        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches
-        if (theme === 'dark' || (!theme && prefersDark)) {
+        // Dark terminal is the default; the toggle can opt into light.
+        if (localStorage.getItem('theme') !== 'light') {
           document.documentElement.classList.add('dark')
         }
       } catch {
-        // Keep the initial render working if localStorage is unavailable.
+        // No storage: still render the terminal theme.
+        document.documentElement.classList.add('dark')
       }
     </script>
     <title>SwordCLI · Projects &amp; AI Sessions</title>
