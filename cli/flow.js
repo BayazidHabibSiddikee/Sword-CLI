@@ -1422,15 +1422,35 @@ async function main() {
       return;
     }
     if (line === '/web') {
-      // Prefer an explicit URL, else the unified web UI served by the Sword
-      // backend itself (same origin as /api + /v1, so no CORS split-brain).
-      // SWORD_WEB_PORT defaults to the independent web UI port (3002);
-      // sword-server itself is API-only on :3101.
       const port = process.env.SWORD_WEB_PORT || '3002';
       const url = process.env.SWORD_WEB_URL || `http://localhost:${port}`;
-      console.error(`Opening web UI: ${url} (backend also serves /v1 + /api/agent on this port)`);
+      // Check if the web server is already up (plain TCP probe — fast).
       try {
-        // execCommand is internal-only; open the browser via a plain spawn.
+        const net = await import('node:net');
+        const webUp = await new Promise(resolve => {
+          const socket = net.default.createConnection(Number(port), '127.0.0.1');
+          socket.setTimeout(500);
+          socket.once('connect', () => { socket.destroy(); resolve(true); });
+          socket.once('error', () => resolve(false));
+          socket.once('timeout', () => { socket.destroy(); resolve(false); });
+        });
+        if (!webUp) {
+          console.error(`[web] UI not running — starting it on :${port}…`);
+          const { spawn: sp } = await import('node:child_process');
+          const { fileURLToPath } = await import('node:url');
+          const { dirname: dn, join: jn } = await import('node:path');
+          const root = dn(dn(fileURLToPath(import.meta.url)));
+          const launcher = jn(root, 'sword.mjs');
+          const webChild = sp(process.execPath, [launcher, 'web'], {
+            stdio: 'ignore', detached: true, cwd: root,
+          });
+          webChild.unref();
+          // Give Vite ~1.5 s to bind before opening the browser.
+          await new Promise(r => setTimeout(r, 1500));
+        }
+      } catch { /* network probe failed — open anyway */ }
+      console.error(`Opening web UI: ${url}`);
+      try {
         const { spawn } = await import('node:child_process');
         const opener = process.platform === 'darwin' ? 'open' : process.platform === 'win32' ? 'cmd' : 'xdg-open';
         const args = process.platform === 'win32' ? ['/c', 'start', url] : [url];
@@ -1438,7 +1458,7 @@ async function main() {
           const child = spawn(opener, args, { stdio: 'ignore', detached: true });
           child.on('error', () => resolve());
           child.unref();
-          setTimeout(resolve, 1500);
+          setTimeout(resolve, 800);
         });
       } catch {
         console.error(`Open it manually: ${url}`);

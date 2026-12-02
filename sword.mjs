@@ -285,33 +285,38 @@ async function localSwordcliKey() {
 /**
  * Register the local swordcli API as a sword-server provider so chat
  * completions fail over to it (and its provider catalog) when the local Ollama
- * providers can't answer. sword-server reads the providers table live — no
- * restart needed.
+ * providers can't answer. Uses the HTTP API instead of a sqlite subprocess
+ * so it completes in one round-trip (~10 ms) rather than spawning a new Node process.
  */
 async function registerSwordcliProvider() {
-  const dbPath = join(SWORD_SERVER_DIR, 'data', 'sword.db');
-  const keyPath = join(SWORD_SERVER_DIR, 'data', 'db.key');
-  if (!existsSync(dbPath)) return 'no-sword-db';
   const key = await localSwordcliKey();
   if (!key) return 'no-key';
   const base = `http://127.0.0.1:${SWORDCLI_PORT}/v1`;
-  const safeKey = key.replace(/'/g, "''");
+  const apiBase = `http://127.0.0.1:${API_PORT}`;
   try {
-    execSync(`node -e "
-      const fs = require('fs');
-      const db = require('better-sqlite3-multiple-ciphers')('${dbPath}');
-      if (fs.existsSync('${keyPath}')) {
-        db.pragma(\\"key = '\\" + fs.readFileSync('${keyPath}', 'utf8').trim() + \\"'\\");
+    // Delete any stale entry first, then insert fresh — sword-server has no upsert.
+    const listRes = await fetch(`${apiBase}/api/providers`, {
+      headers: AUTH, signal: AbortSignal.timeout(3000),
+    });
+    if (listRes.ok) {
+      const { data } = await listRes.json().catch(() => ({ data: {} }));
+      for (const p of (data?.providers ?? [])) {
+        if (p.name === 'local-swordcli' || p.base_url === base) {
+          await fetch(`${apiBase}/api/providers/${p.id}`, {
+            method: 'DELETE', headers: AUTH, signal: AbortSignal.timeout(3000),
+          }).catch(() => {});
+        }
       }
-      db.pragma('busy_timeout = 2000');
-      const stmtDelete = db.prepare(\\"DELETE FROM providers WHERE name='local-swordcli' OR base_url='${base}'\\");
-      const stmtInsert = db.prepare(\\"INSERT INTO providers(name, base_url, api_key, model) VALUES('local-swordcli', '${base}', '${safeKey}', '')\\");
-      const txn = db.transaction(() => { stmtDelete.run(); stmtInsert.run(); });
-      txn();
-    "`, { cwd: SWORD_SERVER_DIR, stdio: 'ignore' });
-    return 'registered';
+    }
+    const addRes = await fetch(`${apiBase}/api/providers`, {
+      method: 'POST',
+      headers: { ...AUTH, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'local-swordcli', base_url: base, api_key: key, model: '' }),
+      signal: AbortSignal.timeout(3000),
+    });
+    return addRes.ok ? 'registered' : `http-${addRes.status}`;
   } catch (e) {
-    return 'failed';
+    return `failed: ${e.message}`;
   }
 }
 
@@ -370,7 +375,7 @@ Configuration: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL; PROXY_HOST fallbac
 Model choice: --model, else SWORD_MODEL, else the strongest model the backend
 advertises, else backend auto-routing. The backend's balanced routing strategy
 picks much weaker models (flash-lite class), so SwordCLI selects a strong one.
-Default endpoint: http://localhost:3101/v1 (independent sword-server)
+Default endpoint: http://localhost:3553/v1 (swordcli API) or http://localhost:3101/v1 (sword-server fallback)
 Project content is sent to your chosen provider. Use only trusted workspaces.
 `;
 
@@ -407,10 +412,14 @@ if (cmd === 'tui') {
     console.error(`sword tui: cli/tui.js not found at ${tuiPath}`);
     process.exit(1);
   }
-  const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
-    stdio: 'inherit', cwd: process.cwd(),
+  const code = await new Promise(resolve => {
+    const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
+      stdio: 'inherit', cwd: process.cwd(),
+    });
+    child.on('exit', code => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
   });
-  child.on('exit', code => { process.exitCode = code ?? 1; });
+  process.exit(code);
 }
 if (cmd === 'routine') {
   // Routine management (add/list/remove/schedule/run) is pure config + headless
