@@ -1,0 +1,12 @@
+{
+  "name": "web-design-craft",
+  "version": "1.0.0",
+  "domain": "ui-ux",
+  "description": "Craft intentional, responsive, non-generic web UIs and landing pages with strong typographic hierarchy, disciplined color systems, accessible contrast, and real-world layout structure.",
+  "commands": ["web-design", "design-craft"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 35,
+  "authorizedUseOnly": false
+}

@@ -1,0 +1,12 @@
+{
+  "name": "devops-cloud",
+  "version": "1.0.0",
+  "domain": "linux",
+  "description": "DevOps and cloud engineering: Docker/Podman container management, docker-compose orchestration, GitHub CLI operations, CI/CD pipeline debugging, Kubernetes kubectl basics, and infrastructure automation with Ansible.",
+  "commands": ["docker-manage", "compose-debug", "gh-ops", "kubectl-check", "ansible-run", "ci-debug"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 22,
+  "authorizedUseOnly": false
+}

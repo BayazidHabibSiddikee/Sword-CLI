@@ -1,0 +1,12 @@
+{
+  "name": "rea-tool-design",
+  "version": "1.0.0",
+  "domain": "general",
+  "description": "Audit, investigate, design, or change REA investigation tools, CLI/MCP contracts, provider capabilities, and Evidence semantics.",
+  "commands": ["rea-tool"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 66,
+  "authorizedUseOnly": false
+}

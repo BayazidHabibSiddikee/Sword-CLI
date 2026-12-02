@@ -1,0 +1,12 @@
+{
+  "name": "code-security",
+  "version": "1.0.0",
+  "domain": "pentest",
+  "description": "Code security analysis: static analysis with semgrep, secret detection with gitleaks, dependency vulnerability scanning with trivy, and shell script auditing with shellcheck.",
+  "commands": ["code-audit", "secret-scan", "dep-scan", "semgrep-scan", "shellcheck"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 15,
+  "authorizedUseOnly": false
+}

@@ -1,0 +1,12 @@
+{
+  "name": "iot-wireless",
+  "version": "1.0.0",
+  "domain": "embedded",
+  "description": "IoT and wireless engineering: MQTT protocol testing, Bluetooth/BLE device inspection, serial port communication, wireless interface monitoring, and IoT device diagnostics. For devices and networks you own.",
+  "commands": ["mqtt-test", "ble-scan", "serial-connect", "wifi-inspect", "iot-audit"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 25,
+  "authorizedUseOnly": true
+}

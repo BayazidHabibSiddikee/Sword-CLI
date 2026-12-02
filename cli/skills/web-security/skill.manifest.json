@@ -1,0 +1,12 @@
+{
+  "name": "web-security",
+  "version": "1.0.0",
+  "domain": "pentest",
+  "description": "Authorized web application security testing: HTTP header inspection, TLS analysis, tech fingerprinting, content discovery, and vulnerability assessment using nikto, httpx, sslscan, ffuf, and WhatWeb.",
+  "commands": ["web-audit", "tls-check", "headers", "fuzz-dirs", "tech-detect"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 11,
+  "authorizedUseOnly": true
+}

@@ -1,0 +1,12 @@
+{
+  "name": "unslop-anything",
+  "version": "3.4.0",
+  "domain": "ui-ux",
+  "description": "Find and fix AI-generated, vibe-coded, or template-looking UI/UX in mobile apps, web apps, and websites. Commands: review, treat, style, scan, chart, follow-up.",
+  "commands": ["unslop-anything", "unslop", "review", "treat"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 30,
+  "authorizedUseOnly": false
+}

@@ -1,0 +1,12 @@
+{
+  "name": "forensics-ir",
+  "version": "1.0.0",
+  "domain": "pentest",
+  "description": "Digital forensics and incident response: file metadata extraction, hash verification, log analysis, memory artifact inspection, timeline reconstruction, and malware pattern matching using exiftool, binwalk, yara, strings, and sha256sum.",
+  "commands": ["forensics", "hash-check", "metadata", "log-analyze", "yara-scan", "timeline"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 12,
+  "authorizedUseOnly": true
+}

@@ -1,0 +1,12 @@
+{
+  "name": "rea-changelog-update",
+  "version": "1.0.0",
+  "domain": "general",
+  "description": "Prepare or rewrite REA release changelogs and GitHub release notes from pinned Git history, with verified contributor thanks and Release Please synchronization.",
+  "commands": ["rea-changelog"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 62,
+  "authorizedUseOnly": false
+}

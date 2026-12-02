@@ -1,0 +1,12 @@
+{
+  "name": "sysadmin",
+  "version": "1.0.0",
+  "domain": "linux",
+  "description": "Linux system administration and DevOps: process management, service control, log analysis, network configuration, resource monitoring, and system troubleshooting using standard Linux tools.",
+  "commands": ["sys-check", "logs", "processes", "services", "network-config", "resources"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 20,
+  "authorizedUseOnly": false
+}

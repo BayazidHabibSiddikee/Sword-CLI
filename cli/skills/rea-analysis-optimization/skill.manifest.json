@@ -1,0 +1,12 @@
+{
+  "name": "rea-analysis-optimization",
+  "version": "1.0.0",
+  "domain": "general",
+  "description": "Optimize REA providers and shared analysis workflows for agent context, latency, CPU, and memory while preserving correctness and Evidence. Use for analysis bottlenecks and cache or query design.",
+  "commands": ["rea-analyze", "rea-optimize"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 60,
+  "authorizedUseOnly": false
+}

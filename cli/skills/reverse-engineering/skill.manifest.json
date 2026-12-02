@@ -1,0 +1,12 @@
+{
+  "name": "reverse-engineering",
+  "version": "1.0.0",
+  "domain": "pentest",
+  "description": "Binary reverse engineering and analysis: static disassembly with Ghidra/Radare2, binary property inspection with checksec, string/symbol extraction, and format identification. For CTF, vulnerability research, and malware analysis on files you own or are authorized to analyze.",
+  "commands": ["re-analyze", "checksec", "disasm", "strings-extract", "binary-info"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 13,
+  "authorizedUseOnly": true
+}

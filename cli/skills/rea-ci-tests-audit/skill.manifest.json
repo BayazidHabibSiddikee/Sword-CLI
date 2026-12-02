@@ -1,0 +1,12 @@
+{
+  "name": "rea-ci-tests-audit",
+  "version": "1.0.0",
+  "domain": "general",
+  "description": "Audit REA CI and test suites for correctness, fixture drift, false passes, and measured performance. Use for suite or workflow investigations and efficiency changes.",
+  "commands": ["rea-ci-audit"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 64,
+  "authorizedUseOnly": false
+}

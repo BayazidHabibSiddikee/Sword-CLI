@@ -1,0 +1,12 @@
+{
+  "name": "documentation-architect",
+  "version": "1.0.0",
+  "domain": "general",
+  "description": "Write clear, accurate, non-slop technical documentation: READMEs, API references, architecture decision records (ADRs), and runbooks grounded in actual code and verified commands.",
+  "commands": ["docs", "readme", "adr", "runbook"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 40,
+  "authorizedUseOnly": false
+}

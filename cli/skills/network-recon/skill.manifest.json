@@ -1,0 +1,12 @@
+{
+  "name": "network-recon",
+  "version": "1.0.0",
+  "domain": "pentest",
+  "description": "Authorized network reconnaissance and intelligence: host discovery, port scanning, DNS analysis, service fingerprinting, and network topology mapping using nmap, whois, dig, traceroute, and arp-scan.",
+  "commands": ["recon", "scan-network", "ports", "dns-enum", "host-discover"],
+  "tools": [],
+  "prompts": [],
+  "dependencies": [],
+  "loadOrder": 10,
+  "authorizedUseOnly": true
+}
