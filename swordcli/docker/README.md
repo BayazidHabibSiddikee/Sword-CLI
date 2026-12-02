@@ -1,6 +1,6 @@
 # Docker Guide
 
-Docker Compose is the recommended way to run SwordCLI for personal use. The container serves the Express API and the built React dashboard from one process on port 3001, with SQLite persisted in a named volume.
+Docker Compose is the recommended way to run SwordCLI for personal use. The container serves the Express API and the built React dashboard from one process on port 3553, with SQLite persisted in a named volume.
 
 ## Prerequisites
 
@@ -14,7 +14,7 @@ Create a `.env` file with a 32-byte encryption key:
 
 ```bash
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
-printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
+printf "ENCRYPTION_KEY=%s\nPORT=3553\n" "$ENCRYPTION_KEY" > .env
 ```
 
 Start the app:
@@ -23,13 +23,13 @@ Start the app:
 docker compose up -d
 ```
 
-Open http://localhost:3001, add provider keys on the **Keys** page, then use the generated `swordcli-...` key with any OpenAI-compatible client.
+Open http://localhost:3553, add provider keys on the **Keys** page, then use the generated `sword-...` key with any OpenAI-compatible client.
 
 ## Example API Call
 
 ```bash
-curl http://localhost:3001/v1/chat/completions \
-  -H "Authorization: Bearer swordcli-your-unified-key" \
+curl http://localhost:3553/v1/chat/completions \
+  -H "Authorization: Bearer sword-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
     "model": "auto",
@@ -75,7 +75,7 @@ docker compose up -d --build
 | Variable | Required | Default | Description |
 | --- | --- | --- | --- |
 | `ENCRYPTION_KEY` | Yes | None | 64-character hex key used to encrypt provider API keys at rest. Generate it once and keep it stable. |
-| `PORT` | No | `3001` | Host port exposed by Docker Compose. The container listens on port 3001. |
+| `PORT` | No | `3553` | Host port exposed by Docker Compose. The container listens on port 3553. |
 
 The `swordcli-data` volume stores SQLite data at `/app/server/data`. Keep the same volume and `ENCRYPTION_KEY` when upgrading, otherwise existing encrypted provider keys cannot be decrypted.
 

@@ -6,6 +6,7 @@ const REDACTIONS: Array<[RegExp, string]> = [
   [/\bsk-[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
   [/\bgsk_[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
   [/\bswordcli-[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
+  [/\bsword-[A-Za-z0-9_-]{8,}\b/g, '[redacted-key]'],
   [/\bAIza[0-9A-Za-z_-]{20,}\b/g, '[redacted-key]'],
   [/\b[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\.[A-Za-z0-9_-]{20,}\b/g, '[redacted-token]'],
   [/\bhttps?:\/\/[^\s"'<>)]*/gi, '[redacted-url]'],

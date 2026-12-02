@@ -121,7 +121,7 @@ curl -fsSL https://swordcli.co/install.sh | bash
 
 Prefer to read before you pipe to bash? [The script is here](https://swordcli.co/install.sh). Re-running it is safe: your `.env` (and encryption key) is preserved and the container updates to `:latest`. Override the defaults with `FREELLMAPI_DIR`, `PORT`, or `HOST_BIND` env vars.
 
-**Or manually with Docker Compose.** It runs the API and dashboard together on port 3001 and persists SQLite in a named volume.
+**Or manually with Docker Compose.** It runs the API and dashboard together on port 3553 and persists SQLite in a named volume.
 
 **Prerequisites:** Docker, Docker Compose, OpenSSL.
 
@@ -131,14 +131,14 @@ cd swordcli
 
 # Generate an encryption key for at-rest key storage
 ENCRYPTION_KEY="$(openssl rand -hex 32)"
-printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
+printf "ENCRYPTION_KEY=%s\nPORT=3553\n" "$ENCRYPTION_KEY" > .env
 
 docker compose up -d
 ```
 
-Open http://localhost:3001, add your provider keys on the **Keys** page, reorder the **Fallback Chain** to taste, and grab your unified API key from the **Keys** page header. That unified key is what you point your OpenAI SDK at.
+Open http://localhost:3553, add your provider keys on the **Keys** page, reorder the **Fallback Chain** to taste, and grab your unified API key from the **Keys** page header. That unified key is what you point your OpenAI SDK at.
 
-> **Reaching it from another machine?** By default the container is published only on `127.0.0.1`, so `http://<server-ip>:3001` won't load from another device (the page just hangs). To expose it on your LAN — e.g. a Raspberry Pi at `http://192.168.1.x:3001` — start it with `HOST_BIND=0.0.0.0`:
+> **Reaching it from another machine?** By default the container is published only on `127.0.0.1`, so `http://<server-ip>:3553` won't load from another device (the page just hangs). To expose it on your LAN — e.g. a Raspberry Pi at `http://192.168.1.x:3553` — start it with `HOST_BIND=0.0.0.0`:
 >
 > ```bash
 > HOST_BIND=0.0.0.0 docker compose up -d
@@ -156,7 +156,7 @@ cd swordcli
 npm install
 cp .env.example .env
 ENCRYPTION_KEY="$(node -e 'console.log(require("crypto").randomBytes(32).toString("hex"))')"
-printf "ENCRYPTION_KEY=%s\nPORT=3001\n" "$ENCRYPTION_KEY" > .env
+printf "ENCRYPTION_KEY=%s\nPORT=3553\n" "$ENCRYPTION_KEY" > .env
 npm run dev
 ```
 
@@ -176,7 +176,7 @@ For a production build without Docker:
 
 ```bash
 npm run build
-node server/dist/index.js     # server + dashboard both served on :3001
+node server/dist/index.js     # server + dashboard both served on :3553
 ```
 
 ## Docker
@@ -252,7 +252,7 @@ Any OpenAI-compatible client works. Examples:
 from openai import OpenAI
 
 client = OpenAI(
-    base_url="http://localhost:3001/v1",
+    base_url="http://localhost:3553/v1",
     api_key="swordcli-your-unified-key",
 )
 
@@ -267,7 +267,7 @@ print("Routed via:", resp.headers.get("x-routed-via"))
 **curl**
 
 ```bash
-curl http://localhost:3001/v1/chat/completions \
+curl http://localhost:3553/v1/chat/completions \
   -H "Authorization: Bearer swordcli-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{
@@ -365,7 +365,7 @@ print(len(resp.data), "vectors of", len(resp.data[0].embedding), "dims")
 ```
 
 ```bash
-curl http://localhost:3001/v1/embeddings \
+curl http://localhost:3553/v1/embeddings \
   -H "Authorization: Bearer swordcli-your-unified-key" \
   -H "Content-Type: application/json" \
   -d '{"model": "auto", "input": "hello world"}'
@@ -412,7 +412,7 @@ Request volume, success rate, tokens in and out, average latency, and per-provid
 
 ```
 ┌──────────────────┐   Bearer swordcli-…   ┌─────────────────────────┐
-│  OpenAI SDK /    │ ──────────────────────▶ │  Express proxy (:3001)  │
+│  OpenAI SDK /    │ ──────────────────────▶ │  Express proxy (:3553)  │
 │  curl / any      │ ◀────────────────────── │  /v1/chat/completions   │
 │  OpenAI client   │      streamed tokens    └────────────┬────────────┘
 └──────────────────┘                                      │
@@ -463,7 +463,7 @@ Contributors very welcome! Good first PRs:
 
 ```bash
 npm install
-npm run dev      # server on :3001, dashboard on :5173, both with HMR
+npm run dev      # server on :3553, dashboard on :5173, both with HMR
 npm test         # server vitest; also runs client tests if the workspace adds them
 npm run build    # compile server and dashboard
 ```

@@ -5,7 +5,7 @@ import { initDb } from './db/index.js';
 import { startHealthChecker, stopHealthChecker } from './services/health.js';
 import { startCatalogSync, stopCatalogSync } from './services/catalog-sync.js';
 
-const PORT = process.env.PORT ?? 3001;
+const PORT = process.env.PORT ?? 3553;
 // Dual-stack ('::') by default so the dashboard is reachable over both IPv4
 // and IPv6 (e.g. IPv6-enabled Docker networks — #180). Hosts with IPv6
 // disabled fall back to IPv4-only below; HOST overrides the default outright.

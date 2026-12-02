@@ -13,7 +13,7 @@ AI-team layer with a hybrid BM25 + embedding RAG knowledge library.
 
 ```bash
 npm install                      # workspaces install (root)
-npm run dev                      # server (:3001) + client concurrently
+npm run dev                      # server (:3553) + client concurrently
 cd server && npx tsc --noEmit    # typecheck (CI gates on build = tsc)
 cd server && npx vitest run --pool=forks --fileParallelism=false   # all tests
 cd server && npx vitest run src/__tests__/services/rag.test.ts     # one file

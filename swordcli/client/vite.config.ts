@@ -6,10 +6,14 @@ import path from 'path'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, path.resolve(__dirname, '..'), '')
-  const serverPort = env.PORT ?? process.env.PORT ?? 3001
+  const serverPort = env.PORT ?? process.env.PORT ?? 3553
+  // Plain HTTP on localhost so http:// URLs just work. Opt into the self-signed
+  // cert only when a LAN origin needs a secure context (clipboard, media, etc.).
+  const useHttps = env.VITE_HTTPS === '1' || env.VITE_HTTPS === 'true'
+  const clientPort = Number(process.env.VITE_PORT ?? 5173)
 
   return {
-    plugins: [react(), tailwindcss(), basicSsl()],
+    plugins: [react(), tailwindcss(), ...(useHttps ? [basicSsl()] : [])],
     base: process.env.VITE_BASE ?? '/',
     envDir: path.resolve(__dirname, '..'),
     define: {
@@ -21,6 +25,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
+      port: clientPort,
       proxy: {
         // Force IPv4 — on Windows + Node 17+, `localhost` resolves to ::1 first,
         // which can collide with wslrelay / Docker Desktop listeners on the same port.

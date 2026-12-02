@@ -31,7 +31,7 @@ const WEB_DIR = SWORDCLI_CLIENT_DIR;
 const AGENT_JS = join(ROOT, 'cli', 'flow.js');
 const PID_DIR = join(ROOT, '.sword');
 const API_PORT = process.env.SWORD_API_PORT || '3101';             // sword-server (no install)
-const SWORDCLI_PORT = process.env.SWORD_BACKEND_PORT || '3001';   // swordcli API background
+const SWORDCLI_PORT = process.env.SWORD_BACKEND_PORT || '3553';   // swordcli API background
 const WEB_PORT = process.env.SWORD_WEB_PORT || '3002';
 
 /** Sword-server API token: env first, then the token it minted into its sqlite settings. */
@@ -399,6 +399,18 @@ if (cmd === 'mcp') {
   // plain "add a server" command.
   const { runMcpCommand } = await import('./cli/mcpManage.js');
   process.exit(await runMcpCommand(process.argv.slice(2)));
+}
+if (cmd === 'tui') {
+  // Launch the Character Flow TUI directly — no backend stack needed.
+  const tuiPath = join(ROOT, 'cli', 'tui.js');
+  if (!existsSync(tuiPath)) {
+    console.error(`sword tui: cli/tui.js not found at ${tuiPath}`);
+    process.exit(1);
+  }
+  const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
+    stdio: 'inherit', cwd: process.cwd(),
+  });
+  child.on('exit', code => { process.exitCode = code ?? 1; });
 }
 if (cmd === 'routine') {
   // Routine management (add/list/remove/schedule/run) is pure config + headless

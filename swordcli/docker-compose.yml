@@ -8,11 +8,11 @@ services:
       - .env
     environment:
       NODE_ENV: production
-      PORT: 3001
+      PORT: 3553
     # Bound to localhost by default — SwordCLI is single-user and must not be
     # exposed to the internet. Set HOST_BIND=0.0.0.0 to reach it from your LAN.
     ports:
-      - "${HOST_BIND:-127.0.0.1}:${PORT:-3001}:3001"
+      - "${HOST_BIND:-127.0.0.1}:${PORT:-3553}:3553"
     volumes:
       - swordcli-data:/app/server/data
     restart: unless-stopped
@@ -22,7 +22,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3001/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
+          "fetch('http://127.0.0.1:3553/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
         ]
       interval: 30s
       timeout: 5s

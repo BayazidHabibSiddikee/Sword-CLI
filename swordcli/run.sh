@@ -17,8 +17,8 @@ YELLOW='\033[1;33m'
 NC='\033[0m'
 
 start_swordcli() {
-    if lsof -i :3001 >/dev/null 2>&1; then
-        echo -e "${GREEN}✓ Express Server (:3001) already running${NC}"
+    if lsof -i :3553 >/dev/null 2>&1; then
+        echo -e "${GREEN}✓ Express Server (:3553) already running${NC}"
         return 0
     fi
     echo "Starting SwordCLI Express Server..."
@@ -26,8 +26,8 @@ start_swordcli() {
     nohup npx tsx server/src/index.ts > "$LOG_DIR/swordcli.log" 2>&1 &
     echo $! > "$PID_DIR/swordcli.pid"
     for i in {1..10}; do
-        if curl -s http://localhost:3001/api/health >/dev/null 2>&1; then
-            echo -e "${GREEN}✓ Express Server running on :3001${NC}"
+        if curl -s http://localhost:3553/api/health >/dev/null 2>&1; then
+            echo -e "${GREEN}✓ Express Server running on :3553${NC}"
             return 0
         fi
         sleep 1
@@ -100,15 +100,15 @@ show_status() {
     echo "=========================================="
     echo ""
     
-    if curl -s http://localhost:3001/api/health >/dev/null 2>&1; then
-        chars=$(curl -s http://localhost:3001/api/characters | python3 -c "import sys,json;print(len(json.load(sys.stdin)))" 2>/dev/null || echo "?")
-        echo -e "${GREEN}✓${NC} Express Server (:3001) - RUNNING"
-        echo "    Dashboard: http://localhost:3001/"
-        echo "    Playground: http://localhost:3001/playground"
-        echo "    Debate UI: http://localhost:3001/debate"
+    if curl -s http://localhost:3553/api/health >/dev/null 2>&1; then
+        chars=$(curl -s http://localhost:3553/api/characters | python3 -c "import sys,json;print(len(json.load(sys.stdin)))" 2>/dev/null || echo "?")
+        echo -e "${GREEN}✓${NC} Express Server (:3553) - RUNNING"
+        echo "    Dashboard: http://localhost:3553/"
+        echo "    Playground: http://localhost:3553/playground"
+        echo "    Debate UI: http://localhost:3553/debate"
         echo "    Characters: $chars loaded"
     else
-        echo -e "${RED}✗${NC} Express Server (:3001) - DOWN"
+        echo -e "${RED}✗${NC} Express Server (:3553) - DOWN"
     fi
     
     echo ""

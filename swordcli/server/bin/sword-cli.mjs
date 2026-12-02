@@ -8,9 +8,10 @@
  * Usage:
  *   sword-cli [--workdir <dir>] [--title <t>] [--model <id|auto>] [--session <id>]
  *             [--character <name|id>] [--voice on|off]
+ *   sword-cli tui        Launch the multi-character TUI (Character Flow)
  *
  * Env:
- *   SWORDCLI_BASE_URL   server base URL (default http://127.0.0.1:3001)
+ *   SWORDCLI_BASE_URL   server base URL (default http://127.0.0.1:3553)
  *   SWORDCLI_TOKEN      optional Bearer token (FREELLMAPI_BASE_URL / FREELLMAPI_TOKEN still work)
  *
  * Slash commands:
@@ -28,8 +29,36 @@
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 
-const BASE = (process.env.SWORDCLI_BASE_URL ?? process.env.FREELLMAPI_BASE_URL ?? 'http://127.0.0.1:3001').replace(/\/$/, '');
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+// ── TUI subcommand — launch the Character Flow TUI ────────────────────────────
+if (process.argv[2] === 'tui') {
+  // Resolve tui.js: bin/ is inside swordcli/server/bin, so climb up to repo root
+  const candidates = [
+    path.resolve(__dirname, '../../../cli/tui.js'),  // from swordcli/server/bin
+    path.resolve(__dirname, '../../cli/tui.js'),     // one level up
+    path.resolve(__dirname, '../cli/tui.js'),        // sibling
+  ];
+  const tuiPath = candidates.find(p => existsSync(p));
+  if (!tuiPath) {
+    console.error('sword-cli tui: cannot find cli/tui.js — make sure you are running from the SwordCLI repo root');
+    process.exit(1);
+  }
+  const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+  });
+  child.on('exit', code => { process.exitCode = code ?? 1; });
+  // Let the child run; this module exits after the child does.
+  // (No further code runs after the spawn for this code path.)
+}
+
+if (process.argv[2] !== 'tui') {
+
+const BASE = (process.env.SWORDCLI_BASE_URL ?? process.env.FREELLMAPI_BASE_URL ?? 'http://127.0.0.1:3553').replace(/\/$/, '');
 const TOKEN = process.env.SWORDCLI_TOKEN ?? process.env.FREELLMAPI_TOKEN;
 
 const c = {
@@ -351,7 +380,7 @@ async function main() {
       }
       if (err.message?.includes('404')) {
         console.log(c.dim(`That server at ${BASE} doesn't have /api/agent routes — it's likely a stale dev server.`));
-        console.log(c.dim(`Find it with: ss -ltnp | grep 3001  →  kill <pid>, then restart: cd swordcli/server && npm run dev`));
+        console.log(c.dim(`Find it with: ss -ltnp | grep 3553  →  kill <pid>, then restart: cd swordcli/server && npm run dev`));
       }
     }
   }
@@ -363,7 +392,8 @@ main().catch((err) => {
   console.error(c.red(msg));
   if (msg.includes('404')) {
     console.error(c.dim(`That server at ${BASE} doesn't have /api/agent routes — it's likely a stale dev server.`));
-    console.error(c.dim(`Find it: ss -ltnp | grep 3001 → kill <pid>, then restart: cd swordcli/server && npm run dev`));
+    console.error(c.dim(`Find it: ss -ltnp | grep 3553 → kill <pid>, then restart: cd swordcli/server && npm run dev`));
   }
   process.exit(1);
 });
+} // end if (process.argv[2] !== 'tui')

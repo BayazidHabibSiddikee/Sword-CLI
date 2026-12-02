@@ -88,6 +88,13 @@ Start an interactive session simply by running:
 sword
 ```
 
+**Launch the Character Flow TUI** (multi-character interactive terminal):
+```bash
+sword tui
+# or via the swordcli server CLI:
+sword-cli tui
+```
+
 Or pass a direct prompt:
 ```bash
 sword --prompt "Refactor this python script to use async/await" --cwd ./my-project
@@ -135,7 +142,10 @@ Configure SwordCLI securely using environment variables or a `.env` file:
 - `OPENAI_API_KEY` / `OPENAI_BASE_URL`: For standard OpenAI or custom endpoints (LMStudio, Ollama, vLLM).
 - `SWORD_PERSONA`: Default character persona (e.g., `izuku`).
 - `SWORD_BUDGET_TOKENS`: Customize the max token context window (default prevents large context crashes).
-- `SWORDCLI_TOKEN`: Secure token for remote Sword backend environments.
+- `SWORDCLI_TOKEN`: Secure **Sword token** (prefix: `sword-…`) for the swordcli backend. Printed on first boot at `:3553`.
+- `PORT`: Override the swordcli server port (default: `3553`).
+
+The swordcli companion backend runs on port **3553** by default. Set `PORT=3553` in your `.env` or pass `SWORD_BACKEND_PORT=3553` to `sword.mjs`.
 
 ## 📈 Search Visibility
 *Note for contributors:* This repository is optimized for discoverability. If you are deploying the web-UI aspect of this tool to a public domain, ensure the provided `docs/robots.txt` and `docs/sitemap.xml` are hosted at the root of your domain to ensure proper indexing by Google, Bing, and other search engines.
