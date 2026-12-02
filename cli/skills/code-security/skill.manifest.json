@@ -1,9 +1,9 @@
 {
   "name": "code-security",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "domain": "pentest",
-  "description": "Code security analysis: static analysis with semgrep, secret detection with gitleaks, dependency vulnerability scanning with trivy, and shell script auditing with shellcheck.",
-  "commands": ["code-audit", "secret-scan", "dep-scan", "semgrep-scan", "shellcheck"],
+  "description": "Code security analysis: semgrep static analysis, gitleaks secret detection, trivy dependency/container scanning, shellcheck, GitHub repo security audit (gh), Ansible playbook auditing, and docker-compose security review.",
+  "commands": ["code-audit", "secret-scan", "dep-scan", "semgrep-scan", "shellcheck", "gh-audit", "ansible-audit", "compose-audit"],
   "tools": [],
   "prompts": [],
   "dependencies": [],
