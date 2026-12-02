@@ -2,7 +2,7 @@
 // sword — unified SwordCLI launcher (runs from Characters/ root).
 //
 // Everything it starts lives inside this repository — no freellmapi / GET_API:
-//   1. swordcli API   (swordcli/server on :3001 — this project's own API background:
+//   1. swordcli API   (swordcli/server on :3553 — this project's own API background:
 //                     /v1 chat proxy + provider catalog, /api/sword shared sessions,
 //                     /api/keys, /api/agent, SQLite at swordcli/server/data/freeapi.db)
 //   2. sword-server   (sword-server on :3101 — plain-node minimal API, no install step;
@@ -70,7 +70,7 @@ function alive(pid) {
 }
 async function backendInfo(port) {
   // Returns { open, hasModels, hasAgent, hasSword } — lets us detect a stale
-  // squatter on :3001 that serves HTML but not our API routes.
+  // squatter on :3553 that serves HTML but not our API routes.
   const info = { open: false, hasModels: false, hasAgent: false, hasSword: false };
   const get = async (p) => {
     try {
@@ -136,7 +136,7 @@ async function ensureBackend() {
   throw new Error(`sword-server did not come up on :${API_PORT}`);
 }
 
-/** This project's own API background — swordcli/server on :3001. */
+/** This project's own API background — swordcli/server on :3553. */
 /** Is the swordcli API ours? Either this launcher started it, or the repo's systemd unit does. */
 function swordcliManaged() {
   if (alive(readPid('swordcli'))) return true;
@@ -145,7 +145,7 @@ function swordcliManaged() {
 }
 
 async function ensureSwordcliApi() {
-  // This project's own API background: swordcli/server on :3001.
+  // This project's own API background: swordcli/server on :3553.
   const info = await backendInfo(SWORDCLI_PORT);
   if (info.hasAgent || info.hasModels || info.hasSword) {
     // Reuse whatever API is on the port, but say so when neither this launcher
@@ -273,7 +273,7 @@ async function swordcliKeyWorks(key) {
   } catch { return null; }
 }
 
-/** Pick the unified key that the LIVE swordcli API on :3001 actually accepts. */
+/** Pick the unified key that the LIVE swordcli API on :3553 actually accepts. */
 async function localSwordcliKey() {
   const db = join(SWORDCLI_SERVER_DIR, 'data', 'freeapi.db');
   if (!existsSync(db)) return '';
@@ -541,7 +541,7 @@ if (cmd === 'doctor') {
     fixes.push('  ./sword.mjs up');
   }
 
-  // 3. Check swordcli API (:3001) — the TypeScript workspace backend
+  // 3. Check swordcli API (:3553) — the TypeScript workspace backend
   const swordcliInfo = await backendInfo(SWORDCLI_PORT);
   if (swordcliInfo.open) {
     console.log(`${c.ok} swordcli API :${SWORDCLI_PORT} is up (models=${swordcliInfo.hasModels} agent=${swordcliInfo.hasAgent})`);
@@ -669,7 +669,7 @@ if (cmd === 'agent') {
 
 // default: full agent run — bring up every background service, then exec the CLI.
 //   ollama      → sword-server's native providers (qwen2.5 / marin-tools)
-//   swordcli    → this repo's own API on :3001 (the agent's first choice, and the
+//   swordcli    → this repo's own API on :3553 (the agent's first choice, and the
 //                 web UI's backend); also registered into sword-server as the
 //                 failover provider so chat survives a local engine that is down.
 //   sword-server → the no-install minimal API on :3101 (used when the swordcli

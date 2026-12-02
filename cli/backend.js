@@ -10,7 +10,7 @@ const FREEAPI_DBS = [
 ];
 const SWORD_SERVER_DB = '../sword-server/data/sword.db';
 
-/** sword-server (:3101) keeps its token under `api_token`; freeapi backends (:3001) under `unified_api_key`. */
+/** sword-server (:3101) keeps its token under `api_token`; freeapi backends (:3553) under `unified_api_key`. */
 function dbCandidates(baseHref) {
   let port = '';
   try { port = new URL(baseHref).port; } catch { /* default order */ }
