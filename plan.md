@@ -82,13 +82,13 @@ The terminal remains the primary interface. The web/desktop companion should mak
 - [x] Add contract tests for the tool registry: schema validation, write/execute approval requirement, risk/capability consistency, BUILTIN_TOOL_NAMES coverage. → `test/tool-registry.test.js` (14 tests)
 - [x] Add tool dependency availability checker (`checkAvailability`, `checkCategoryAvailability`). → `cli/tool-registry.js`
 - [x] Extend `sword doctor` with tool dependency checks from the registry (step 6). → `sword.mjs`
-- [ ] Publish stable contracts for provider adapters, session storage, and retrieval. → next
-- [ ] Make structured tool outcomes consistent (status, exit code, duration, evidence, remediation). → incremental
-- [ ] Standardize cancellation, timeout, retry, and partial-result behaviour across all tools.
-- [ ] Add contract tests for MCP and local tool adapters.
-- [ ] Define session migration/versioning rules and backup/restore behaviour.
-- [ ] Map duplicate/overlapping implementations before consolidating RAG, skills, server, or legacy folders.
-- [ ] Separate model provider routing from agent orchestration and tool runtime in code ownership and docs.
+- [x] Publish stable contracts for provider adapters, session storage, and retrieval. → `docs/CONTRACTS.md`
+- [x] Make structured tool outcomes consistent (status, exit code, duration, evidence, remediation). → `cli/tool-result.js`
+- [x] Standardize cancellation, timeout, retry, and partial-result behaviour across all tools. → documented in `docs/CONTRACTS.md` §1 (invariants already enforced by executor)
+- [x] Add contract tests for MCP and local tool adapters. → `test/adapter-contracts.test.js` (18 tests)
+- [x] Define session migration/versioning rules and backup/restore behaviour. → `cli/agent.js` `SESSION_VERSION`, v1→v2 migration; `docs/CONTRACTS.md` §2
+- [x] Map duplicate/overlapping implementations before consolidating RAG, skills, server, or legacy folders. → mapped in `docs/CONTRACTS.md` §6; consolidation deferred to Phase 2
+- [x] Separate model provider routing from agent orchestration and tool runtime in code ownership and docs. → documented in `docs/CONTRACTS.md` §3; code separation is incremental (Phase 2+)
 
 **What was built in this phase:**
 - `cli/tool-registry.js`: 40 built-in tools registered with category, capabilities, risk, permissions, dependencies, timeoutMs. `registerTool()`, `getTool()`, `listTools()`, `checkAvailability()`, `checkCategoryAvailability()` exported.

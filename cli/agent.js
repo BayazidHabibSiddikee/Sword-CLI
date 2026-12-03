@@ -320,12 +320,18 @@ async function sessionPath(cwd, name) {
   return join(dir, `${name}.json`);
 }
 
+/** Session format version. v1 = { cwd, messages }; v2 adds version + savedAt. */
+export const SESSION_VERSION = 2;
+
 export async function loadSession(cwd, name) {
   const file = await sessionPath(cwd, name);
   try {
     const stat = await lstat(file);
     if (!stat.isFile() || stat.isSymbolicLink() || stat.size > 1000000) throw new Error('Unsafe session file');
     const data = JSON.parse(await readFile(file, 'utf8'));
+    // Migration: v1 had no version field — treat as v1, upgrade on next save.
+    const version = typeof data.version === 'number' ? data.version : 1;
+    if (version > SESSION_VERSION) throw new Error(`Session version ${version} is newer than this SwordCLI build (supports up to v${SESSION_VERSION}). Update SwordCLI first.`);
     if (data.cwd !== cwd || !Array.isArray(data.messages) || data.messages.some(m => !['user', 'assistant', 'tool'].includes(m.role))) throw new Error('Invalid session');
     return data.messages;
   } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
@@ -335,6 +341,6 @@ export async function saveSession(cwd, name, messages) {
   const file = await sessionPath(cwd, name);
   await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
   const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(temp, JSON.stringify({ cwd, messages }), { mode: 0o600 });
+  await writeFile(temp, JSON.stringify({ version: SESSION_VERSION, cwd, savedAt: new Date().toISOString(), messages }), { mode: 0o600 });
   await rename(temp, file);
 }
