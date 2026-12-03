@@ -67,8 +67,8 @@ test('CLI sends coding instructions that require real files and safe git use', a
 test('CLI documents modes and rejects unknown mode before contacting a provider', async () => {
   const help = await invoke(['--help']);
   assert.equal(help.code, 0);
-  assert.match(help.stdout, /--mode\s+coding \| marketing-video/);
-  const invalid = await invoke(['--mode', 'unknown', '--prompt', 'hello']);
+  assert.match(help.stdout, /--mode\s+Domain mode/);
+  const invalid = await invoke(['--mode', 'unknownxyz', '--prompt', 'hello']);
   assert.equal(invalid.code, 1);
   assert.match(invalid.stderr, /Unknown mode/);
 });

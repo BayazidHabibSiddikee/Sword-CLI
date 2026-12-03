@@ -20,7 +20,7 @@ test('root npm run sword forwards --help to the CLI', async () => {
   const result = await sword(['--help']);
   assert.equal(result.code, 0, result.stderr);
   assert.match(result.stdout, /Usage: sword/);
-  assert.match(result.stdout, /--mode\s+coding \| marketing-video/);
+  assert.match(result.stdout, /--mode\s+Domain mode/);
 });
 test('root launcher preserves project cwd and forwards task arguments', async t => {
   let received, saved;

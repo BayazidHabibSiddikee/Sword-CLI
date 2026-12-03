@@ -476,7 +476,13 @@ Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --shared       Create a backend session (default for npm run sword)
   --shared-session ID  Resume a backend session (use its exact workspace)
   --import-session NAME  With --shared, copy a local named session to backend
-  --mode         coding | marketing-video (default: coding)
+  --mode         Domain mode (default: dev/coding). Options:
+                   dev, coding        — coding assistant (default)
+                   security, pentest  — cybersecurity: network-recon, web-security, forensics, exploit-dev
+                   sysadmin, devops   — Linux admin, docker, kubectl, ansible
+                   embedded, esp32    — firmware, Arduino, STM32, KiCad, serial
+                   robotics, ros      — ROS 2, kinematics, mechatronics
+                   marketing-video    — video production mode
   --persona      Character persona to use (e.g. --persona bayazid). Default: neutral.
                  Also: SWORD_PERSONA=bayazid env var.
   --model        Override the model (default: strongest available, else auto)
@@ -602,7 +608,63 @@ async function main() {
   }
   if (values.json && !values.prompt) throw new Error('--json requires --prompt');
   if (values.prompt !== undefined && !values.prompt.trim()) throw new Error('Prompt must not be empty');
-  if (!['coding', 'marketing-video'].includes(values.mode)) throw new Error(`Unknown mode: ${values.mode}`);
+
+  // ── Domain modes (from architecture diagram) ─────────────────────────────
+  // Expand the legacy 2-value mode into a full domain router.
+  // Legacy modes (coding, marketing-video) pass through unchanged.
+  // New domain aliases normalise to their canonical name.
+  const MODE_ALIASES = {
+    security: 'security', cyber: 'security', pentest: 'security', hacking: 'security',
+    sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin',
+    dev: 'dev', development: 'dev', code: 'dev', coding: 'dev',
+    embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded',
+    robotics: 'robotics', ros: 'robotics', robot: 'robotics',
+    'marketing-video': 'marketing-video',
+  };
+  // Canonical modes and their skill domains + system prompt extras
+  const DOMAIN_MODES = {
+    security: {
+      skillDomains: ['pentest'],
+      banner: '🛡  Security Mode — network-recon, web-security, forensics-ir, exploit-dev, reverse-engineering',
+      systemExtra: 'You are operating in Security Mode. Prioritise skills: network-recon, web-security, forensics-ir, code-security, reverse-engineering, exploit-dev. All offensive actions require explicit authorization confirmation. Only help with targets the user owns or has written authorization to test.',
+    },
+    sysadmin: {
+      skillDomains: ['linux'],
+      banner: '🐧  SysAdmin Mode — sysadmin, devops-cloud, docker, kubectl, ansible',
+      systemExtra: 'You are operating in SysAdmin/DevOps Mode. Prioritise skills: sysadmin, devops-cloud. Focus on Linux administration, service management, container orchestration, CI/CD, and infrastructure.',
+    },
+    dev: {
+      skillDomains: ['general'],
+      banner: '💻  Dev Mode — coding assistant, git, file editing, code-security',
+      systemExtra: 'You are operating in Development Mode. Focus on code quality, architecture, debugging, testing, and code security (semgrep/gitleaks). Prioritise skills: code-security, documentation-architect.',
+    },
+    embedded: {
+      skillDomains: ['embedded', 'mechatronics'],
+      banner: '🔧  Embedded Mode — ESP32, Arduino, STM32, PlatformIO, serial, KiCad',
+      systemExtra: 'You are operating in Embedded Systems Mode. Prioritise skills: embedded-stm32-esp32-firmware-architect, mechatronics-robotics-engineering-suite, kicad-engineer, iot-wireless. Focus on firmware, hardware debugging, serial protocols, and PCB design.',
+    },
+    robotics: {
+      skillDomains: ['embedded', 'mechatronics'],
+      banner: '🤖  Robotics Mode — ROS 2, Gazebo, kinematics, sensors, mechatronics',
+      systemExtra: 'You are operating in Robotics Mode. Prioritise skills: mechatronics-robotics-engineering-suite, iot-wireless. Focus on ROS 2, motion planning, sensor integration, kinematics, and robot debugging.',
+    },
+    'marketing-video': {
+      skillDomains: [],
+      banner: '🎬  Marketing Video Mode',
+      systemExtra: '',
+    },
+  };
+
+  const resolvedMode = MODE_ALIASES[values.mode?.toLowerCase()] ?? values.mode ?? 'dev';
+  const domainConfig = DOMAIN_MODES[resolvedMode];
+  if (!domainConfig && !['coding', 'dev', 'marketing-video'].includes(resolvedMode)) {
+    throw new Error(`Unknown mode: ${values.mode}. Available: ${Object.keys(MODE_ALIASES).join(', ')}`);
+  }
+  // Normalise values.mode so the rest of the code (session mode, banner) uses canonical name
+  values.mode = resolvedMode === 'dev' ? 'coding' : resolvedMode; // keep 'coding' for legacy compat
+  if (domainConfig?.banner && process.stderr.isTTY) {
+    console.error(chalk.dim(`  ${domainConfig.banner}`));
+  }
   // Only `bayazid` has a persona prompt; anything else is not silent — warn and fall
   // back to the neutral default so `--persona salif` can't masquerade as working.
   if (values.persona && !KNOWN_PERSONAS.includes(values.persona.toLowerCase())) {
@@ -682,11 +744,13 @@ async function main() {
   await ensureSkillBlock(cwd);
   // G5: tell the model the project's real test command so it verifies with evidence.
   const detectedTests = detectTestCommand(cwd);
+  const domainExtra = domainConfig?.systemExtra ? `\n\n${domainConfig.systemExtra}` : '';
   const systemExtras = [
     _skillBlock ? `\n\n${_skillBlock}` : '',
     archiveHint(0),
     detectedTests ? `\n\n${testCommandBlock(detectedTests.raw)}` : '',
-    useG4f ? `\n\n${g4fDegradedNotice()}` : '',   // G3: honest about a tool-less provider
+    useG4f ? `\n\n${g4fDegradedNotice()}` : '',
+    domainExtra,
   ].join('');
   const requestedPersona = values.persona || process.env.SWORD_PERSONA || null;
   // ── Auto persona selection ───────────────────────────────────────────────

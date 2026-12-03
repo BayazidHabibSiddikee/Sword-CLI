@@ -339,7 +339,13 @@ Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --shared       Create a backend session (default for npm run sword)
   --shared-session ID  Resume a backend session (use its exact workspace)
   --import-session NAME  With --shared, copy a local named session to backend
-  --mode         coding | marketing-video (default: coding)
+  --mode         Domain mode (default: dev/coding). Aliases:
+                   dev, coding        — coding assistant
+                   security, pentest  — cybersecurity tools
+                   sysadmin, devops   — Linux + container ops
+                   embedded, esp32    — firmware + hardware
+                   robotics, ros      — ROS 2 + mechatronics
+                   marketing-video    — video production
   --persona      Character persona to use (e.g. --persona izuku). Default: neutral.
                  Also: SWORD_PERSONA=izuku env var.
   --model        Override the model (default: strongest available, else auto)
