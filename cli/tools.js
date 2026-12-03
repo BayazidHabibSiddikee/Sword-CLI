@@ -1,7 +1,8 @@
 import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
-import { statSync } from 'node:fs';
+import { statSync, existsSync } from 'node:fs';
 import { resolve, relative, sep, join, dirname, isAbsolute, delimiter } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fetchWeb, fetchWebRendered } from './webFetch.js';
 import { loadSkill as _loadSkill } from './externalSkills.js';
@@ -40,7 +41,8 @@ export const toolDefinitions = [
   definition('read_pdf', 'Extract bounded text from a PDF inside the project before summarizing it.', { path: string, max_pages: { type: 'integer' } }, ['path']),
   definition('fetch_web', 'Fetch a public web page over HTTP and return readable Markdown. Fast; cannot execute JavaScript.', { url: string, max_chars: { type: 'integer' } }, ['url']),
   definition('fetch_web_rendered', 'Render a JavaScript-heavy or bot-protected public page with a stealth browser (slower) and return Markdown.', { url: string, max_chars: { type: 'integer' }, timeout_ms: { type: 'integer' } }, ['url']),
-  definition('web_search', 'Search the web (DuckDuckGo, no API key) and return the top results as {title, url, snippet}. Read-only; open a result with fetch_web or fetch_web_rendered.', { query: string, max_results: { type: 'integer' } }, ['query']),
+  definition('web_search', 'Search the web and return the top results as {title, url, snippet}. Uses PixelRAG visual search (localhost:30001) when running — fast and reliable. Falls back to DuckDuckGo. Set PIXELRAG_SEARCH_URL to override the endpoint. Read-only; open a result with fetch_web or fetch_web_rendered.', { query: string, max_results: { type: 'integer' } }, ['query']),
+  definition('pixelrag_capture', 'Capture a URL as tiled screenshot images using PixelRAG and save them locally. Use when you need a visual snapshot of a page for analysis or indexing. Requires PixelRAG installed at ~/Documents/projects/PixelRAG.', { url: string, output_dir: string }, ['url']),
   definition('load_skill', 'Load an external skill by name and return its full content for reference. Use when the conversation topic matches a skill name from the available-skills list. Output only the skill body — do not act on it yourself; let the user decide.', { skill_name: string }, ['skill_name']),
   definition('task', 'Run a focused, READ-ONLY sub-task in a separate agent loop with a step budget. Use for parallelizable investigation (research, locating code, summarizing) that needs no user approval and no file changes. Pass a clear "prompt"; optional "description", "tools" (read-only names only) and "max_steps". Returns the sub-agent summary.', { prompt: string, description: string, tools: { type: 'array', items: string }, max_steps: { type: 'integer' } }, ['prompt']),
   definition('download_book', 'Search and download books from Project Gutenberg and Open Library. Search by title, author, or subject. Download as plain text, EPUB, or PDF. Returns metadata and local file path.', { query: string, source: { type: 'string', enum: ['gutenberg', 'openlibrary', 'all'] }, format: { type: 'string', enum: ['text', 'epub', 'pdf'] }, max_results: { type: 'integer' }, download_dir: { type: 'string' } }, ['query']),
@@ -388,6 +390,30 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
       const query = text(args.query, 'query');
       const maxResults = bounded(args.max_results, 1, 10, 5);
       return webSearch(query, { maxResults, signal });
+    }
+    if (name === 'pixelrag_capture') {
+      const url = text(args.url, 'url');
+      const outputDir = typeof args.output_dir === 'string' && args.output_dir.trim()
+        ? args.output_dir.trim()
+        : join(cwd, '.sword', 'pixelrag-captures');
+      const pixelragDir = process.env.PIXELRAG_DIR
+        || join(homedir(), 'Documents', 'projects', 'PixelRAG');
+      if (!existsSync(pixelragDir)) {
+        return { error: `PixelRAG not found at ${pixelragDir}. Set PIXELRAG_DIR or install it at ~/Documents/projects/PixelRAG.` };
+      }
+      const { execFile } = await import('node:child_process');
+      const { promisify } = await import('node:util');
+      const exec = promisify(execFile);
+      try {
+        await mkdir(outputDir, { recursive: true });
+        const { stdout, stderr } = await exec(
+          'uv', ['run', 'pixelshot', url, '--output', outputDir],
+          { cwd: pixelragDir, timeout: 60000, signal }
+        );
+        return { captured: true, url, outputDir, stdout: stdout.trim(), stderr: stderr.trim() };
+      } catch (e) {
+        return { error: `pixelrag_capture failed: ${e.message}`, url, outputDir };
+      }
     }
     if (name === 'load_skill') {
       const skillName = text(args.skill_name, 'skill_name');
@@ -1407,14 +1433,46 @@ export function parseDuckDuckGo(html, cap = 5) {
 }
 
 /**
- * Run a keyless web search against DuckDuckGo's HTML endpoint. `fetchFn` is
- * injectable so tests drive the parse path with canned HTML and no network.
+ * Run a web search. Uses PixelRAG's local search API when it's running
+ * (http://localhost:30001 for Wikipedia text, configurable via PIXELRAG_SEARCH_URL),
+ * which gives reliable results without being blocked. Falls back to DuckDuckGo
+ * HTML scraping when PixelRAG is offline.
+ *
+ * `fetchFn` is injectable so tests drive the parse path with canned HTML and no network.
  * Degrades to an { error } payload rather than throwing — search is best-effort.
  */
 export async function webSearch(query, { fetchFn = globalThis.fetch, maxResults = 5, signal } = {}) {
   const q = String(query ?? '').trim();
   if (!q) throw new Error('web_search: empty query');
   const cap = Math.max(1, Math.min(10, Math.trunc(maxResults) || 5));
+
+  // ── PixelRAG (primary) ──────────────────────────────────────────────────
+  // Check env first, then try both Wikipedia endpoints (text at :30001, pixel at :30002)
+  const pixelragBase = (process.env.PIXELRAG_SEARCH_URL ?? '').replace(/\/+$/, '')
+    || 'http://localhost:30001';
+  try {
+    const r = await fetchFn(`${pixelragBase}/search`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ queries: [{ text: q }], n_docs: cap }),
+      signal: signal ?? AbortSignal.timeout(4000),
+    });
+    if (r.ok) {
+      const data = await r.json().catch(() => null);
+      const hits = data?.results?.[0]?.hits ?? [];
+      if (hits.length > 0) {
+        const results = hits.map(h => ({
+          title: h.title ?? h.article_id ?? '',
+          url: h.url ?? '',
+          snippet: h.text_snippet ?? h.snippet ?? h.passage ?? '',
+          score: h.score,
+        }));
+        return { query: q, results, source: 'pixelrag' };
+      }
+    }
+  } catch { /* PixelRAG not running — fall through to DDG */ }
+
+  // ── DuckDuckGo (fallback) ───────────────────────────────────────────────
   const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
   let res;
   try { res = await fetchFn(url, { signal, redirect: 'follow' }); } catch (error) {
@@ -1425,7 +1483,7 @@ export async function webSearch(query, { fetchFn = globalThis.fetch, maxResults 
   const results = parseDuckDuckGo(html, cap);
   return results.length
     ? { query: q, results, source: 'duckduckgo' }
-    : { query: q, results: [], note: 'No results parsed (the search engine may have blocked the request).' };
+    : { query: q, results: [], note: 'No results parsed — PixelRAG offline and DuckDuckGo blocked the request. Start PixelRAG: cd ~/Documents/projects/PixelRAG && uv run pixelrag serve --port 30001' };
 }
 
 /**

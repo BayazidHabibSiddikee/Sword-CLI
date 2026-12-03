@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { realpath, stat, readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
@@ -471,6 +471,7 @@ Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
   --prompt, -p   Run one task (writes and commands denied without a TTY)
   --cwd          Project directory; defaults to your current directory
   --session      Save/resume conversation in PROJECT/.sword/NAME.json
+  --continue, -c Resume the most recently modified session in .sword/
   --local        Disable web sharing; combine with --session NAME for local storage
   --shared       Create a backend session (default for npm run sword)
   --shared-session ID  Resume a backend session (use its exact workspace)
@@ -497,7 +498,8 @@ Subcommands:
 Power tools available to the model (use naturally in your prompts):
    apply_patch    Apply a unified diff atomically across multiple files (one approval step)
    task           Spawn a parallel read-only sub-agent to investigate a question
-   web_search     Search the web (DuckDuckGo, no key required)
+   web_search     Search the web — PixelRAG visual search when running (:30001), else DuckDuckGo
+   pixelrag_capture  Capture a URL as screenshot tiles via PixelRAG (requires ~/Documents/projects/PixelRAG)
    write_file / edit_file / run_command   Create, edit, and execute (each requires approval)
 Interactive commands: /help /clear /status /team /web /provider /undo /exit
 The session never ends by itself: Ctrl+D exits, Ctrl+C cancels the current turn
@@ -568,8 +570,26 @@ async function main() {
     json: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
     version: { type: 'boolean', short: 'v' },
     shared: { type: 'boolean' }, local: { type: 'boolean' }, 'shared-session': { type: 'string' }, 'import-session': { type: 'string' },
-    team: { type: 'boolean' }, 'team-rounds': { type: 'string', default: '1' }
+    team: { type: 'boolean' }, 'team-rounds': { type: 'string', default: '1' },
+    continue: { type: 'boolean', short: 'c' },
   } });
+
+  // -c / --continue: resume the most recently modified session in .sword/
+  if (values.continue && !values.session) {
+    const swordDir = join(cwd, '.sword');
+    try {
+      const files = readdirSync(swordDir)
+        .filter(f => f.endsWith('.json') && !f.startsWith('.') && f !== 'providers.json' && f !== 'mcp.json')
+        .map(f => ({ name: f.replace(/\.json$/, ''), mtime: statSync(join(swordDir, f)).mtimeMs }))
+        .sort((a, b) => b.mtime - a.mtime);
+      if (files.length) {
+        values.session = files[0].name;
+        console.error(chalk.dim(`  resuming session: ${values.session}`));
+      } else {
+        console.error(chalk.dim('  no saved sessions found — starting fresh'));
+      }
+    } catch { /* .sword dir doesn't exist yet, start fresh */ }
+  }
   if (values.help) { console.log(HELP); return; }
   if (values.version) {
     try {
@@ -1422,7 +1442,7 @@ async function main() {
       return;
     }
     if (line === '/web') {
-      const port = process.env.SWORD_WEB_PORT || '3002';
+      const port = process.env.SWORD_WEB_PORT || '3366';
       const url = process.env.SWORD_WEB_URL || `http://localhost:${port}`;
       // Check if the web server is already up (plain TCP probe — fast).
       try {
@@ -1773,8 +1793,21 @@ async function main() {
 
   try {
     if (values.prompt) { await turn(values.prompt); return; }
-    console.error(banner({ mode: values.mode, model: provider.model, cwd }));
-    console.error(`/help for commands. Ctrl+C cancels the current turn; Ctrl+C again or Ctrl+D exits.`);
+    console.error(banner({ mode: values.mode, model: provider.model, cwd, session: values.session, revision: shared?.revision }));
+    // Show saved sessions when none is active, so user knows -c/--continue is available
+    if (!values.session && !values.shared) {
+      try {
+        const swordDir = join(cwd, '.sword');
+        const saved = readdirSync(swordDir)
+          .filter(f => f.endsWith('.json') && f !== 'providers.json' && f !== 'mcp.json' && !f.startsWith('.'))
+          .map(f => f.replace(/\.json$/, ''))
+          .slice(0, 5);
+        if (saved.length) {
+          console.error(chalk.dim(`  saved sessions: ${saved.join('  ')}  ${chalk.cyan('(-c to resume latest, --session NAME to pick one)')}`));
+          console.error('');
+        }
+      } catch { /* no .sword dir yet */ }
+    }
     await repl();
   } finally {
     process.removeListener('SIGINT', cancel);

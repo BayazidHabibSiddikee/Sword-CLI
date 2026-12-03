@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   // Plain HTTP on localhost so http:// URLs just work. Opt into the self-signed
   // cert only when a LAN origin needs a secure context (clipboard, media, etc.).
   const useHttps = env.VITE_HTTPS === '1' || env.VITE_HTTPS === 'true'
-  const clientPort = Number(process.env.VITE_PORT ?? 5173)
+  const clientPort = Number(process.env.VITE_PORT ?? 3366)
 
   return {
     plugins: [react(), tailwindcss(), ...(useHttps ? [basicSsl()] : [])],

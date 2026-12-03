@@ -271,17 +271,63 @@ export function thinkingIndicator(stream = process.stderr) {
 
 export function banner(opts) {
   const { mode, model, cwd, session, revision } = opts;
-  const lines = [];
-  lines.push(`  ${chalk.cyan.bold('⚔ SwordCLI')}  ${chalk.magenta(mode)}  ${chalk.yellow(model)}`);
-  lines.push(`  ${chalk.dim('cwd:')}      ${chalk.cyan(cwd)}`);
-  if (session) {
-    if (revision != null) lines.push(`  ${chalk.dim('session:')} ${session} ${chalk.dim(`(rev ${revision})`)}`);
-    else lines.push(`  ${chalk.dim('session:')} ${session}`);
-  } else {
-    lines.push(`  ${chalk.dim('session:')} ${chalk.yellow('(local | ephemeral)')}`);
-  }
-  lines.push('');
-  return lines.join('\n');
+
+  // ── Animated sword logo ───────────────────────────────────────────────────
+  // The sword swings through 4 frames on a 120ms interval, runs for ~1.6s,
+  // then clears itself and prints the static header so the terminal stays
+  // copyable. Falls back to static when stdout isn't a TTY (pipes, CI).
+  const frames = [
+    `  ${chalk.yellow('─────────────●')}${chalk.cyan('══════════════●')}  `,
+    `  ${chalk.yellow(' ─────────────●')}${chalk.cyan('═════════════●')}  `,
+    `  ${chalk.yellow('  ─────────────●')}${chalk.cyan('════════════●')}  `,
+    `  ${chalk.yellow(' ─────────────●')}${chalk.cyan('═════════════●')}  `,
+  ];
+  const title =
+    `  ${chalk.yellow.bold('⚔  S W O R D C L I')}  ` +
+    chalk.dim('│') +
+    `  ${chalk.cyan(mode)}  ${chalk.dim('·')}  ${chalk.magenta(model)}`;
+  const divider = chalk.dim('  ' + '─'.repeat(56));
+  const cwdLine  = `  ${chalk.dim('dir')}   ${chalk.cyan(cwd)}`;
+  const sessLine = session
+    ? `  ${chalk.dim('session')} ${chalk.yellow(session)}${revision != null ? chalk.dim(` rev ${revision}`) : ''}`
+    : `  ${chalk.dim('session')} ${chalk.dim('ephemeral')}`;
+  const webLine  = `  ${chalk.dim('web')}   ${chalk.green('http://localhost:' + (process.env.SWORD_WEB_PORT || '3366'))}  ${chalk.dim('(type /web to open)')}`;
+  const hint     = chalk.dim('  /help  /web  /status  /model  /team  Ctrl+C cancel · Ctrl+D exit');
+
+  const staticBanner = [
+    '',
+    title,
+    divider,
+    cwdLine,
+    sessLine,
+    webLine,
+    divider,
+    hint,
+    '',
+  ].join('\n');
+
+  // If not a TTY just return the static text — no animation
+  if (!process.stderr.isTTY) return staticBanner;
+
+  // Animate: print frames in-place, then replace with static header
+  let f = 0;
+  process.stderr.write('\n');
+  const draw = () => {
+    const sword = frames[f % frames.length];
+    process.stderr.write(`\r${sword}`);
+    f++;
+  };
+  draw();
+  const iv = setInterval(draw, 100);
+  setTimeout(() => {
+    clearInterval(iv);
+    // Clear the sword line and print the full static banner
+    process.stderr.write('\r\x1b[2K'); // erase the animation line
+    process.stderr.write(staticBanner + '\n');
+  }, 1200);
+
+  // Return empty string — the banner prints itself async
+  return '';
 }
 
 // ── Status Bar / Bottom Bar (Persistent TUI) ─────────────────────────────────

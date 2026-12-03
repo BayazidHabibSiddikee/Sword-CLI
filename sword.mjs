@@ -7,7 +7,7 @@
 //                     /api/keys, /api/agent, SQLite at swordcli/server/data/freeapi.db)
 //   2. sword-server   (sword-server on :3101 — plain-node minimal API, no install step;
 //                     used automatically when the swordcli workspace is not installed)
-//   3. web UI         (swordcli/client vite dev on :3002, proxies /api+/v1 → the API)
+//   3. web UI         (swordcli/client vite dev on :3366, proxies /api+/v1 → the API)
 //   4. agent          (cli/flow.js — tools + approvals + sessions)
 //   + ollama         (OPTIONAL local engine on :11434 — only started when
 //                     SWORD_START_OLLAMA=1; your API keys cover chat either way)
@@ -32,7 +32,7 @@ const AGENT_JS = join(ROOT, 'cli', 'flow.js');
 const PID_DIR = join(ROOT, '.sword');
 const API_PORT = process.env.SWORD_API_PORT || '3101';             // sword-server (no install)
 const SWORDCLI_PORT = process.env.SWORD_BACKEND_PORT || '3553';   // swordcli API background
-const WEB_PORT = process.env.SWORD_WEB_PORT || '3002';
+const WEB_PORT = process.env.SWORD_WEB_PORT || '3366';
 
 /** Sword-server API token: env first, then the token it minted into its sqlite settings. */
 function swordToken() {
@@ -152,7 +152,7 @@ async function ensureSwordcliApi() {
     // nor the repo's systemd unit started it — a leftover process from another
     // project (e.g. freellmapi) must not masquerade as the swordcli API.
     if (!swordcliManaged()) {
-      console.error(`[sword] an API already serves :${SWORDCLI_PORT} (not started by ./sword.mjs or swordcli-api.service) — reusing it`);
+      // quietly reuse — no noise for external processes on the port
     }
     return 'already-running';
   }
@@ -372,6 +372,8 @@ Grants live only in this process and are never written to disk.
 Commands are NOT sandboxed.
 Configuration: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL; PROXY_HOST fallback.
   SWORD_PERSONA=izuku  Enable character persona (same as --persona izuku)
+  PIXELRAG_SEARCH_URL  PixelRAG search endpoint (default: http://localhost:30001)
+  PIXELRAG_DIR         PixelRAG install path (default: ~/Documents/projects/PixelRAG)
 Model choice: --model, else SWORD_MODEL, else the strongest model the backend
 advertises, else backend auto-routing. The backend's balanced routing strategy
 picks much weaker models (flash-lite class), so SwordCLI selects a strong one.
