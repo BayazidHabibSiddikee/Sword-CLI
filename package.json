@@ -1,7 +1,7 @@
 {
   "name": "sword-cli",
   "version": "1.0.0",
-  "description": "SwordCLI — a project coding assistant CLI with streaming, tool approvals, durable sessions and read-only web tooling",
+  "description": "SwordCLI — a local-first technical AI agent CLI with tool approvals, durable sessions, MCP integrations, and engineering workflows",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -16,7 +16,12 @@
     "coding-assistant",
     "llm",
     "openai-compatible",
-    "streaming"
+    "streaming",
+    "engineering",
+    "embedded-systems",
+    "robotics",
+    "security-research",
+    "technical-agent"
   ],
   "type": "module",
   "bin": {
