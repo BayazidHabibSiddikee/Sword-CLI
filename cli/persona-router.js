@@ -96,7 +96,53 @@ export function selectPersona(task) {
  * Returns up to maxMembers personas covering the top domains, with diversity
  * ensured so one multi-domain persona doesn't crowd out others.
  */
-export function selectTeam(task, { maxMembers = 5 } = {}) {
+export function selectTeam(task, { maxMembers = 5, mode = null } = {}) {
+  // ── Mode-specific pre-assembled strategies ───────────────────────────────
+  // When a domain mode is active, use a curated team instead of pure keyword
+  // matching so each mode gets specialists with the right skills.
+  const MODE_TEAMS = {
+    security: [
+      { persona: 'bayazid', domain: 'pentest',  role: 'Lead — pentest, forensics, exploit dev' },
+      { persona: 'ratul',   domain: 'security', role: 'Network recon & web security' },
+      { persona: 'rishad',  domain: 'coding',   role: 'Code review & code-security analysis' },
+      { persona: 'salif',   domain: 'general',  role: 'Report writer & findings analyst' },
+      { persona: 'preta',   domain: 'research', role: 'CVE research & threat intelligence' },
+    ],
+    sysadmin: [
+      { persona: 'ratul',    domain: 'systems', role: 'Linux admin & service management' },
+      { persona: 'rishad',   domain: 'coding',  role: 'DevOps & infrastructure as code' },
+      { persona: 'salif',    domain: 'general', role: 'Container orchestration (docker/k8s)' },
+      { persona: 'shafiqul', domain: 'data',    role: 'Log analysis & monitoring' },
+      { persona: 'bayazid',  domain: 'general', role: 'CI/CD & automation' },
+    ],
+    embedded: [
+      { persona: 'bayazid', domain: 'firmware',   role: 'Lead — STM32/ESP32 firmware & KiCad' },
+      { persona: 'ratul',   domain: 'mechanical', role: 'Mechanical & CAD integration' },
+      { persona: 'rishad',  domain: 'coding',     role: 'Driver code & protocol implementation' },
+      { persona: 'salif',   domain: 'general',    role: 'Serial communication & IoT protocols' },
+      { persona: 'preta',   domain: 'research',   role: 'Datasheet research & component selection' },
+    ],
+    robotics: [
+      { persona: 'bayazid',  domain: 'firmware',   role: 'Lead — ROS 2, kinematics & mechatronics' },
+      { persona: 'ratul',    domain: 'mechanical', role: 'URDF & robot modelling' },
+      { persona: 'rishad',   domain: 'coding',     role: 'ROS 2 nodes & control algorithms' },
+      { persona: 'shafiqul', domain: 'data',       role: 'Sensor data & state estimation' },
+      { persona: 'preta',    domain: 'research',   role: 'Motion planning & simulation' },
+    ],
+    dev: [
+      { persona: 'rishad',  domain: 'coding',   role: 'Architecture & code review' },
+      { persona: 'salif',   domain: 'general',  role: 'Implementation & debugging' },
+      { persona: 'ratul',   domain: 'systems',  role: 'Systems design & performance' },
+      { persona: 'preta',   domain: 'research', role: 'Documentation & research' },
+      { persona: 'bayazid', domain: 'general',  role: 'Security review & code-security' },
+    ],
+  };
+  const canonicalMode = mode === 'coding' ? 'dev' : mode;
+  if (canonicalMode && MODE_TEAMS[canonicalMode]) {
+    return MODE_TEAMS[canonicalMode].slice(0, maxMembers);
+  }
+
+  // ── Task keyword matching (default) ─────────────────────────────────────
   const domains = rankedDomains(task);
   const selected = [];
   const seen = new Set();

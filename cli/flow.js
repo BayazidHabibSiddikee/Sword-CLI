@@ -35,7 +35,7 @@ import { G4F } from 'g4f';
 import {
   cancelMessage, timeoutMessage, toolLine, friendlyError,
   approvePrompt, statusLine, markdownLite, closestCommand,
-  banner, safe, thinkingIndicator, initBottomBar, setBottomBar
+  banner, safe, thinkingIndicator, initBottomBar, setBottomBar, buildBarText, copyToTerminalClipboard
 } from './ui.js';
 import { FindingsStore, makeFinding } from './audit/findings.js';
 import { exportJson } from './audit/export_json.js';
@@ -1365,8 +1365,8 @@ async function main() {
       }
       if (sub === 'auto') {
         const task = parts.slice(2).join(' ').trim();
-        if (!task) { console.error('Usage: /team auto <task description>'); return; }
-        const roster = selectTeam(task, { maxMembers: 5 });
+        if (!task && !values.mode) { console.error('Usage: /team auto <task description>'); return; }
+        const roster = selectTeam(task || values.mode, { maxMembers: 5, mode: values.mode });
         teamMembers = roster.map(r => r.persona);
         teamMode = true;
         console.error(chalk.cyan(`\n[Team] Auto-assembled team for: "${task}"`));
@@ -1762,6 +1762,81 @@ async function main() {
       return;
     }
 
+    if (line.startsWith('/mode')) {
+      const arg = line.split(/\s+/).slice(1).join(' ').trim().toLowerCase();
+      const modeAliasMap = {
+        security: 'security', cyber: 'security', pentest: 'security', hacking: 'security',
+        sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin',
+        dev: 'dev', development: 'dev', code: 'dev', coding: 'dev',
+        embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded',
+        robotics: 'robotics', ros: 'robotics', robot: 'robotics',
+        'marketing-video': 'marketing-video', video: 'marketing-video',
+      };
+      const domainDescriptions = {
+        security: '🛡  Security — network-recon, web-security, forensics, exploit-dev, reverse-engineering',
+        sysadmin: '🐧  SysAdmin — Linux admin, docker, kubectl, ansible, service management',
+        dev:      '💻  Dev — coding assistant, git, code-security, documentation',
+        embedded: '🔧  Embedded — ESP32, STM32, Arduino, PlatformIO, KiCad, serial',
+        robotics: '🤖  Robotics — ROS 2, Gazebo, kinematics, mechatronics, sensors',
+        'marketing-video': '🎬  Marketing Video — video production, scripts, storyboards',
+      };
+      if (!arg) {
+        // List available modes
+        const current = values.mode === 'coding' ? 'dev' : values.mode;
+        console.error(chalk.bold('\nModes:'));
+        for (const [key, desc] of Object.entries(domainDescriptions)) {
+          const marker = key === current || (key === 'dev' && current === 'coding') ? chalk.green(' ← current') : '';
+          console.error(`  ${chalk.yellow(key.padEnd(16))} ${chalk.dim(desc)}${marker}`);
+        }
+        console.error(chalk.dim('\nUsage: /mode <name>   e.g. /mode security\n'));
+        return;
+      }
+      const resolved = modeAliasMap[arg];
+      if (!resolved) {
+        console.error(`Unknown mode "${arg}". Available: ${Object.keys(modeAliasMap).filter(k => modeAliasMap[k] === k).join(', ')}`);
+        return;
+      }
+      values.mode = resolved === 'dev' ? 'coding' : resolved;
+      // Inject the domain system prompt into the live session
+      const newDomainDescriptions = {
+        security: 'You are now in Security Mode. Prioritise skills: network-recon, web-security, forensics-ir, code-security, reverse-engineering, exploit-dev. All offensive actions require explicit authorization.',
+        sysadmin: 'You are now in SysAdmin/DevOps Mode. Prioritise skills: sysadmin, devops-cloud. Focus on Linux administration, containers, CI/CD, and infrastructure.',
+        dev: 'You are now in Development Mode. Focus on code quality, debugging, testing, and security. Prioritise skills: code-security, documentation-architect.',
+        embedded: 'You are now in Embedded Systems Mode. Prioritise skills: embedded-stm32-esp32-firmware-architect, mechatronics-robotics-engineering-suite, kicad-engineer, iot-wireless.',
+        robotics: 'You are now in Robotics Mode. Prioritise skills: mechatronics-robotics-engineering-suite, iot-wireless. Focus on ROS 2, motion planning, and sensor integration.',
+        'marketing-video': 'You are now in Marketing Video Mode. Focus on video scripts, storyboards, and production planning.',
+      };
+      const extra = newDomainDescriptions[resolved] || '';
+      if (extra) history.push({ role: 'system', content: extra });
+      console.error(chalk.green(`Mode switched to: ${resolved}`));
+      if (domainDescriptions[resolved]) console.error(chalk.dim(`  ${domainDescriptions[resolved]}`));
+      return;
+    }
+
+    if (line.startsWith('/copy')) {
+      const arg = line.split(/\s+/).slice(1).join(' ').trim();
+      // /copy last — copy the last assistant message
+      // /copy session — copy the session id
+      // /copy <text> — copy literal text
+      let toCopy = arg;
+      if (!arg || arg === 'last') {
+        const lastAss = [...history].reverse().find(m => m.role === 'assistant');
+        toCopy = typeof lastAss?.content === 'string' ? lastAss.content : JSON.stringify(lastAss?.content ?? '');
+      } else if (arg === 'session') {
+        toCopy = shared ? shared.id : (values.session ?? 'no session');
+      }
+      if (!toCopy) { console.error('Nothing to copy.'); return; }
+      const ok = copyToTerminalClipboard(toCopy);
+      if (ok) {
+        console.error(chalk.green(`✓ Copied ${toCopy.length} chars to clipboard (OSC 52)`));
+      } else {
+        // Fallback: print the text so user can select it manually
+        console.error(chalk.dim('(Terminal clipboard not supported — text below, select to copy:)'));
+        console.error(toCopy);
+      }
+      return;
+    }
+
     const firstWord = line.trim().split(/\s+/)[0];
     if (firstWord.startsWith('/') && !firstWord.substring(1).includes('/')) {
       const suggest = closestCommand(line);
@@ -1823,7 +1898,13 @@ async function main() {
           rl = makeInterface();
         }
         if (typeof process.stdin.isPaused === 'function' && process.stdin.isPaused()) process.stdin.resume();
-        setBottomBar(` Ready | ${activeCharacter || values.persona || 'default'} | ${values.model || 'auto'} | ${values.session ? values.session : (values.shared ? 'shared' : 'ephemeral')} `, false);
+        setBottomBar(buildBarText({
+          mode: values.mode,
+          model: provider.model,
+          session: shared ? shared.id : values.session,
+          teamMode,
+          teamCount: teamMembers.length,
+        }), false);
         const asked = await ask(rl);
         if (asked.closed) {
           const reason = asked.reason;

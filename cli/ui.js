@@ -195,8 +195,8 @@ export const KNOWN_COMMANDS = Array.from(new Set([
   'rag', 'rag add', 'rag search',
   'web', 'download', 'scrape', 'undo',
   'session', 'history', 'brain', 'info',
-  'model', 'character', 'char', 'c',
-  'routine', 'freemodels', 'freemodel'
+  'model', 'mode', 'character', 'char', 'c',
+  'routine', 'freemodels', 'freemodel', 'copy',
 ]));
 
 export function closestCommand(input) {
@@ -260,7 +260,7 @@ export function thinkingIndicator(stream = process.stderr) {
     stop() {
       if (pending) {
         pending = false;
-        if (stream.isTTY) setBottomBar(currentText.replace('Thinking...', 'Ready'), false);
+        if (stream.isTTY) setBottomBar(currentText.replace('Thinking...', '').trim(), false);
         else stream.write('\n');
       }
       return indicator;
@@ -398,6 +398,34 @@ export function setBottomBar(text, thinking = false) {
   currentText = text;
   isThinking = thinking;
   drawBottomBar();
+}
+
+/**
+ * Build the rich status text for the bottom bar.
+ * Shows: face | mode | team | session | model
+ * Called from flow.js repl loop so the bar always reflects live state.
+ */
+export function buildBarText({ mode, model, session, teamMode, teamCount } = {}) {
+  const modeTag = mode && mode !== 'coding' ? ` ${mode.toUpperCase()}` : '';
+  const teamTag = teamMode ? ` TEAM(${teamCount ?? '?'})` : '';
+  const sessTag = session ? ` ${session.slice(0, 8)}` : ' ephemeral';
+  const modelTag = model ? ` ${model}` : ' auto';
+  return `${modeTag}${teamTag} │${sessTag} │${modelTag}`;
+}
+
+/**
+ * Copy text to the terminal clipboard using OSC 52 (xterm, iTerm2, Kitty,
+ * tmux with set-clipboard on, most modern terminals). Falls back silently
+ * when the terminal doesn't support it — no visible error.
+ */
+export function copyToTerminalClipboard(text) {
+  if (!process.stderr.isTTY) return false;
+  try {
+    const b64 = Buffer.from(String(text)).toString('base64');
+    // OSC 52 ; c ; <base64> ST  — 'c' = clipboard selection
+    process.stderr.write(`\x1b]52;c;${b64}\x07`);
+    return true;
+  } catch { return false; }
 }
 
 export function destroyBottomBar() {
