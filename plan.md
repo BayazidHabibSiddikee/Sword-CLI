@@ -108,7 +108,7 @@ The terminal remains the primary interface. The web/desktop companion should mak
 - [ ] Preserve provenance: source path/URL, page/line/section, timestamp, content hash, and retrieval method.
 - [ ] Make retrieved evidence distinguishable from model interpretation and tool-generated output.
 - [ ] Add session summaries and controlled context compaction with no loss of tool-call/result pairing.
-- [ ] Add export/import for missions, findings, and knowledge metadata.
+- [x] Add export/import for missions, findings, and knowledge metadata. → `Mission.toMarkdown()`, `Mission.toJSON()`, `/mission report`
 - [ ] Add multi-agent delegation contracts: task boundary, read/write capability, budget, output schema, and verification owner.
 
 **What was built:** `cli/mission.js` (Mission class, 14 tests), `cli/workspace.js` (workspace root detection), `/mission` REPL command (list/new/show/done/cancel/report/note/delete). Tests: 435 pass / 2 fail (both pre-existing).
@@ -117,8 +117,8 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P1 · **Gate:** scope, consent, and evidence are first-class data.
 
-- [ ] Build an Engagement Manager: owner, authorization reference, target allowlist, exclusions, permitted techniques, rate limits, time window, and emergency stop.
-- [ ] Enforce target scope in the execution layer before launching a tool; prompts are not a security boundary.
+- [x] Build an Engagement Manager: owner, authorization reference, target allowlist, exclusions, permitted techniques, rate limits, time window, and emergency stop. → `cli/engagement.js`
+- [x] Enforce target scope in the execution layer before launching a tool; prompts are not a security boundary. → `checkScope()` in `cli/engagement.js` (18 contract tests)
 - [ ] Add a preflight scope preview and require approval for active or intrusive tests.
 - [ ] Create structured adapters, starting with local/static workflows and then network tools:
   - [ ] Nmap — host/port/service discovery with explicit target validation.
