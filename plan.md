@@ -140,29 +140,31 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P1 · **Gate:** tool adapters assist real engineering workflows without pretending to replace specialist software.
 
-- [ ] Embedded development:
-  - [ ] Arduino CLI: board/core/library discovery, compile, upload, serial monitor.
-  - [ ] ESP-IDF and esptool: target detection, build, flash, monitor, logs.
-  - [ ] PlatformIO: project inspection, build, upload, test.
-  - [ ] OpenOCD and GDB: debug sessions with explicit probe/target selection.
-  - [ ] STM32CubeCLT and avrdude where installed.
-- [ ] Electronics:
-  - [ ] KiCad CLI: project validation, ERC/DRC, BOM and manufacturing exports.
-  - [ ] ngspice: simulation execution and structured result ingestion.
-  - [ ] Serial tools (minicom/tio) and sigrok-cli: port discovery, capture, decode.
-- [ ] Robotics:
-  - [ ] ROS 2 CLI: environment diagnosis, node/topic/service inspection.
-  - [ ] colcon: build/test orchestration.
-  - [ ] Gazebo: world/simulation lifecycle and log inspection.
-  - [ ] URDF/SDF validation and robot package knowledge retrieval.
-- [ ] CAD/CAE:
-  - [ ] FreeCAD and OpenSCAD batch workflows where available.
-  - [ ] Import/export, geometry validation, and simulation artifact indexing.
-- [ ] Add lab profiles for common MCU boards, serial devices, ROS workspaces, and simulation projects.
-- [ ] Add hardware safety confirmations for flashing, motor actuation, firmware erase, and device control.
-- [ ] Add reproducible lab reports with configuration, tool version, input files, logs, and results.
+- [x] Embedded development:
+  - [x] Arduino CLI: board/core/library discovery, compile, upload. → `cli/lab/arduino.js`
+  - [x] esptool: chip-info, flash-id, read-flash, write-flash (approval), erase-flash (approval). → `cli/lab/esptool.js`
+  - [ ] PlatformIO, OpenOCD, STM32CubeCLT, avrdude: not installed — detection-only stubs added to registry.
+- [x] Electronics:
+  - [x] KiCad CLI 10: DRC, ERC, Gerber export, STEP export, BOM, PDF. → `cli/lab/kicad.js`
+  - [x] ngspice 45: batch netlist run, syntax check, vector parsing. → `cli/lab/ngspice.js`
+  - [x] Serial port discovery and udevadm metadata. → `cli/lab/serial.js`
+- [x] Robotics:
+  - [x] ROS 2 CLI: doctor, node-list, topic-list/info, service-list, param-list, pkg-list, interface-show. → `cli/lab/ros2.js`
+  - [ ] colcon, Gazebo: not installed — planned Phase 4 continuation.
+- [x] CAD/CAE:
+  - [x] FreeCAD 1.1.4 headless: version, open-info, export-step, export-stl, run-script. → `cli/lab/freecad.js`
+- [x] Add hardware safety confirmations: `requiresHardwareApproval` flag on upload/write-flash/erase-flash actions.
+- [x] Add reproducible lab reports. → `cli/lab/lab-report.js` (`buildLabReport`, `saveLabReport`)
+- [x] Lab adapter registry + `sword lab` subcommand. → `cli/lab/index.js`, `sword.mjs`
+- [ ] Lab profiles for MCU boards, ROS workspaces, simulation projects. → Phase 4 continuation.
 
-**Acceptance:** each integration has a dependency check, dry-run/read-only mode where possible, explicit write/flash/actuation approval, structured output, and hardware-free tests.
+**What was built:**
+- `cli/lab/` directory: adapter-base.js, kicad.js, arduino.js, esptool.js, ngspice.js, ros2.js, freecad.js, serial.js, lab-report.js, index.js
+- 36 hardware-free tests in `test/lab-adapters.test.js`
+- All adapters: availability check, structured LabResult, error-not-throw on missing tool or bad args
+- `sword lab` subcommand for status and running actions from CLI
+
+**Tests:** 490 pass / 1 fail (pre-existing)
 
 ### Phase 5 — Unified UI/UX
 

@@ -364,6 +364,8 @@ SUBCOMMANDS
   sword doctor                 Diagnose local stack; prints exact fix steps
   sword up / down / status     Start/stop/check the local backend stack
   sword tui                    Character Flow multi-agent TUI
+  sword lab [status]           Engineering Lab: check installed tools
+  sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
   sword routine add|list|run|schedule   Schedule recurring agent tasks
   sword web                    Start the web UI (:3366)
@@ -408,6 +410,69 @@ if (isVersion) {
 }
 
 const cmd = process.argv[2];
+if (cmd === 'lab') {
+  // Engineering Lab: `sword lab status` or `sword lab <adapter> <action> [args...]`
+  const sub = process.argv[3];
+  const { registerLabAdapters, labStatus } = await import('./cli/lab/index.js');
+  await registerLabAdapters();
+
+  if (!sub || sub === 'status') {
+    const status = await labStatus();
+    console.log('\nEngineering Lab — tool availability:\n');
+    for (const s of status) {
+      const icon = s.available ? '✓' : '✗';
+      const miss = s.missing?.length ? `  (missing: ${s.missing.join(', ')})` : '';
+      console.log(`  ${icon}  ${s.name.replace('lab_', '').padEnd(12)}${miss}`);
+    }
+    console.log('\nUsage: sword lab <adapter> <action> [--file FILE] [--port PORT] ...');
+    console.log('       sword lab kicad drc --file my_pcb.kicad_pcb');
+    console.log('       sword lab arduino board-list');
+    console.log('       sword lab ros2 doctor');
+    console.log('       sword lab ngspice run-netlist --file circuit.sp');
+    console.log('       sword lab serial list-ports\n');
+    process.exit(0);
+  }
+
+  // `sword lab <adapter> <action> [--key value...]`
+  const adapter = sub;
+  const action  = process.argv[4] ?? 'version';
+  // Parse --key value pairs from remaining args
+  const rawArgs = process.argv.slice(5);
+  const labArgs = {};
+  for (let i = 0; i < rawArgs.length; i += 2) {
+    if (rawArgs[i]?.startsWith('--')) {
+      labArgs[rawArgs[i].slice(2)] = rawArgs[i + 1] ?? true;
+    }
+  }
+
+  const adapterMap = {
+    kicad: (await import('./cli/lab/kicad.js')).run,
+    arduino: (await import('./cli/lab/arduino.js')).run,
+    esptool: (await import('./cli/lab/esptool.js')).run,
+    ngspice: (await import('./cli/lab/ngspice.js')).run,
+    ros2: (await import('./cli/lab/ros2.js')).run,
+    freecad: (await import('./cli/lab/freecad.js')).run,
+    serial: (await import('./cli/lab/serial.js')).run,
+  };
+
+  const runFn = adapterMap[adapter];
+  if (!runFn) {
+    console.error(`sword lab: unknown adapter "${adapter}". Available: ${Object.keys(adapterMap).join(', ')}`);
+    process.exit(1);
+  }
+
+  const result = await runFn(action, labArgs);
+  if (result.ok) {
+    console.log(JSON.stringify(result.payload ?? { ok: true }, null, 2));
+    if (result.stdout?.trim()) console.error(result.stdout);
+  } else {
+    console.error(`Error: ${result.error ?? 'Tool failed'}`);
+    if (result.stderr?.trim()) console.error(result.stderr);
+    if (!result.available) console.error(`Hint: install the tool first. Run: sword lab status`);
+    process.exit(1);
+  }
+  process.exit(0);
+}
 if (cmd === 'mcp') {
   // MCP management never needs the stack (no ollama/api/backend/web, no TTY).
   // Run the manager directly and exit — starting services here would hang a
@@ -599,6 +664,8 @@ if (cmd === 'doctor') {
   console.log('');
   console.log('[sword doctor] Checking tool dependencies...\n');
   try {
+    const { registerLabAdapters } = await import('./cli/lab/index.js');
+    await registerLabAdapters();
     const { checkCategoryAvailability } = await import('./cli/tool-registry.js');
     // Check all categories that have declared executables
     const missing = await checkCategoryAvailability([

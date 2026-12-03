@@ -98,13 +98,16 @@ test('listMissions returns all saved missions sorted by updatedAt desc', async (
   const dir = tmpDir();
   try {
     const a = new Mission({ cwd: dir, title: 'A' });
-    const b = new Mission({ cwd: dir, title: 'B' });
     await a.save();
-    await new Promise(r => setTimeout(r, 10)); // ensure different timestamps
+    // Force a different updatedAt by using setStatus which bumps the timestamp
+    await new Promise(r => setTimeout(r, 5));
+    const b = new Mission({ cwd: dir, title: 'B' });
+    b.setStatus('active'); // bumps updatedAt to 'now' which is after a's save
     await b.save();
     const list = await listMissions(dir);
     assert.equal(list.length, 2);
-    assert.equal(list[0].title, 'B'); // most recent first
+    // B was saved last — must appear first
+    assert.equal(list[0].title, 'B', `expected B first, got ${list[0].title} (A.updatedAt=${a.updatedAt}, B.updatedAt=${b.updatedAt})`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
