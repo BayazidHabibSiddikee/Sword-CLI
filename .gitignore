@@ -1,6 +1,7 @@
 # Dependencies
 **/node_modules/
-**/package-lock.json
+# Dependencies — lock files are committed for reproducible CI installs
+# node_modules are never committed
 
 # Build output
 **/dist/
