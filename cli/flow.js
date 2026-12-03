@@ -581,8 +581,9 @@ async function main() {
   } });
 
   // -c / --continue: resume the most recently modified session in .sword/
+  // Use process.cwd() here — `cwd` (the realpath-resolved version) is declared later.
   if (values.continue && !values.session) {
-    const swordDir = join(cwd, '.sword');
+    const swordDir = join(values.cwd ? values.cwd : process.cwd(), '.sword');
     try {
       const files = readdirSync(swordDir)
         .filter(f => f.endsWith('.json') && !f.startsWith('.') && f !== 'providers.json' && f !== 'mcp.json')
