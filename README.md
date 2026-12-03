@@ -1,6 +1,6 @@
 <div align="center">
-  <h1>🗡️ SwordCLI (Character-Flow)</h1>
-  <p><strong>Advanced Multi-Agent AI Coding Assistant & Terminal REPL</strong></p>
+  <h1>🗡️ SwordCLI</h1>
+  <p><strong>Local-First Technical AI Agent & Terminal Workbench</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
   [![Node.js Version](https://img.shields.io/badge/Node.js-v22+-green.svg)](https://nodejs.org/)
