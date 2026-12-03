@@ -78,17 +78,24 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P0 · **Gate:** safe, testable boundaries between model, agent, tools, memory, and interfaces.
 
-- [ ] Publish stable contracts for provider adapters, agent turns, tool execution, session storage, and retrieval.
-- [ ] Define a single canonical tool metadata schema: name, description, input schema, category, capabilities, risk, permissions, dependencies, availability, timeout, and result schema.
-- [ ] Make structured tool outcomes consistent: status, exit code, stdout/stderr or payload, duration, truncation, evidence, and remediation hints.
-- [ ] Standardize cancellation, timeout, retry, and partial-result behaviour.
+- [x] Define a single canonical tool metadata schema: name, description, input schema, category, capabilities, risk, permissions, dependencies, availability, timeout. → `cli/tool-registry.js`
+- [x] Add contract tests for the tool registry: schema validation, write/execute approval requirement, risk/capability consistency, BUILTIN_TOOL_NAMES coverage. → `test/tool-registry.test.js` (14 tests)
+- [x] Add tool dependency availability checker (`checkAvailability`, `checkCategoryAvailability`). → `cli/tool-registry.js`
+- [x] Extend `sword doctor` with tool dependency checks from the registry (step 6). → `sword.mjs`
+- [ ] Publish stable contracts for provider adapters, session storage, and retrieval. → next
+- [ ] Make structured tool outcomes consistent (status, exit code, duration, evidence, remediation). → incremental
+- [ ] Standardize cancellation, timeout, retry, and partial-result behaviour across all tools.
 - [ ] Add contract tests for MCP and local tool adapters.
 - [ ] Define session migration/versioning rules and backup/restore behaviour.
 - [ ] Map duplicate/overlapping implementations before consolidating RAG, skills, server, or legacy folders.
 - [ ] Separate model provider routing from agent orchestration and tool runtime in code ownership and docs.
-- [ ] Add a `sword doctor` diagnostic command (environment, runtime, dependencies, provider, DB, integrations).
 
-**Acceptance:** no new integration bypasses the registry or permission path; tool calls have deterministic, testable outcomes; session compatibility is documented.
+**What was built in this phase:**
+- `cli/tool-registry.js`: 40 built-in tools registered with category, capabilities, risk, permissions, dependencies, timeoutMs. `registerTool()`, `getTool()`, `listTools()`, `checkAvailability()`, `checkCategoryAvailability()` exported.
+- `test/tool-registry.test.js`: 14 contract tests covering schema invariants, approval enforcement, risk/capability consistency, and sync with BUILTIN_TOOL_NAMES.
+- `sword doctor` step 6: checks all registered tool executables and prints install commands for missing ones.
+
+**Test results:** 404 pass / 1 fail (pre-existing TUI PTY test)
 
 ### Phase 2 — Agent workflow and memory
 

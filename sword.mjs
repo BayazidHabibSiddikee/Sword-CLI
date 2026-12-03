@@ -595,6 +595,34 @@ if (cmd === 'doctor') {
     console.log(`${c.ok} Agent file: ${AGENT_JS}`);
   }
 
+  // ── 6. Tool dependency check (from registry) ─────────────────────────────
+  console.log('');
+  console.log('[sword doctor] Checking tool dependencies...\n');
+  try {
+    const { checkCategoryAvailability } = await import('./cli/tool-registry.js');
+    // Check all categories that have declared executables
+    const missing = await checkCategoryAvailability([
+      'system', 'security', 'embedded', 'electronics', 'robotics', 'knowledge',
+    ]);
+    if (missing.length === 0) {
+      console.log(`${c.ok} All registered tool dependencies are available`);
+    } else {
+      for (const item of missing) {
+        console.log(`${c.info} ${item.name} (${item.category}): missing executables: ${item.missing.join(', ')}`);
+        const installs = {
+          rg: '  sudo apt install ripgrep',
+          'chromium-browser': '  sudo apt install chromium-browser',
+          uv: '  pip install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh',
+        };
+        for (const bin of item.missing) {
+          if (installs[bin]) fixes.push(installs[bin]);
+        }
+      }
+    }
+  } catch (e) {
+    console.log(`${c.info} Tool registry check skipped: ${e.message}`);
+  }
+
   // ── Summary ─────────────────────────────────────────────────────────────────
   console.log('');
   if (!issues.length) {
