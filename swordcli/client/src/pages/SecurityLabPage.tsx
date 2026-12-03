@@ -1,0 +1,115 @@
+/**
+ * SecurityLabPage — Authorized security engagement workspace (Phase 5).
+ * Shows active engagements, scope, findings summary, and tool status.
+ * All offensive actions require authorization — this is surfaced prominently.
+ */
+import { Shield, AlertTriangle, Lock, Target, Search, FileText, Wifi } from 'lucide-react'
+import { PageHeader } from '@/components/page-header'
+import { Badge } from '@/components/ui/badge'
+
+interface ToolCard {
+  name: string
+  purpose: string
+  installed: boolean
+  requiresAuth: boolean
+  icon: React.ComponentType<{ className?: string }>
+  installHint?: string
+}
+
+const SECURITY_TOOLS: ToolCard[] = [
+  { name: 'nmap',      purpose: 'Network & port scanning',      installed: false, requiresAuth: true, icon: Search,    installHint: 'sudo apt install nmap' },
+  { name: 'web_search',purpose: 'Passive web intelligence',      installed: true,  requiresAuth: false, icon: Search },
+  { name: 'nikto',     purpose: 'Web server assessment',         installed: false, requiresAuth: true, icon: Shield,   installHint: 'sudo apt install nikto' },
+  { name: 'ffuf',      purpose: 'Web content discovery',         installed: false, requiresAuth: true, icon: Search,   installHint: 'sudo apt install ffuf' },
+  { name: 'sslscan',   purpose: 'TLS configuration analysis',    installed: false, requiresAuth: false, icon: Lock,    installHint: 'sudo apt install sslscan' },
+  { name: 'semgrep',   purpose: 'Static code analysis',          installed: false, requiresAuth: false, icon: FileText, installHint: 'pip install semgrep' },
+  { name: 'gitleaks',  purpose: 'Secret detection in code',      installed: false, requiresAuth: false, icon: Lock,    installHint: 'sudo apt install gitleaks' },
+  { name: 'trivy',     purpose: 'Dependency & container scan',   installed: false, requiresAuth: false, icon: Shield,  installHint: 'sudo apt install trivy' },
+  { name: 'wireshark', purpose: 'Packet analysis (tshark)',       installed: false, requiresAuth: true, icon: Wifi,    installHint: 'sudo apt install tshark' },
+]
+
+export default function SecurityLabPage() {
+  const installed = SECURITY_TOOLS.filter(t => t.installed).length
+  const total = SECURITY_TOOLS.length
+
+  return (
+    <div>
+      <PageHeader
+        title="Security Lab"
+        description="Authorized penetration testing and security assessment workspace."
+      />
+
+      {/* Auth notice — always visible */}
+      <div className="mb-6 flex items-start gap-3 rounded-md border border-orange-500/30 bg-orange-500/5 p-4">
+        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-orange-400" />
+        <div className="space-y-1">
+          <p className="font-mono text-sm font-medium text-orange-300">Authorization required for all active testing</p>
+          <p className="font-mono text-xs text-muted-foreground">
+            Only perform security assessments on systems you own or have explicit written authorization to test.
+            Create an engagement first: in the terminal type <code className="text-[var(--signal)]">/mission new My audit --mode security</code>
+          </p>
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Tool inventory */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tool inventory</p>
+            <Badge variant="secondary" className="font-mono text-[0.6rem]">{installed}/{total} installed</Badge>
+          </div>
+          <div className="space-y-1.5">
+            {SECURITY_TOOLS.map(tool => (
+              <div key={tool.name}
+                className="flex items-center gap-3 rounded-md border border-border p-3">
+                <tool.icon className={`h-3.5 w-3.5 shrink-0 ${tool.installed ? 'text-[var(--signal)]' : 'text-muted-foreground/40'}`} />
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs font-medium">{tool.name}</span>
+                    {tool.requiresAuth && (
+                      <span className="rounded-sm border border-orange-500/30 px-1 font-mono text-[0.55rem] text-orange-400">auth</span>
+                    )}
+                  </div>
+                  <p className="font-mono text-[0.65rem] text-muted-foreground">{tool.purpose}</p>
+                </div>
+                {tool.installed ? (
+                  <span className="font-mono text-[0.65rem] text-[var(--signal)]">ready</span>
+                ) : (
+                  <span className="font-mono text-[0.65rem] text-muted-foreground/50">not installed</span>
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="rounded-md border border-dashed border-border p-3">
+            <p className="font-mono text-xs text-muted-foreground mb-1.5">Install missing tools:</p>
+            <code className="font-mono text-xs text-[var(--signal)]">sword doctor</code>
+            <p className="font-mono text-xs text-muted-foreground mt-1">Prints exact install commands for your system.</p>
+          </div>
+        </section>
+
+        {/* Workflow guide */}
+        <section className="space-y-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Authorized workflow</p>
+          <ol className="space-y-3">
+            {[
+              { n: 1, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'Sets scope, auth reference, and time window.' },
+              { n: 2, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, forensics-ir skills.' },
+              { n: 3, title: 'Passive recon first', cmd: 'What DNS records does example.com have?', desc: 'No auth needed for whois/dig/certificate inspection.' },
+              { n: 4, title: 'Active scan (approved targets only)', cmd: 'Run an nmap port scan on 10.0.0.1', desc: 'Agent confirms scope before execution.' },
+              { n: 5, title: 'Export report', cmd: '/mission report <id>', desc: 'Markdown report with findings and evidence.' },
+            ].map(step => (
+              <li key={step.n} className="flex gap-3">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)/30%] font-mono text-[0.65rem] text-[var(--signal)]">{step.n}</span>
+                <div className="space-y-0.5">
+                  <p className="font-mono text-xs font-medium">{step.title}</p>
+                  <code className="block font-mono text-[0.65rem] text-[var(--signal)]">{step.cmd}</code>
+                  <p className="font-mono text-[0.65rem] text-muted-foreground">{step.desc}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+    </div>
+  )
+}

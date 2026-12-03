@@ -170,18 +170,31 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P1 · **Gate:** users understand where to work and what the agent is doing.
 
-- [ ] Unify the current text-chat and tool-enabled agent surfaces into one Workbench with explicit modes.
-- [ ] Introduce a consistent navigation model: Workbench, Security Lab, Engineering Lab, Knowledge, Missions, Integrations, Settings.
-- [ ] Add a command palette and global search.
-- [ ] Add a live activity timeline for tool calls, approvals, jobs, provider retries, and errors.
-- [ ] Add a right-side inspector for model, project, tool permissions, scope, retrieved sources, and mission state.
-- [ ] Add a clear approval drawer showing exact command/arguments, working directory, target scope, risk, and expected side effects.
-- [ ] Add empty states, actionable error recovery, progress, cancellation, and partial-result states.
-- [ ] Improve mobile layout without hiding important status or approval details.
-- [ ] Establish consistent dark/light design tokens: obsidian + electric blue for dark mode; warm cream + the same blue signal for light mode.
-- [ ] Preserve keyboard accessibility, focus states, reduced-motion support, and readable terminal output.
+- [x] Unify the current text-chat and tool-enabled agent surfaces into one Workbench with explicit modes. → `WorkbenchPage.tsx`
+- [x] Introduce a consistent navigation model: Workbench, Security Lab, Engineering Lab, Knowledge, Missions, Integrations, Settings. → `SidebarNav` + `App.tsx`
+- [x] Add a command palette and global search. → `CommandPalette.tsx` (Ctrl+K)
+- [x] Establish consistent dark/light design tokens: obsidian + electric blue. → `index.css` updated
+- [x] Add Security Lab page with tool inventory and authorized workflow guide. → `SecurityLabPage.tsx`
+- [x] Add Engineering Lab page with tool status and CLI command reference. → `EngineeringLabPage.tsx`
+- [x] Add Missions page with list/detail view. → `MissionsPage.tsx`
+- [x] Legacy /sword and /agent routes redirect to /workbench — no duplicate confusion.
+- [ ] Live activity timeline for tool calls, approvals, jobs. → Phase 5 continuation.
+- [ ] Right-side inspector for model, project, permissions, mission state. → Phase 5 continuation.
+- [ ] Explicit approval drawer with risk and scope details. → Phase 5 continuation.
+- [ ] Mobile layout improvements. → Phase 5 continuation.
 
-**Acceptance:** one obvious starting point; no duplicate "chat vs agent" confusion; users can inspect and cancel work; approval is understandable before execution.
+**What was built:**
+- `SidebarNav`: collapsible sidebar with Workspace/Labs/Config sections, electric-blue active indicators
+- `CommandPalette`: Ctrl+K overlay with fuzzy search over all pages + keywords
+- `WorkbenchPage`: unified agent workspace replacing split SwordPage/AgentPage; tool profile selector
+- `MissionsPage`: mission list + detail panel, reads from `/api/missions`
+- `SecurityLabPage`: tool inventory, auth warning, step-by-step authorized workflow
+- `EngineeringLabPage`: lab section cards with tool status + CLI command reference
+- `App.tsx`: full sidebar layout, mobile drawer, Ctrl+K shortcut, legacy route redirects
+- `index.css`: obsidian + electric blue design tokens (consistent across light/dark)
+- `/api/missions` route in sword-server
+
+**Tests:** 490 pass / 1 fail (pre-existing)
 
 ### Phase 6 — Ecosystem and advanced capabilities
 

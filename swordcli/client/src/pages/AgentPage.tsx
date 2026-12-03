@@ -79,7 +79,7 @@ function hydrateHistory(messages: { role: string; content: string; tool_calls: s
   return items
 }
 
-export default function AgentPage() {
+export default function AgentPage({ toolProfile }: { toolProfile?: 'full' | 'read-only' | 'chat' } = {}) {
   const navigate = useNavigate();
 
   const qc = useQueryClient()

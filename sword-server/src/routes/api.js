@@ -108,3 +108,22 @@ api.get('/status', (req, res) => {
     });
   } catch (e) { fail(res, 500, e.message); }
 });
+
+// ---- missions (Phase 2/5) ----
+// Reads .sword/missions/ from the connected session's workdir.
+// Returns index metadata only — not full mission JSON.
+api.get('/missions', async (req, res) => {
+  try {
+    const fs = await import('node:fs/promises');
+    const path = await import('node:path');
+    const missionsDir = path.join(process.cwd(), '.sword', 'missions');
+    let index = {};
+    try {
+      const indexFile = path.join(missionsDir, 'index.json');
+      index = JSON.parse(await fs.readFile(indexFile, 'utf8'));
+    } catch { /* no missions yet */ }
+    const missions = Object.entries(index).map(([id, meta]) => ({ id, ...meta }))
+      .sort((a, b) => b.updatedAt?.localeCompare(a.updatedAt ?? '') ?? 0);
+    ok(res, { missions });
+  } catch (e) { fail(res, 500, e.message); }
+});
