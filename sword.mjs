@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// sword — unified SwordCLI launcher (runs from Characters/ root).
+// sword — unified SwordCLI launcher (runs from the repository root).
 //
 // Everything it starts lives inside this repository — no freellmapi / GET_API:
 //   1. swordcli API   (swordcli/server on :3553 — this project's own API background:
