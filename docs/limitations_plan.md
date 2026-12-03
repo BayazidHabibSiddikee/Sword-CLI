@@ -1,3 +1,5 @@
+> **Historical audit — superseded.** This document was generated on 2026-10-02. Several defects described below have since been fixed or moved. Do not treat its task status, line references, test counts, or Phase 0 checklist as current without checking source. The current source of truth is [root plan.md](../plan.md), [Known Issues](KNOWN_ISSUES.md), and [Architecture](ARCHITECTURE.md). Current source includes loop-regression coverage in `test/loop-detection.test.js` and atomic-write coverage in `test/tools-atomic-write.test.js`.
+
 # SwordCLI — Limitations Remediation Plan
 
 _Generated 2026-10-02 by a 5-agent team (verification auditor + 4 workstream architects) from the
