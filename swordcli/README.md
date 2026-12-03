@@ -1,3 +1,5 @@
+> **Repository integration notice:** this folder is the companion API/client workspace inside [BayazidHabibSiddikee/Sword-CLI](https://github.com/BayazidHabibSiddikee/Sword-CLI). This README was inherited from an upstream SwordCLI project and contains upstream URLs, branding, provider counts, and release instructions that may not apply to this repository. For this repository's supported installation and product scope, use the [root README](../README.md), [master roadmap](../plan.md), and [architecture guide](../docs/ARCHITECTURE.md). Install this workspace from the repository root with `npm install --prefix swordcli`.
+
 <div align="center">
 
 # SwordCLI
