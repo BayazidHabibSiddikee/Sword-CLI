@@ -1,3 +1,5 @@
+> **Archived legacy plan.** This document describes an earlier Character Flow product direction and an obsolete directory layout. It is retained for historical context only and is not the active SwordCLI roadmap. Use [root plan.md](../plan.md) for current product direction and [docs/ARCHITECTURE.md](ARCHITECTURE.md) for the current repository map.
+
 # Mission Plan — Character Flow
 
 ## Vision
