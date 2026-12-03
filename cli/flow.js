@@ -1900,6 +1900,118 @@ async function main() {
       return;
     }
 
+    if (line.startsWith('/mission')) {
+      const parts = line.trim().split(/\s+/);
+      const sub = (parts[1] ?? '').toLowerCase();
+      const { Mission, listMissions, loadMission, deleteMission, findMissionsByStatus } = await import('./mission.js');
+
+      if (!sub || sub === 'list' || sub === 'ls') {
+        const missions = await listMissions(cwd);
+        if (!missions.length) {
+          console.error(chalk.dim('  No missions yet. Start one: /mission new <title>'));
+        } else {
+          console.error(chalk.bold('\nMissions:'));
+          for (const m of missions) {
+            const statusColor = { active: chalk.green, paused: chalk.yellow, done: chalk.dim, failed: chalk.red, cancelled: chalk.dim, pending: chalk.cyan }[m.status] ?? chalk.white;
+            console.error(`  ${statusColor(m.status.padEnd(10))} ${chalk.yellow(m.id)}  ${m.title}  ${chalk.dim(m.mode)}`);
+          }
+          console.error('');
+        }
+        return;
+      }
+
+      if (sub === 'new') {
+        const title = parts.slice(2).join(' ').trim();
+        if (!title) { console.error('Usage: /mission new <title>'); return; }
+        const m = new Mission({ cwd, title, mode: values.mode === 'coding' ? 'dev' : (values.mode ?? 'general') });
+        m.setStatus('active');
+        await m.save();
+        console.error(chalk.green(`\n  Mission created: ${m.id}`));
+        console.error(chalk.dim(`  Title: ${title}  Mode: ${m.mode}`));
+        console.error(chalk.dim(`  Add context: /mission note ${m.id} <text>`));
+        console.error(chalk.dim(`  View: /mission show ${m.id}\n`));
+        return;
+      }
+
+      if (sub === 'show') {
+        const id = parts[2];
+        if (!id) { console.error('Usage: /mission show <id>'); return; }
+        try {
+          const m = await loadMission(cwd, id);
+          console.error(chalk.bold(`\nMission: ${m.title}`));
+          console.error(chalk.dim(`ID: ${m.id}  Status: ${m.status}  Mode: ${m.mode}`));
+          if (m.objective) console.error(`Objective: ${m.objective}`);
+          if (m.findings.length) console.error(`Findings: ${m.findings.length}`);
+          if (m.artifacts.length) console.error(`Artifacts: ${m.artifacts.join(', ')}`);
+          if (m.events.length) console.error(`Events: ${m.events.length} tool calls recorded`);
+          console.error('');
+        } catch (e) { console.error(chalk.red(`  ${e.message}`)); }
+        return;
+      }
+
+      if (sub === 'done' || sub === 'complete') {
+        const id = parts[2];
+        if (!id) { console.error(`Usage: /mission ${sub} <id>`); return; }
+        try {
+          const m = await loadMission(cwd, id);
+          m.setStatus('done');
+          await m.save();
+          console.error(chalk.green(`  Mission ${id} marked done.`));
+        } catch (e) { console.error(chalk.red(`  ${e.message}`)); }
+        return;
+      }
+
+      if (sub === 'cancel') {
+        const id = parts[2];
+        if (!id) { console.error('Usage: /mission cancel <id>'); return; }
+        try {
+          const m = await loadMission(cwd, id);
+          m.setStatus('cancelled');
+          await m.save();
+          console.error(chalk.dim(`  Mission ${id} cancelled.`));
+        } catch (e) { console.error(chalk.red(`  ${e.message}`)); }
+        return;
+      }
+
+      if (sub === 'report') {
+        const id = parts[2];
+        if (!id) { console.error('Usage: /mission report <id>'); return; }
+        try {
+          const m = await loadMission(cwd, id);
+          const outPath = join(cwd, '.sword', 'missions', `${id}-report.md`);
+          const { writeFile: wf, mkdir: md2 } = await import('node:fs/promises');
+          await md2(join(cwd, '.sword', 'missions'), { recursive: true });
+          await wf(outPath, m.toMarkdown(), { mode: 0o600 });
+          console.error(chalk.green(`  Report written: ${outPath}`));
+        } catch (e) { console.error(chalk.red(`  ${e.message}`)); }
+        return;
+      }
+
+      if (sub === 'note') {
+        const id = parts[2];
+        const note = parts.slice(3).join(' ').trim();
+        if (!id || !note) { console.error('Usage: /mission note <id> <text>'); return; }
+        try {
+          const m = await loadMission(cwd, id);
+          m.setNotes((m.notes ? m.notes + '\n' : '') + note);
+          await m.save();
+          console.error(chalk.dim('  Note added.'));
+        } catch (e) { console.error(chalk.red(`  ${e.message}`)); }
+        return;
+      }
+
+      if (sub === 'delete' || sub === 'rm') {
+        const id = parts[2];
+        if (!id) { console.error(`Usage: /mission ${sub} <id>`); return; }
+        await deleteMission(cwd, id);
+        console.error(chalk.dim(`  Mission ${id} deleted.`));
+        return;
+      }
+
+      console.error(chalk.dim('Usage: /mission [list | new <title> | show <id> | done <id> | cancel <id> | report <id> | note <id> <text> | delete <id>]'));
+      return;
+    }
+
     const firstWord = line.trim().split(/\s+/)[0];
     if (firstWord.startsWith('/') && !firstWord.substring(1).includes('/')) {
       const suggest = closestCommand(line);

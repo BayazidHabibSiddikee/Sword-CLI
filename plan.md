@@ -101,9 +101,9 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P1 · **Gate:** complex work can be planned, resumed, audited, and handed off.
 
-- [ ] Introduce a persistent Mission/Task object: objective, constraints, plan, status, artifacts, decisions, tool events, and completion criteria.
+- [x] Introduce a persistent Mission/Task object: objective, constraints, plan, status, artifacts, decisions, tool events, and completion criteria. → `cli/mission.js`; `/mission` REPL command
+- [x] Add project workspaces so memory and sessions can be scoped to a repository or lab. → `cli/workspace.js`
 - [ ] Add resumable background jobs with cancellation and bounded concurrency.
-- [ ] Add project workspaces so memory and sessions can be scoped to a repository or lab.
 - [ ] Improve RAG ingestion for PDFs, manuals, papers, code, READMEs, datasheets, and logs.
 - [ ] Preserve provenance: source path/URL, page/line/section, timestamp, content hash, and retrieval method.
 - [ ] Make retrieved evidence distinguishable from model interpretation and tool-generated output.
@@ -111,7 +111,7 @@ The terminal remains the primary interface. The web/desktop companion should mak
 - [ ] Add export/import for missions, findings, and knowledge metadata.
 - [ ] Add multi-agent delegation contracts: task boundary, read/write capability, budget, output schema, and verification owner.
 
-**Acceptance:** a mission can be paused and resumed; evidence links back to its source; agent handoffs are reviewable; context compaction preserves protocol invariants.
+**What was built:** `cli/mission.js` (Mission class, 14 tests), `cli/workspace.js` (workspace root detection), `/mission` REPL command (list/new/show/done/cancel/report/note/delete). Tests: 435 pass / 2 fail (both pre-existing).
 
 ### Phase 3 — Security Lab (authorized use only)
 

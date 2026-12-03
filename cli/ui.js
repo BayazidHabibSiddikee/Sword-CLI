@@ -196,7 +196,7 @@ export const KNOWN_COMMANDS = Array.from(new Set([
   'web', 'download', 'scrape', 'undo',
   'session', 'history', 'brain', 'info',
   'model', 'mode', 'character', 'char', 'c',
-  'routine', 'freemodels', 'freemodel', 'copy',
+  'routine', 'freemodels', 'freemodel', 'copy', 'mission',
 ]));
 
 export function closestCommand(input) {
