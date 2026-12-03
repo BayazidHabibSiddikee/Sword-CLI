@@ -19,7 +19,19 @@
 
 Whether you need a **Local AI coding assistant**, a **multi-agent workflow orchestrator**, or a seamless way to integrate **Model Context Protocol (MCP)** tools, SwordCLI provides a hardened, developer-first experience.
 
-## ✨ Key Features (SEO Optimized capabilities)
+## Product roadmap and contributor docs
+
+SwordCLI is being developed as a local-first technical workbench for software development, authorized security research, and engineering workflows. Dedicated adapters for specialist security and engineering tools are planned; generic shell/MCP access should not be mistaken for a verified first-party adapter.
+
+- [Master roadmap](plan.md)
+- [Current architecture](docs/ARCHITECTURE.md)
+- [Parallel agent workstreams](docs/AGENT_WORKSTREAMS.md)
+- [Security and authorization model](docs/SECURITY_MODEL.md)
+- [UI/UX specification](docs/UI_UX_SPEC.md)
+- [Definition of done](docs/DEFINITION_OF_DONE.md)
+- [Known issues and verified gaps](docs/KNOWN_ISSUES.md)
+
+## ✨ Key Features
 
 - 🤖 **Multi-Provider LLM Routing**: Supports OpenAI-compatible endpoints, custom remote Sword backends, and includes a **free built-in fallback provider (g4f)** so you are never left without AI.
 - 👥 **Multi-Agent Teamwork Mode**: Enable `/team` to spin up a round-robin discussion between specialized agent personas to tackle complex architectural problems.
@@ -79,7 +91,7 @@ If you want to run the companion Express API, local SQLite database, and React/V
 ./sword.mjs up
 ```
 
-> **Note:** The companion backend (`swordcli/server`) uses a persistent Express server, local encrypted SQLite storage, and background timers, so it requires a persistent Node.js host (VPS, Docker, or local machine) rather than serverless-only hosting.
+> **Note:** The root CLI and companion workspace have separate dependency installation paths. Install the root dependencies with `npm install` and the companion workspace with `npm install --prefix swordcli` before starting the full stack. The companion backend (`swordcli/server`) uses a persistent Express server, local encrypted SQLite storage, and background timers, so it requires a persistent Node.js host (VPS, Docker, or local machine) rather than serverless-only hosting.
 
 ## 💻 Usage & Commands
 
