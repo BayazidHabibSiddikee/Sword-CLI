@@ -1433,12 +1433,12 @@ export function parseDuckDuckGo(html, cap = 5) {
 }
 
 /**
- * Run a web search. Uses PixelRAG's local search API when it's running
- * (http://localhost:30001 for Wikipedia text, configurable via PIXELRAG_SEARCH_URL),
- * which gives reliable results without being blocked. Falls back to DuckDuckGo
- * HTML scraping when PixelRAG is offline.
+ * Run a web search. Priority order:
+ *   1. PixelRAG local search API (PIXELRAG_SEARCH_URL, default :30001) — fastest, no blocks
+ *   2. Headless Chromium — renders the search page like a real browser, bypasses bot detection
+ *   3. Plain fetch DuckDuckGo HTML — fastest but often blocked
  *
- * `fetchFn` is injectable so tests drive the parse path with canned HTML and no network.
+ * No API key ever required. `fetchFn` is injectable for tests.
  * Degrades to an { error } payload rather than throwing — search is best-effort.
  */
 export async function webSearch(query, { fetchFn = globalThis.fetch, maxResults = 5, signal } = {}) {
@@ -1446,33 +1446,68 @@ export async function webSearch(query, { fetchFn = globalThis.fetch, maxResults 
   if (!q) throw new Error('web_search: empty query');
   const cap = Math.max(1, Math.min(10, Math.trunc(maxResults) || 5));
 
-  // ── PixelRAG (primary) ──────────────────────────────────────────────────
-  // Check env first, then try both Wikipedia endpoints (text at :30001, pixel at :30002)
+  // ── 1. PixelRAG (fastest when running) — only with real network, not injected test fetch ──
   const pixelragBase = (process.env.PIXELRAG_SEARCH_URL ?? '').replace(/\/+$/, '')
     || 'http://localhost:30001';
-  try {
-    const r = await fetchFn(`${pixelragBase}/search`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ queries: [{ text: q }], n_docs: cap }),
-      signal: signal ?? AbortSignal.timeout(4000),
-    });
-    if (r.ok) {
-      const data = await r.json().catch(() => null);
-      const hits = data?.results?.[0]?.hits ?? [];
-      if (hits.length > 0) {
-        const results = hits.map(h => ({
-          title: h.title ?? h.article_id ?? '',
-          url: h.url ?? '',
-          snippet: h.text_snippet ?? h.snippet ?? h.passage ?? '',
-          score: h.score,
-        }));
-        return { query: q, results, source: 'pixelrag' };
+  if (fetchFn === globalThis.fetch) {
+    try {
+      const r = await fetchFn(`${pixelragBase}/search`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ queries: [{ text: q }], n_docs: cap }),
+        signal: signal ?? AbortSignal.timeout(3000),
+      });
+      if (r.ok) {
+        const data = await r.json().catch(() => null);
+        const hits = data?.results?.[0]?.hits ?? [];
+        if (hits.length > 0) {
+          const results = hits.map(h => ({
+            title: h.title ?? h.article_id ?? '',
+            url: h.url ?? '',
+            snippet: h.text_snippet ?? h.snippet ?? h.passage ?? '',
+            score: h.score,
+          }));
+          return { query: q, results, source: 'pixelrag' };
+        }
       }
-    }
-  } catch { /* PixelRAG not running — fall through to DDG */ }
+    } catch { /* PixelRAG not running — fall through */ }
 
-  // ── DuckDuckGo (fallback) ───────────────────────────────────────────────
+    // ── 2. Headless Chromium (reliable, no API key, bypasses bot detection) ──
+    const chromiumBin = process.env.SWORD_CHROMIUM
+      || ['/usr/local/bin/chromium-browser', '/usr/bin/chromium-browser',
+          '/usr/bin/chromium', '/usr/bin/google-chrome'].find(p => existsSync(p))
+      || 'chromium-browser';
+    try {
+      const searchUrl = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
+      const html = await new Promise((resolve, reject) => {
+        const chunks = [];
+        const errs = [];
+        const args = [
+          '--headless=new', '--disable-gpu', '--no-sandbox',
+          '--disable-setuid-sandbox', '--disable-dev-shm-usage',
+          '--disable-extensions', '--disable-background-networking',
+          '--dump-dom', '--virtual-time-budget=4000',
+          '--user-agent=Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          searchUrl,
+        ];
+        const child = spawn(chromiumBin, args, {
+          stdio: ['ignore', 'pipe', 'pipe'],
+          env: { ...process.env, DISPLAY: '' },
+        });
+        child.stdout.on('data', c => chunks.push(c));
+        child.stderr.on('data', c => errs.push(c));
+        const timer = setTimeout(() => { child.kill('SIGKILL'); reject(new Error('chromium timeout')); }, 15000);
+        child.once('close', code => {
+          clearTimeout(timer);
+          if (code !== 0 && chunks.length === 0) reject(new Error(`chromium exit ${code}: ${Buffer.concat(errs).toString().slice(0, 200)}`));
+          else resolve(Buffer.concat(chunks).toString('utf8'));
+        });
+        child.once('error', e => { clearTimeout(timer); reject(e); });
+      });
+      const results = parseDuckDuckGo(html, cap);
+      if (results.length > 0) return { query: q, results, source: 'chromium' };
+    } catch { /* chromium not available or failed — fall through */ }
+  }
   const url = `https://html.duckduckgo.com/html/?q=${encodeURIComponent(q)}`;
   let res;
   try { res = await fetchFn(url, { signal, redirect: 'follow' }); } catch (error) {
@@ -1483,8 +1518,11 @@ export async function webSearch(query, { fetchFn = globalThis.fetch, maxResults 
   const results = parseDuckDuckGo(html, cap);
   return results.length
     ? { query: q, results, source: 'duckduckgo' }
-    : { query: q, results: [], note: 'No results parsed — PixelRAG offline and DuckDuckGo blocked the request. Start PixelRAG: cd ~/Documents/projects/PixelRAG && uv run pixelrag serve --port 30001' };
+    : { query: q, results: [], note: 'No results — start PixelRAG for reliable search: cd ~/Documents/projects/PixelRAG && uv run pixelrag serve --port 30001' };
 }
+
+/** spawn is imported at the top of this module; this alias keeps webSearch readable. */
+const spawnChromium = spawn;
 
 /**
  * Character Card System (SillyTavern/Character.io compatible)
