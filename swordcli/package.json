@@ -18,6 +18,8 @@
     "sword": "node server/bin/sword-cli.mjs"
   },
   "devDependencies": {
+    "@types/imap": "^0.8.43",
+    "@types/nodemailer": "^8.0.2",
     "concurrently": "^9.1.2"
   },
   "allowScripts": {

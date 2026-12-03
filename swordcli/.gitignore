@@ -45,7 +45,12 @@ data/storage/
 data/business_config.json
 
 # Secrets / runtime artifacts — NEVER commit these
-server/data/
+server/data/*.db
+server/data/*.db-shm
+server/data/*.db-wal
+server/data/db.key
+# Static fixtures (e.g. characters-voices.json) ARE committed
+!server/data/*.json
 decrypt.js
 update_hermes.js
 pids/

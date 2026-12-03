@@ -7,7 +7,8 @@ on:
     branches: [main]
 
 jobs:
-  test:
+  root:
+    name: Root CLI
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -16,6 +17,30 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm test
-      - run: npm run test:coverage
-      - run: npm run ci
+      - name: Root tests
+        run: npm test
+      - name: Root coverage
+        run: npm run test:coverage
+      - name: CI smoke (pack dry-run + coverage gate)
+        run: npm run ci
+
+  swordcli:
+    name: swordcli workspace
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install root deps (needed by swordcli workspace)
+        run: npm ci
+      - name: Install swordcli workspace deps
+        run: npm install --prefix swordcli
+      - name: TypeScript type-check
+        run: cd swordcli/server && npx tsc --noEmit
+      - name: swordcli server tests
+        run: npm test --prefix swordcli
+      - name: swordcli client build
+        run: npm run build --prefix swordcli/client
+        continue-on-error: true  # client build needs Vite plugins; best-effort in CI

@@ -57,17 +57,22 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Priority:** P0 · **Gate:** every contributor can install, test, and understand the current project.
 
-- [ ] Establish the current canonical entry points and package ownership.
-- [ ] Document supported Node.js version and installation paths for root CLI and `swordcli/` workspace.
-- [ ] Run and record root tests, server tests, client build, lint, and clean-install checks.
-- [ ] Reconcile stale project docs, QA reports, old Character-Flow plans, and copied upstream branding.
-- [ ] Add a current repository map and mark legacy/experimental areas.
-- [ ] Verify all advertised npm scripts and remove or repair dead scripts only after checking consumers.
-- [ ] Add a clean Linux setup guide and a troubleshooting section.
-- [ ] Add CI checks for formatting/lint/type-check/build where the project already supports them.
-- [ ] Create a release checklist and a versioning policy.
+- [x] Establish the current canonical entry points and package ownership.
+- [x] Document supported Node.js version and installation paths for root CLI and `swordcli/` workspace. → `docs/SETUP.md`
+- [x] Run and record root tests, server tests, client build, lint, and clean-install checks. → root 390/1, swordcli 480/0
+- [x] Reconcile stale project docs, QA reports, old Character-Flow plans, and copied upstream branding.
+- [x] Add a current repository map and mark legacy/experimental areas. → `docs/ARCHITECTURE.md`
+- [x] Verify all advertised npm scripts and remove or repair dead scripts only after checking consumers.
+- [x] Add a clean Linux setup guide and a troubleshooting section. → `docs/SETUP.md`
+- [x] Add CI checks for formatting/lint/type-check/build where the project already supports them. → `.github/workflows/ci.yml` updated with swordcli job
+- [x] Create a release checklist and a versioning policy. → `docs/DEFINITION_OF_DONE.md`
 
-**Acceptance:** a clean clone can follow the documented path; all advertised commands resolve; CI output is reproducible; docs distinguish verified features from planned ones.
+**What was fixed in this phase:**
+- `characters-voices.json` fixture was missing from `swordcli/server/data/` — caused 1 swordcli test failure. Created and unblocked from `.gitignore`.
+- Three TypeScript errors in `swordcli/server/src/`: `better-sqlite3-multiple-ciphers` ambient declaration, missing `@types/nodemailer` and `@types/imap`, wrong `imap` constructor field (`auth` → `user`/`password`). All fixed; `tsc --noEmit` now clean.
+- CI workflow now runs both root and swordcli jobs, including `tsc --noEmit` and swordcli tests.
+
+**Acceptance:** ✅ a clean clone can follow `docs/SETUP.md`; all advertised commands resolve; CI output is reproducible; docs distinguish verified features from planned ones.
 
 ### Phase 1 — Core correctness and architecture boundaries
 

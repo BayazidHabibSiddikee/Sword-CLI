@@ -80,7 +80,8 @@ settingsRouter.post('/test-imap', async (req: Request, res: Response) => {
       host: req.body.host,
       port: Number(req.body.port),
       tls: req.body.tls !== false,
-      auth: { user: req.body.user, pass: req.body.pass },
+      user: req.body.user,
+      password: req.body.pass,
     });
     await new Promise((resolve, reject) => {
       imap.once('error', reject);
@@ -99,12 +100,12 @@ settingsRouter.post('/test-imap', async (req: Request, res: Response) => {
 // Test Telegram
 settingsRouter.post('/test-telegram', async (req: Request, res: Response) => {
   try {
-    const res = await fetch(`https://api.telegram.org/bot${req.body.botToken}/getMe`);
-    const data = await res.json();
-    if (!data.ok) throw new Error(data.description);
-    res.json({ ok: true, message: `Bot connected: @${data.result.username}` });
-  } catch (error: any) {
-    res.json({ ok: false, message: error.message });
+    const response = await fetch(`https://api.telegram.org/bot${req.body.botToken}/getMe`);
+    const data = await response.json() as { ok: boolean; description?: string; result?: { username: string } };
+    if (!data.ok) throw new Error(data.description ?? 'Telegram API error');
+    res.json({ ok: true, message: `Bot connected: @${data.result?.username}` });
+  } catch (error: unknown) {
+    res.json({ ok: false, message: error instanceof Error ? error.message : String(error) });
   }
 });
 

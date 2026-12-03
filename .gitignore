@@ -38,7 +38,12 @@ Thumbs.db
 **/.pytest_cache/
 
 # SwordCLI specific
-swordcli/server/data/
+swordcli/server/data/*.db
+swordcli/server/data/*.db-shm
+swordcli/server/data/*.db-wal
+swordcli/server/data/db.key
+# Allow static fixtures (e.g. characters-voices.json) to be committed
+!swordcli/server/data/*.json
 swordcli/pids/
 swordcli/logs/
 

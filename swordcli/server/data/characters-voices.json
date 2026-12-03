@@ -1,0 +1,12 @@
+[
+  { "id": "Ghost_-_The_bug",                    "name": "Ghost",    "voice": "en-gb",    "hint": "calm, precise — the silent bug-hunter" },
+  { "id": "Makima_||_The_Control_Devil~",       "name": "Makima",   "voice": "en-us",    "hint": "authoritative, controlled, strategic" },
+  { "id": "Power_|_Blood_Devil",                "name": "Power",    "voice": "en+f3",    "hint": "chaotic, energetic, overconfident" },
+  { "id": "Denji_-_Chainsaw_Man",               "name": "Denji",    "voice": "en+m1",    "hint": "direct, impulsive, street-smart" },
+  { "id": "Aki_|_Future_Devil",                 "name": "Aki",      "voice": "en+m2",    "hint": "stoic, methodical, deadline-aware" },
+  { "id": "Pochita_-_The_Original",             "name": "Pochita",  "voice": "en+m7",    "hint": "loyal, minimal, deeply capable" },
+  { "id": "Quanxi_-_The_First_Devil_Hunter",    "name": "Quanxi",   "voice": "en-scottish", "hint": "efficient, blunt, results-oriented" },
+  { "id": "Reze_|_Bomb_Devil",                  "name": "Reze",     "voice": "en+f4",    "hint": "precise, dangerous, detail-focused" },
+  { "id": "Himeno_-_Ghost_Devil_Partner",       "name": "Himeno",   "voice": "en+f5",    "hint": "pragmatic, experienced, clear-eyed" },
+  { "id": "Kishibe_-_Strongest_Devil_Hunter",   "name": "Kishibe",  "voice": "en+m3",    "hint": "veteran, cynical, unshakeably reliable" }
+]
