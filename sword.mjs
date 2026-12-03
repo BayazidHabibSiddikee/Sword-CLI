@@ -330,60 +330,62 @@ function stop(name) {
   try { writeFileSync(pidFile(name), ''); } catch {}
 }
 
-const SWORD_HELP = `SwordCLI — project coding assistant
-Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
-  --prompt, -p   Run one task (writes and commands denied without a TTY)
-  --cwd          Project directory; defaults to your current directory
-  --session      Save/resume conversation in PROJECT/.flow/NAME.json
-  --local        Disable web sharing; combine with --session NAME for local storage
-  --shared       Create a backend session (default for npm run sword)
-  --shared-session ID  Resume a backend session (use its exact workspace)
-  --import-session NAME  With --shared, copy a local named session to backend
-  --mode         Domain mode (default: dev/coding). Aliases:
-                   dev, coding        — coding assistant
-                   security, pentest  — cybersecurity tools
-                   sysadmin, devops   — Linux + container ops
-                   embedded, esp32    — firmware + hardware
-                   robotics, ros      — ROS 2 + mechatronics
-                   marketing-video    — video production
-  --persona      Character persona to use (e.g. --persona izuku). Default: neutral.
-                 Also: SWORD_PERSONA=izuku env var.
-  --model        Override the model (default: strongest available, else auto)
-  --team         Round-robin team discussion: all 10 agents deliberate, then a writer responds
-  --team-rounds N  Deliberation rounds 1..5 (default 1); later rounds see the vote tally
-   --json         One-shot JSON output; includes toolsUsed/toolsRan in the response object
-   --version, -v  Print version and exit
-   --help, -h     Show this help
-Subcommands:
-   sword doctor                      Diagnose provider + tool state; prints exact fix steps
-   sword up|down|status|logs         Manage the local backend stack
-    sword mcp <add|remove|list|test|show|help>   Connect to and manage MCP servers
-      (mcp test NAME connects to a server and lists its tools — the same path
-       the agent uses; run it after mcp add to confirm the connection works)
-    sword routine <add|list|remove|schedule|run>   Standing tasks: define a prompt,
-      schedule it (hourly/daily/weekdays/weekly/once/cron), run it headless, and
-      keep a per-run record in .flow/routines/ (read-only by default, safe to schedule)
-Power tools available to the model (use naturally in your prompts):
-   apply_patch    Apply a unified diff atomically across multiple files (one approval step)
-   task           Spawn a parallel read-only sub-agent to investigate a question
-   web_search     Search the web (DuckDuckGo, no key required)
-   write_file / edit_file / run_command   Create, edit, and execute (each requires approval)
-Interactive commands: /help /clear /status /team /web /provider /undo /exit
-The session never ends by itself: Ctrl+D exits, Ctrl+C cancels the current turn
-(and exits when pressed twice at the prompt), /exit and /quit exit.
-Every file edit and command requires approval. At the prompt: y allows once,
-a allows that tool for the rest of the session, A allows all writes+commands
-for this session (use with care — applies to all future turns), N denies.
-Grants live only in this process and are never written to disk.
-Commands are NOT sandboxed.
-Configuration: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL; PROXY_HOST fallback.
-  SWORD_PERSONA=izuku  Enable character persona (same as --persona izuku)
-  PIXELRAG_SEARCH_URL  PixelRAG search endpoint (default: http://localhost:30001)
-  PIXELRAG_DIR         PixelRAG install path (default: ~/Documents/projects/PixelRAG)
-Model choice: --model, else SWORD_MODEL, else the strongest model the backend
-advertises, else backend auto-routing. The backend's balanced routing strategy
-picks much weaker models (flash-lite class), so SwordCLI selects a strong one.
-Default endpoint: http://localhost:3553/v1 (swordcli API) or http://localhost:3101/v1 (sword-server fallback)
+const SWORD_HELP = `SwordCLI — engineering & cybersecurity command center
+Usage: sword [OPTIONS] | sword SUBCOMMAND
+
+OPTIONS
+  --prompt, -p TEXT   Run one task non-interactively
+  --cwd DIR           Project directory (default: current dir)
+  --session NAME      Save/resume session in .sword/NAME.json
+  --continue, -c      Resume most recently modified session
+  --mode MODE         Domain mode — sets active skills + system context:
+                        dev        coding, git, code-security (default)
+                        security   network-recon, web-security, forensics, exploit-dev
+                        sysadmin   Linux admin, docker, kubectl, ansible
+                        embedded   ESP32/STM32, kicad-engineer, mechatronics
+                        robotics   ROS2, kinematics, Gazebo, mechatronics
+                        design     kicad-engineer, mechanical-design-dfm, FreeCAD
+                        iot        MQTT, BLE, serial, ESP32/ESP-IDF
+                        marketing-video  scripts, storyboards
+                      Aliases: pentest=security · devops=sysadmin · esp32=embedded
+                               ros=robotics · pcb=design · wireless=iot
+  --persona NAME      Character persona (bayazid, preta, rishad, …)
+  --model NAME        Pin a model (default: strongest available)
+  --free              Auto-select best free model
+  --team              Enable round-robin team mode
+  --team-rounds N     Deliberation rounds 1–5 (default 1)
+  --shared            Create a backend session (visible in web UI)
+  --local             Force local session
+  --json              One-shot JSON output (requires --prompt)
+  --version, -v       Print version
+  --help, -h          Show this help
+
+SUBCOMMANDS
+  sword doctor                 Diagnose local stack; prints exact fix steps
+  sword up / down / status     Start/stop/check the local backend stack
+  sword tui                    Character Flow multi-agent TUI
+  sword mcp add|remove|list|test|show   Manage MCP server connections
+  sword routine add|list|run|schedule   Schedule recurring agent tasks
+  sword web                    Start the web UI (:3366)
+  sword logs                   Tail backend logs
+
+INTERACTIVE COMMANDS (inside sword> prompt)
+  /mode [name]        Show all modes / switch mode live (design, iot, security, …)
+  /model [name]       Show models / switch model
+  /team [auto|list|add|remove]  Team mode management
+  /copy [last|session|TEXT]     Copy to terminal clipboard (OSC 52)
+  /web                Open web UI (starts if not running)
+  /status             Session, context, MCP, skills, usage
+  /clear /undo /exit  Clear history / undo file edits / exit
+
+CONFIGURATION
+  OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
+  SWORDCLI_BASE_URL / SWORDCLI_TOKEN
+  SWORD_MODEL, SWORD_PERSONA, SWORD_WEB_PORT (default 3366)
+  PIXELRAG_SEARCH_URL (default :30001), PIXELRAG_DIR, SWORD_CHROMIUM
+
+Web UI:  http://localhost:3366
+Backend: http://localhost:3553 (swordcli) · http://localhost:3101 (sword-server)
 Project content is sent to your chosen provider. Use only trusted workspaces.
 `;
 

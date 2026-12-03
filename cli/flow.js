@@ -466,62 +466,100 @@ export function resolvePathCompletions(line, cwd = process.cwd()) {
   }
 }
 
-const HELP = `SwordCLI — project coding assistant
-Usage: sword [--cwd DIRECTORY] [--prompt TEXT] [--json] [--session NAME]
-  --prompt, -p   Run one task (writes and commands denied without a TTY)
-  --cwd          Project directory; defaults to your current directory
-  --session      Save/resume conversation in PROJECT/.sword/NAME.json
-  --continue, -c Resume the most recently modified session in .sword/
-  --local        Disable web sharing; combine with --session NAME for local storage
-  --shared       Create a backend session (default for npm run sword)
-  --shared-session ID  Resume a backend session (use its exact workspace)
-  --import-session NAME  With --shared, copy a local named session to backend
-  --mode         Domain mode (default: dev/coding). Options:
-                   dev, coding        — coding assistant (default)
-                   security, pentest  — cybersecurity: network-recon, web-security, forensics, exploit-dev
-                   sysadmin, devops   — Linux admin, docker, kubectl, ansible
-                   embedded, esp32    — firmware, Arduino, STM32, KiCad, serial
-                   robotics, ros      — ROS 2, kinematics, mechatronics
-                   marketing-video    — video production mode
-  --persona      Character persona to use (e.g. --persona bayazid). Default: neutral.
-                 Also: SWORD_PERSONA=bayazid env var.
-  --model        Override the model (default: strongest available, else auto)
-  --free         Auto-select and use the best free-tier model across providers
-  --team         Round-robin team discussion: all 10 agents deliberate, then a writer responds
-  --team-rounds N  Deliberation rounds 1..5 (default 1); later rounds see the vote tally
-   --json         One-shot JSON output; includes toolsUsed/toolsRan in the response object
-   --version, -v  Print version and exit
-   --help, -h     Show this help
-Subcommands:
-   sword doctor                      Diagnose provider + tool state; prints exact fix steps
-   sword up|down|status|logs         Manage the local backend stack
-    sword mcp <add|remove|list|test|show|help>   Connect to and manage MCP servers
-      (mcp test NAME connects to a server and lists its tools — the same path
-       the agent uses; run it after mcp add to confirm the connection works)
-    sword routine <add|list|remove|schedule|run>   Standing tasks: define a prompt,
-      schedule it (hourly/daily/weekdays/weekly/once/cron), run it headless, and
-      keep a per-run record in .sword/routines/ (read-only by default, safe to schedule)
-Power tools available to the model (use naturally in your prompts):
-   apply_patch    Apply a unified diff atomically across multiple files (one approval step)
-   task           Spawn a parallel read-only sub-agent to investigate a question
-   web_search     Search the web — PixelRAG visual search when running (:30001), else DuckDuckGo
-   pixelrag_capture  Capture a URL as screenshot tiles via PixelRAG (requires ~/Documents/projects/PixelRAG)
-   write_file / edit_file / run_command   Create, edit, and execute (each requires approval)
-Interactive commands: /help /clear /status /team /web /provider /undo /exit
-The session never ends by itself: Ctrl+D exits, Ctrl+C cancels the current turn
-(and exits when pressed twice at the prompt), /exit and /quit exit.
-Every file edit and command requires approval. At the prompt: y allows once,
-a allows that tool for the rest of the session, A allows all writes+commands
-for this session (use with care — applies to all future turns), N denies.
-Grants live only in this process and are never written to disk.
-Commands are NOT sandboxed.
-Configuration: OPENAI_BASE_URL, OPENAI_API_KEY, OPENAI_MODEL; PROXY_HOST fallback.
-  SWORD_PERSONA=bayazid  Enable character persona (same as --persona bayazid)
-Model choice: --model, else SWORD_MODEL, else the strongest model the backend
-advertises, else backend auto-routing. The backend's balanced routing strategy
-picks much weaker models (flash-lite class), so SwordCLI selects a strong one.
-Default endpoint: http://localhost:3101/v1 (independent sword-server)
-Project content is sent to your chosen provider. Use only trusted workspaces.
+const HELP = `SwordCLI — engineering & cybersecurity command center
+Usage: sword [OPTIONS] | sword SUBCOMMAND
+
+OPTIONS
+  --prompt, -p TEXT   Run one task non-interactively
+  --cwd DIR           Project directory (default: current dir)
+  --session NAME      Save/resume session in .sword/NAME.json
+  --continue, -c      Resume most recently modified session
+  --mode MODE         Domain mode — sets active skills + system context:
+                        dev        coding, git, code-security (default)
+                        security   network-recon, web-security, forensics, exploit-dev
+                        sysadmin   Linux admin, docker, kubectl, ansible
+                        embedded   ESP32/STM32, kicad-engineer, mechatronics
+                        robotics   ROS2, kinematics, Gazebo, mechatronics
+                        design     kicad-engineer, mechanical-design-dfm, FreeCAD
+                        iot        MQTT, BLE, serial, ESP32/ESP-IDF
+                        marketing-video  scripts, storyboards
+                      Aliases: pentest=security · devops=sysadmin · esp32=embedded
+                               ros=robotics · pcb=design · wireless=iot
+  --persona NAME      Character persona (bayazid, preta, rishad, …)
+  --model NAME        Pin a model (default: strongest available)
+  --free              Auto-select best free model
+  --team              Enable round-robin team mode (all agents deliberate)
+  --team-rounds N     Deliberation rounds 1–5 (default 1)
+  --shared            Create a backend session (visible in web UI)
+  --local             Force local session (no backend)
+  --json              One-shot JSON output (requires --prompt)
+  --version, -v       Print version
+  --help, -h          Show this help
+
+SUBCOMMANDS
+  sword doctor                 Diagnose local stack; prints exact fix steps
+  sword up / down / status     Start/stop/check the local backend stack
+  sword tui                    Character Flow multi-agent TUI (no stack needed)
+  sword mcp add|remove|list|test|show   Manage MCP server connections
+  sword routine add|list|run|schedule   Schedule recurring agent tasks
+  sword web                    Start the web UI (:3366)
+  sword logs                   Tail backend logs
+  sword --help                 Show this text
+
+INTERACTIVE COMMANDS (type inside sword> prompt)
+  /mode [name]        Show all modes / switch mode live
+  /model [name]       Show models / switch model
+  /team [on|off|list|add|remove|auto]  Team mode management
+  /copy [last|session|TEXT]  Copy last reply / session id / text to clipboard
+  /web                Open web UI (starts it if not running)
+  /status             Session, model, context budget, MCP, skills
+  /clear              Clear conversation history
+  /undo               Roll back last turn's file changes
+  /provider [add|remove|list]  Manage custom providers
+  /session / /history / /brain  Session info, message log, persona info
+  /character [name]   Switch character persona
+  /routine …          Manage scheduled tasks
+  /pentest /recon /scan /audit-export  Security workflow (authorized use only)
+  /freemodels / /freemodel  Browse and switch free models
+  /exit / /quit       Exit (also Ctrl+D)
+
+POWER TOOLS (use naturally in prompts — each requires approval)
+  write_file / edit_file / apply_patch   File operations
+  run_command                            Shell execution
+  web_search        PixelRAG → Chromium → DuckDuckGo (no key needed)
+  pixelrag_capture  Screenshot a URL as tiles (requires PixelRAG)
+  task              Spawn a parallel read-only sub-agent
+  save_to_rag       Add content to the knowledge base
+  read_pdf          Extract text from PDF
+
+SKILLS (auto-loaded from cli/skills/ — load with /mode or via prompt)
+  code-security          semgrep · gitleaks · trivy · shellcheck · gh-audit · ansible-audit
+  network-recon          nmap · whois · dig · traceroute · arp-scan
+  web-security           nikto · httpx · sslscan · ffuf · WhatWeb
+  forensics-ir           exiftool · binwalk · yara · sha256sum · strings
+  reverse-engineering    ghidra/r2 · checksec · objdump · nm
+  exploit-dev            GDB · pwntools · cyclic · searchsploit · ROPgadget
+  sysadmin               systemctl · journalctl · ss · lsof · strace
+  devops-cloud           docker · compose · kubectl · gh · ansible
+  iot-wireless           MQTT · bluetoothctl · serial/minicom · Wi-Fi
+  embedded-stm32-esp32   PlatformIO · esptool · OpenOCD · avrdude · serial
+  kicad-engineer         KiCad PCB · schematic · DRC/ERC · Gerbers · BOM · STEP
+  mechatronics-robotics  PID · DH kinematics · ROS2 · URDF · Gazebo
+  mechanical-design-dfm  FreeCAD CAD · DFMA · tolerances · 3D print · STEP/STL
+  documentation-architect  READMEs · ADRs · runbooks
+  unslop-anything        UI/UX review and fix (mobile + web)
+
+CONFIGURATION
+  OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
+  SWORDCLI_BASE_URL / SWORDCLI_TOKEN
+  SWORD_MODEL          Pin a model for all sessions
+  SWORD_PERSONA        Default persona (same as --persona)
+  PIXELRAG_SEARCH_URL  PixelRAG search endpoint (default :30001)
+  PIXELRAG_DIR         PixelRAG install path
+  SWORD_CHROMIUM       Override chromium binary path
+
+Every file edit and command requires approval (y once · a always · A all · N deny).
+Commands are NOT sandboxed. Project content is sent to your chosen provider.
 `;
 
 async function main() {
@@ -611,55 +649,72 @@ async function main() {
   if (values.prompt !== undefined && !values.prompt.trim()) throw new Error('Prompt must not be empty');
 
   // ── Domain modes (from architecture diagram) ─────────────────────────────
-  // Expand the legacy 2-value mode into a full domain router.
-  // Legacy modes (coding, marketing-video) pass through unchanged.
-  // New domain aliases normalise to their canonical name.
   const MODE_ALIASES = {
-    security: 'security', cyber: 'security', pentest: 'security', hacking: 'security',
-    sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin',
-    dev: 'dev', development: 'dev', code: 'dev', coding: 'dev',
-    embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded',
-    robotics: 'robotics', ros: 'robotics', robot: 'robotics',
-    'marketing-video': 'marketing-video',
+    // security / hacking / pentest
+    security: 'security', cyber: 'security', pentest: 'security', hacking: 'security', hack: 'security', ctf: 'security',
+    // sysadmin / devops / ops
+    sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin', admin: 'sysadmin', server: 'sysadmin',
+    // dev / coding
+    dev: 'dev', development: 'dev', code: 'dev', coding: 'dev', software: 'dev', programming: 'dev',
+    // embedded / firmware / hardware
+    embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded', stm32: 'embedded', mcu: 'embedded',
+    // robotics / ros
+    robotics: 'robotics', ros: 'robotics', robot: 'robotics', ros2: 'robotics', mechatronics: 'robotics',
+    // design / electronics / kicad / freecad / cad
+    design: 'design', electronics: 'design', kicad: 'design', pcb: 'design', freecad: 'design', cad: 'design', mechanical: 'design', hardware: 'design',
+    // iot / wireless / mqtt / ble
+    iot: 'iot', wireless: 'iot', mqtt: 'iot', ble: 'iot', bluetooth: 'iot', radio: 'iot',
+    // marketing-video
+    'marketing-video': 'marketing-video', video: 'marketing-video', marketing: 'marketing-video',
   };
-  // Canonical modes and their skill domains + system prompt extras
+
   const DOMAIN_MODES = {
     security: {
       skillDomains: ['pentest'],
-      banner: '🛡  Security Mode — network-recon, web-security, forensics-ir, exploit-dev, reverse-engineering',
-      systemExtra: 'You are operating in Security Mode. Prioritise skills: network-recon, web-security, forensics-ir, code-security, reverse-engineering, exploit-dev. All offensive actions require explicit authorization confirmation. Only help with targets the user owns or has written authorization to test.',
+      banner: '🛡  Security — network-recon · web-security · forensics-ir · code-security · exploit-dev · reverse-engineering',
+      systemExtra: 'You are in Security Mode. Load and apply these skills first: network-recon (nmap/whois/dig), web-security (nikto/httpx/sslscan/ffuf), forensics-ir (exiftool/binwalk/yara), code-security (semgrep/gitleaks/trivy), exploit-dev (GDB/pwntools/searchsploit), reverse-engineering (ghidra/r2/checksec). Every active/offensive action requires explicit written authorization from the target owner. For passive recon (whois, DNS lookups) no special auth is required. Always explain findings clearly.',
     },
     sysadmin: {
       skillDomains: ['linux'],
-      banner: '🐧  SysAdmin Mode — sysadmin, devops-cloud, docker, kubectl, ansible',
-      systemExtra: 'You are operating in SysAdmin/DevOps Mode. Prioritise skills: sysadmin, devops-cloud. Focus on Linux administration, service management, container orchestration, CI/CD, and infrastructure.',
+      banner: '🐧  SysAdmin — sysadmin · devops-cloud · docker · kubectl · ansible · systemctl · journalctl',
+      systemExtra: 'You are in SysAdmin/DevOps Mode. Apply skills: sysadmin (systemctl/journalctl/ss/lsof/strace), devops-cloud (docker/compose/kubectl/gh/ansible). Focus on Linux administration, service management, container orchestration, CI/CD, infrastructure automation, and log analysis.',
     },
     dev: {
       skillDomains: ['general'],
-      banner: '💻  Dev Mode — coding assistant, git, file editing, code-security',
-      systemExtra: 'You are operating in Development Mode. Focus on code quality, architecture, debugging, testing, and code security (semgrep/gitleaks). Prioritise skills: code-security, documentation-architect.',
+      banner: '💻  Dev — coding · git · code-security · documentation-architect · unslop-anything · web-design-craft',
+      systemExtra: 'You are in Development Mode. Apply skills: code-security (semgrep/gitleaks/trivy), documentation-architect (READMEs/ADRs/runbooks), unslop-anything (UI review/fix). Focus on code quality, architecture, debugging, testing, security review, and clean documentation.',
     },
     embedded: {
       skillDomains: ['embedded', 'mechatronics'],
-      banner: '🔧  Embedded Mode — ESP32, Arduino, STM32, PlatformIO, serial, KiCad',
-      systemExtra: 'You are operating in Embedded Systems Mode. Prioritise skills: embedded-stm32-esp32-firmware-architect, mechatronics-robotics-engineering-suite, kicad-engineer, iot-wireless. Focus on firmware, hardware debugging, serial protocols, and PCB design.',
+      banner: '🔧  Embedded — embedded-stm32-esp32 · mechatronics-robotics · kicad-engineer · iot-wireless · serial',
+      systemExtra: 'You are in Embedded Systems Mode. Apply skills: embedded-stm32-esp32-firmware-architect (STM32/ESP32/Arduino/PlatformIO/esptool), kicad-engineer (PCB/schematic/DRC/ERC/Gerbers), mechatronics-robotics-engineering-suite (PID/kinematics/ROS2), iot-wireless (MQTT/BLE/serial/minicom). For hardware files: generate real KiCad S-expressions (.kicad_pcb/.kicad_sch), real FreeCAD Python scripts (.FCStd), and real STEP exports. Never generate stub placeholder files.',
     },
     robotics: {
       skillDomains: ['embedded', 'mechatronics'],
-      banner: '🤖  Robotics Mode — ROS 2, Gazebo, kinematics, sensors, mechatronics',
-      systemExtra: 'You are operating in Robotics Mode. Prioritise skills: mechatronics-robotics-engineering-suite, iot-wireless. Focus on ROS 2, motion planning, sensor integration, kinematics, and robot debugging.',
+      banner: '🤖  Robotics — mechatronics-robotics · ROS2 · Gazebo · kinematics · sensors · iot-wireless',
+      systemExtra: 'You are in Robotics Mode. Apply skills: mechatronics-robotics-engineering-suite (ROS2/URDF/kinematics/Gazebo/colcon/MoveIt2), iot-wireless (sensors/MQTT/BLE), embedded-stm32-esp32-firmware-architect (embedded integration). Focus on ROS 2 node architecture, URDF models, motion planning, sensor integration, PID control, and real robot debugging.',
+    },
+    design: {
+      skillDomains: ['embedded', 'mechatronics'],
+      banner: '📐  Design — kicad-engineer · mechanical-design-dfm · freecad · pcb-layout · 3d-print · step-export',
+      systemExtra: 'You are in Design/Electronics Mode. Apply skills: kicad-engineer (full PCB workflow: schematic → layout → DRC/ERC → Gerbers → BOM → STEP 3D model), mechanical-design-dfm (FreeCAD parametric CAD, DFMA tolerances, snap-fits, 3D printing). Generate real, openable files: KiCad files must use valid S-expression format, FreeCAD files must use the Python scripting API or FreeCAD document format. For 3D models produce real STEP/STL/FCStd files using FreeCAD headless Python.',
+    },
+    iot: {
+      skillDomains: ['embedded'],
+      banner: '📡  IoT — iot-wireless · MQTT · BLE · serial · embedded-stm32-esp32 · sensors',
+      systemExtra: 'You are in IoT/Wireless Mode. Apply skills: iot-wireless (MQTT/mosquitto/bluetoothctl/serial/minicom/tio/Wi-Fi), embedded-stm32-esp32-firmware-architect (ESP32/ESP8266/ESP-IDF/MicroPython). Focus on IoT device communication, wireless protocols, sensor integration, serial debugging, and MQTT broker configuration. Only test devices and networks you own.',
     },
     'marketing-video': {
       skillDomains: [],
-      banner: '🎬  Marketing Video Mode',
-      systemExtra: '',
+      banner: '🎬  Marketing Video — scripts · storyboards · production planning',
+      systemExtra: 'You are in Marketing Video Mode. Focus on video scripts, storyboards, shot lists, production timelines, and audience engagement strategy.',
     },
   };
 
   const resolvedMode = MODE_ALIASES[values.mode?.toLowerCase()] ?? values.mode ?? 'dev';
   const domainConfig = DOMAIN_MODES[resolvedMode];
   if (!domainConfig && !['coding', 'dev', 'marketing-video'].includes(resolvedMode)) {
-    throw new Error(`Unknown mode: ${values.mode}. Available: ${Object.keys(MODE_ALIASES).join(', ')}`);
+    throw new Error(`Unknown mode: ${values.mode}. Available: ${Object.keys(MODE_ALIASES).filter(k => MODE_ALIASES[k] === k).join(', ')}`);
   }
   // Normalise values.mode so the rest of the code (session mode, banner) uses canonical name
   values.mode = resolvedMode === 'dev' ? 'coding' : resolvedMode; // keep 'coding' for legacy compat
@@ -1766,51 +1821,58 @@ async function main() {
     if (line.startsWith('/mode')) {
       const arg = line.split(/\s+/).slice(1).join(' ').trim().toLowerCase();
       const modeAliasMap = {
-        security: 'security', cyber: 'security', pentest: 'security', hacking: 'security',
-        sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin',
-        dev: 'dev', development: 'dev', code: 'dev', coding: 'dev',
-        embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded',
-        robotics: 'robotics', ros: 'robotics', robot: 'robotics',
-        'marketing-video': 'marketing-video', video: 'marketing-video',
+        security: 'security', cyber: 'security', pentest: 'security', hacking: 'security', hack: 'security', ctf: 'security',
+        sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin', admin: 'sysadmin',
+        dev: 'dev', development: 'dev', code: 'dev', coding: 'dev', software: 'dev',
+        embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded', stm32: 'embedded',
+        robotics: 'robotics', ros: 'robotics', robot: 'robotics', ros2: 'robotics', mechatronics: 'robotics',
+        design: 'design', electronics: 'design', kicad: 'design', pcb: 'design', freecad: 'design', cad: 'design', mechanical: 'design',
+        iot: 'iot', wireless: 'iot', mqtt: 'iot', ble: 'iot', bluetooth: 'iot',
+        'marketing-video': 'marketing-video', video: 'marketing-video', marketing: 'marketing-video',
       };
       const domainDescriptions = {
-        security: '🛡  Security — network-recon, web-security, forensics, exploit-dev, reverse-engineering',
-        sysadmin: '🐧  SysAdmin — Linux admin, docker, kubectl, ansible, service management',
-        dev:      '💻  Dev — coding assistant, git, code-security, documentation',
-        embedded: '🔧  Embedded — ESP32, STM32, Arduino, PlatformIO, KiCad, serial',
-        robotics: '🤖  Robotics — ROS 2, Gazebo, kinematics, mechatronics, sensors',
-        'marketing-video': '🎬  Marketing Video — video production, scripts, storyboards',
+        security:         '🛡  network-recon · web-security · forensics-ir · code-security · exploit-dev · reverse-engineering',
+        sysadmin:         '🐧  sysadmin · devops-cloud · docker · kubectl · ansible · systemctl',
+        dev:              '💻  code-security · documentation-architect · unslop-anything · web-design-craft · git',
+        embedded:         '🔧  embedded-stm32-esp32 · kicad-engineer · mechatronics-robotics · iot-wireless',
+        robotics:         '🤖  mechatronics-robotics · ROS2 · Gazebo · kinematics · URDF · sensors',
+        design:           '📐  kicad-engineer · mechanical-design-dfm · freecad · PCB layout · STEP/STL · 3D print',
+        iot:              '📡  iot-wireless · MQTT · BLE · serial · ESP32/ESP-IDF · sensors',
+        'marketing-video':'🎬  scripts · storyboards · production planning',
       };
       if (!arg) {
-        // List available modes
         const current = values.mode === 'coding' ? 'dev' : values.mode;
         console.error(chalk.bold('\nModes:'));
         for (const [key, desc] of Object.entries(domainDescriptions)) {
-          const marker = key === current || (key === 'dev' && current === 'coding') ? chalk.green(' ← current') : '';
+          const isActive = key === current || (key === 'dev' && current === 'coding');
+          const marker = isActive ? chalk.green(' ◀ active') : '';
           console.error(`  ${chalk.yellow(key.padEnd(16))} ${chalk.dim(desc)}${marker}`);
         }
-        console.error(chalk.dim('\nUsage: /mode <name>   e.g. /mode security\n'));
+        console.error(chalk.dim('\nAliases: security/pentest/cyber/ctf · sysadmin/devops/linux · dev/coding · embedded/esp32/stm32/arduino · robotics/ros · design/kicad/pcb/cad · iot/wireless/mqtt'));
+        console.error(chalk.dim('Usage: /mode <name>   e.g. /mode security\n'));
         return;
       }
       const resolved = modeAliasMap[arg];
       if (!resolved) {
-        console.error(`Unknown mode "${arg}". Available: ${Object.keys(modeAliasMap).filter(k => modeAliasMap[k] === k).join(', ')}`);
+        console.error(`Unknown mode "${arg}". Canonical modes: ${Object.keys(domainDescriptions).join(', ')}`);
+        console.error(chalk.dim('Aliases: security/pentest, devops/linux, embedded/esp32, design/kicad/pcb, iot/wireless'));
         return;
       }
       values.mode = resolved === 'dev' ? 'coding' : resolved;
-      // Inject the domain system prompt into the live session
-      const newDomainDescriptions = {
-        security: 'You are now in Security Mode. Prioritise skills: network-recon, web-security, forensics-ir, code-security, reverse-engineering, exploit-dev. All offensive actions require explicit authorization.',
-        sysadmin: 'You are now in SysAdmin/DevOps Mode. Prioritise skills: sysadmin, devops-cloud. Focus on Linux administration, containers, CI/CD, and infrastructure.',
-        dev: 'You are now in Development Mode. Focus on code quality, debugging, testing, and security. Prioritise skills: code-security, documentation-architect.',
-        embedded: 'You are now in Embedded Systems Mode. Prioritise skills: embedded-stm32-esp32-firmware-architect, mechatronics-robotics-engineering-suite, kicad-engineer, iot-wireless.',
-        robotics: 'You are now in Robotics Mode. Prioritise skills: mechatronics-robotics-engineering-suite, iot-wireless. Focus on ROS 2, motion planning, and sensor integration.',
+      const newDomainSystemExtras = {
+        security: 'You are now in Security Mode. Apply skills: network-recon (nmap/whois/dig), web-security (nikto/httpx/sslscan/ffuf), forensics-ir (exiftool/binwalk/yara), code-security (semgrep/gitleaks/trivy), exploit-dev (GDB/pwntools/searchsploit), reverse-engineering (ghidra/r2/checksec). Offensive actions need explicit authorization.',
+        sysadmin: 'You are now in SysAdmin/DevOps Mode. Apply skills: sysadmin (systemctl/journalctl/ss/lsof), devops-cloud (docker/compose/kubectl/gh/ansible).',
+        dev: 'You are now in Development Mode. Apply skills: code-security (semgrep/gitleaks/trivy/shellcheck), documentation-architect, unslop-anything.',
+        embedded: 'You are now in Embedded Systems Mode. Apply skills: embedded-stm32-esp32-firmware-architect, kicad-engineer (PCB/Gerbers/STEP), mechatronics-robotics-engineering-suite, iot-wireless. For hardware files generate real KiCad S-expressions and real FreeCAD Python scripts — never stub files.',
+        robotics: 'You are now in Robotics Mode. Apply skills: mechatronics-robotics-engineering-suite (ROS2/URDF/Gazebo/MoveIt2), iot-wireless, embedded-stm32-esp32-firmware-architect.',
+        design: 'You are now in Design/Electronics Mode. Apply skills: kicad-engineer (full PCB: schematic→layout→DRC→Gerbers→BOM→STEP), mechanical-design-dfm (FreeCAD parametric CAD, DFMA, 3D printing). Generate real openable files only.',
+        iot: 'You are now in IoT/Wireless Mode. Apply skills: iot-wireless (MQTT/mosquitto/bluetoothctl/serial/minicom), embedded-stm32-esp32-firmware-architect (ESP32/ESP-IDF). Only test devices you own.',
         'marketing-video': 'You are now in Marketing Video Mode. Focus on video scripts, storyboards, and production planning.',
       };
-      const extra = newDomainDescriptions[resolved] || '';
+      const extra = newDomainSystemExtras[resolved] || '';
       if (extra) history.push({ role: 'system', content: extra });
-      console.error(chalk.green(`Mode switched to: ${resolved}`));
-      if (domainDescriptions[resolved]) console.error(chalk.dim(`  ${domainDescriptions[resolved]}`));
+      console.error(chalk.green(`\n  Mode → ${resolved}`));
+      if (domainDescriptions[resolved]) console.error(chalk.dim(`  ${domainDescriptions[resolved]}\n`));
       return;
     }
 
