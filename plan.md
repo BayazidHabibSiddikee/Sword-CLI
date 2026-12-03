@@ -1,0 +1,222 @@
+# SwordCLI — Master Product & Engineering Roadmap
+
+> **Purpose:** the single source of truth for the long-term direction and sequencing of SwordCLI.
+> This roadmap is intentionally ambitious and may span 12 months or longer. It is not a promise that every integration ships in one release.
+>
+> **Current baseline:** CLI-first Node.js agent with a companion API/web workspace, multi-provider model access, sessions, approvals, local tools, MCP, retrieval/knowledge features, and multi-agent orchestration. See [Architecture](docs/ARCHITECTURE.md) for the current verified shape.
+>
+> **Status convention:** `[x]` verified complete in source; `[~]` partial/in progress; `[ ]` planned; `[?]` requires a fresh source audit. Do not mark work complete from documentation or a passing unit test alone.
+
+## 1. Product direction
+
+SwordCLI is a **local-first, CLI-first AI workbench for developers, security practitioners, and engineers**.
+
+It should help users move from a technical question to a reproducible result:
+- understand a codebase, system, protocol, circuit, robot, or security finding;
+- plan a task and select the right specialist tools;
+- execute commands and integrations with visible permissions;
+- preserve context, evidence, decisions, and artifacts;
+- explain what happened and how to reproduce or verify it.
+
+The terminal remains the primary interface. The web/desktop companion should make sessions, tool activity, knowledge, configuration, and artifacts easier to inspect—not become a mandatory dependency for the CLI.
+
+### Product pillars
+
+1. **Reliable agent core** — predictable planning, bounded execution, recoverable sessions, provider resilience.
+2. **Trustworthy tool execution** — discoverable tools, structured results, explicit approvals, scope enforcement, audit trail.
+3. **Useful technical memory** — project-aware retrieval with provenance, citations, and controlled persistence.
+4. **Specialist workspaces** — software development, security lab, embedded systems, robotics, and engineering research.
+5. **Coherent experience** — one workbench, clear navigation, keyboard-first CLI/TUI, accessible web companion.
+6. **Extensibility** — stable tool/skill contracts, MCP support, local executables, optional remote integrations.
+
+## 2. Non-goals and guardrails
+
+- Do not turn SwordCLI into an unrestricted autonomous shell.
+- Do not market generic shell access as a complete penetration-testing toolkit.
+- Do not claim a security tool integration exists until an adapter, tests, documentation, and permission model exist.
+- Do not run scans or tests against third-party targets without explicit authorization and configured scope.
+- Do not move or merge large directories merely to make the tree look clean. First map imports, tests, package boundaries, and data compatibility.
+- Do not make cloud accounts, a hosted backend, or a web UI mandatory for local CLI use.
+- Do not silently send local files, prompts, telemetry, or knowledge to external services.
+- Keep user approval, deny-overrides-allow, and rollback/checkpoint behaviour intact unless a reviewed design proves a safer replacement.
+
+## 3. Release strategy
+
+| Track | Goal | Release rule |
+|---|---|---|
+| Stabilization | Make current CLI and companion stack reproducible | No new specialist integrations until baseline install/test/docs are trustworthy |
+| Core platform | Formalize tool registry, permissions, jobs, sessions, and memory | New tools must use the shared contracts |
+| Security Lab | Authorized assessment workflow and structured security adapters | Scope and approval checks enforced outside model prompts |
+| Engineering Lab | Embedded, electronics, robotics, and CAD/CAE integrations | Tools report detected dependencies and safe operating modes |
+| Experience | Unified workbench and polished TUI/web UI | Do not break CLI-first workflows |
+| Ecosystem | Plugin/skill SDK, local models, remote workers | Stable compatibility and supply-chain controls first |
+
+## 4. Roadmap phases
+
+### Phase 0 — Baseline, truth, and reproducibility
+
+**Priority:** P0 · **Gate:** every contributor can install, test, and understand the current project.
+
+- [ ] Establish the current canonical entry points and package ownership.
+- [ ] Document supported Node.js version and installation paths for root CLI and `swordcli/` workspace.
+- [ ] Run and record root tests, server tests, client build, lint, and clean-install checks.
+- [ ] Reconcile stale project docs, QA reports, old Character-Flow plans, and copied upstream branding.
+- [ ] Add a current repository map and mark legacy/experimental areas.
+- [ ] Verify all advertised npm scripts and remove or repair dead scripts only after checking consumers.
+- [ ] Add a clean Linux setup guide and a troubleshooting section.
+- [ ] Add CI checks for formatting/lint/type-check/build where the project already supports them.
+- [ ] Create a release checklist and a versioning policy.
+
+**Acceptance:** a clean clone can follow the documented path; all advertised commands resolve; CI output is reproducible; docs distinguish verified features from planned ones.
+
+### Phase 1 — Core correctness and architecture boundaries
+
+**Priority:** P0 · **Gate:** safe, testable boundaries between model, agent, tools, memory, and interfaces.
+
+- [ ] Publish stable contracts for provider adapters, agent turns, tool execution, session storage, and retrieval.
+- [ ] Define a single canonical tool metadata schema: name, description, input schema, category, capabilities, risk, permissions, dependencies, availability, timeout, and result schema.
+- [ ] Make structured tool outcomes consistent: status, exit code, stdout/stderr or payload, duration, truncation, evidence, and remediation hints.
+- [ ] Standardize cancellation, timeout, retry, and partial-result behaviour.
+- [ ] Add contract tests for MCP and local tool adapters.
+- [ ] Define session migration/versioning rules and backup/restore behaviour.
+- [ ] Map duplicate/overlapping implementations before consolidating RAG, skills, server, or legacy folders.
+- [ ] Separate model provider routing from agent orchestration and tool runtime in code ownership and docs.
+- [ ] Add a `sword doctor` diagnostic command (environment, runtime, dependencies, provider, DB, integrations).
+
+**Acceptance:** no new integration bypasses the registry or permission path; tool calls have deterministic, testable outcomes; session compatibility is documented.
+
+### Phase 2 — Agent workflow and memory
+
+**Priority:** P1 · **Gate:** complex work can be planned, resumed, audited, and handed off.
+
+- [ ] Introduce a persistent Mission/Task object: objective, constraints, plan, status, artifacts, decisions, tool events, and completion criteria.
+- [ ] Add resumable background jobs with cancellation and bounded concurrency.
+- [ ] Add project workspaces so memory and sessions can be scoped to a repository or lab.
+- [ ] Improve RAG ingestion for PDFs, manuals, papers, code, READMEs, datasheets, and logs.
+- [ ] Preserve provenance: source path/URL, page/line/section, timestamp, content hash, and retrieval method.
+- [ ] Make retrieved evidence distinguishable from model interpretation and tool-generated output.
+- [ ] Add session summaries and controlled context compaction with no loss of tool-call/result pairing.
+- [ ] Add export/import for missions, findings, and knowledge metadata.
+- [ ] Add multi-agent delegation contracts: task boundary, read/write capability, budget, output schema, and verification owner.
+
+**Acceptance:** a mission can be paused and resumed; evidence links back to its source; agent handoffs are reviewable; context compaction preserves protocol invariants.
+
+### Phase 3 — Security Lab (authorized use only)
+
+**Priority:** P1 · **Gate:** scope, consent, and evidence are first-class data.
+
+- [ ] Build an Engagement Manager: owner, authorization reference, target allowlist, exclusions, permitted techniques, rate limits, time window, and emergency stop.
+- [ ] Enforce target scope in the execution layer before launching a tool; prompts are not a security boundary.
+- [ ] Add a preflight scope preview and require approval for active or intrusive tests.
+- [ ] Create structured adapters, starting with local/static workflows and then network tools:
+  - [ ] Nmap — host/port/service discovery with explicit target validation.
+  - [ ] TShark/Wireshark CLI — packet capture and protocol analysis for owned/authorized traffic.
+  - [ ] OWASP ZAP — web application testing against configured in-scope URLs.
+  - [ ] Nuclei — template scanning with severity, template provenance, and rate controls.
+  - [ ] ffuf — content discovery with allowlist, rate cap, and output normalization.
+  - [ ] testssl.sh — TLS configuration assessment.
+  - [ ] Semgrep, Gitleaks, Trivy, and YARA — source, secret, dependency/container, and file analysis.
+  - [ ] GDB/Ghidra — local binary debugging and reverse-engineering workflows.
+- [ ] Normalize outputs into Findings: title, severity, confidence, affected asset, evidence, reproduction, impact, remediation, references, and status.
+- [ ] Add deduplication, false-positive review, finding lifecycle, and remediation verification.
+- [ ] Export Markdown, JSON, and SARIF where supported.
+- [ ] Add a safety review for every adapter: allowed modes, destructive actions, network effects, data handling, and test fixtures.
+
+**Acceptance:** an adapter cannot escape an engagement's allowlist; every action is attributable to a user/session; findings preserve raw evidence and reproducible commands; no adapter is advertised as production-ready before tests and docs pass.
+
+### Phase 4 — Engineering Lab
+
+**Priority:** P1 · **Gate:** tool adapters assist real engineering workflows without pretending to replace specialist software.
+
+- [ ] Embedded development:
+  - [ ] Arduino CLI: board/core/library discovery, compile, upload, serial monitor.
+  - [ ] ESP-IDF and esptool: target detection, build, flash, monitor, logs.
+  - [ ] PlatformIO: project inspection, build, upload, test.
+  - [ ] OpenOCD and GDB: debug sessions with explicit probe/target selection.
+  - [ ] STM32CubeCLT and avrdude where installed.
+- [ ] Electronics:
+  - [ ] KiCad CLI: project validation, ERC/DRC, BOM and manufacturing exports.
+  - [ ] ngspice: simulation execution and structured result ingestion.
+  - [ ] Serial tools (minicom/tio) and sigrok-cli: port discovery, capture, decode.
+- [ ] Robotics:
+  - [ ] ROS 2 CLI: environment diagnosis, node/topic/service inspection.
+  - [ ] colcon: build/test orchestration.
+  - [ ] Gazebo: world/simulation lifecycle and log inspection.
+  - [ ] URDF/SDF validation and robot package knowledge retrieval.
+- [ ] CAD/CAE:
+  - [ ] FreeCAD and OpenSCAD batch workflows where available.
+  - [ ] Import/export, geometry validation, and simulation artifact indexing.
+- [ ] Add lab profiles for common MCU boards, serial devices, ROS workspaces, and simulation projects.
+- [ ] Add hardware safety confirmations for flashing, motor actuation, firmware erase, and device control.
+- [ ] Add reproducible lab reports with configuration, tool version, input files, logs, and results.
+
+**Acceptance:** each integration has a dependency check, dry-run/read-only mode where possible, explicit write/flash/actuation approval, structured output, and hardware-free tests.
+
+### Phase 5 — Unified UI/UX
+
+**Priority:** P1 · **Gate:** users understand where to work and what the agent is doing.
+
+- [ ] Unify the current text-chat and tool-enabled agent surfaces into one Workbench with explicit modes.
+- [ ] Introduce a consistent navigation model: Workbench, Security Lab, Engineering Lab, Knowledge, Missions, Integrations, Settings.
+- [ ] Add a command palette and global search.
+- [ ] Add a live activity timeline for tool calls, approvals, jobs, provider retries, and errors.
+- [ ] Add a right-side inspector for model, project, tool permissions, scope, retrieved sources, and mission state.
+- [ ] Add a clear approval drawer showing exact command/arguments, working directory, target scope, risk, and expected side effects.
+- [ ] Add empty states, actionable error recovery, progress, cancellation, and partial-result states.
+- [ ] Improve mobile layout without hiding important status or approval details.
+- [ ] Establish consistent dark/light design tokens: obsidian + electric blue for dark mode; warm cream + the same blue signal for light mode.
+- [ ] Preserve keyboard accessibility, focus states, reduced-motion support, and readable terminal output.
+
+**Acceptance:** one obvious starting point; no duplicate "chat vs agent" confusion; users can inspect and cancel work; approval is understandable before execution.
+
+### Phase 6 — Ecosystem and advanced capabilities
+
+**Priority:** P2 · **Gate:** extensibility without weakening trust.
+
+- [ ] Publish a versioned plugin/adapter SDK.
+- [ ] Add signed or hash-pinned skill packages and explicit install/update/remove flows.
+- [ ] Add local model discovery and offline mode with honest capability reporting.
+- [ ] Add remote workers only with authenticated transport, explicit trust boundaries, and audit logs.
+- [ ] Add optional speech input/output and multimodal document/image workflows.
+- [ ] Add model evaluation harnesses for tool accuracy, code changes, retrieval quality, and safe refusal.
+- [ ] Add opt-in telemetry only if there is a clear privacy design and user control.
+- [ ] Add extension compatibility checks and a deprecation policy.
+
+**Acceptance:** plugins cannot silently gain capabilities; offline mode reports missing features accurately; model and tool quality is measured with repeatable evaluations.
+
+## 5. Suggested first release milestones
+
+| Milestone | Deliverable | Exit condition |
+|---|---|---|
+| 0.1 Baseline | Accurate docs, install paths, test matrix, repo map | Clean install and documented test pass |
+| 0.2 Core contracts | Tool registry schema, permission contract, structured results | Contract tests cover built-in and MCP tools |
+| 0.3 Missions | Persistent task/mission records and resumability | Mission survives restart and exports |
+| 0.4 Security foundation | Engagement scope + first static-analysis adapters | Scope enforcement and findings tests pass |
+| 0.5 Engineering foundation | Arduino/ESP32 + ROS 2 diagnostic adapters | Hardware-free integration tests pass |
+| 0.6 Workbench | Unified UI, activity timeline, inspector, approval UX | End-to-end UX tests and accessibility review |
+| 1.0 Stable | Versioned adapters, docs, release process | Full release gate passes |
+
+## 6. Prioritization rules
+
+Use this order when choosing work:
+1. Security, data integrity, and correctness defects.
+2. Installability, reproducibility, and documentation truth.
+3. Core contracts and tests.
+4. User-visible workflow improvements.
+5. Specialist integrations.
+6. Experimental automation and polish.
+
+A feature is not P0 just because it is exciting. Prefer finishing one vertical slice end-to-end over adding many disconnected tools.
+
+## 7. Links for contributors and agents
+
+- [Current architecture](docs/ARCHITECTURE.md)
+- [Parallel agent workstreams and ownership](docs/AGENT_WORKSTREAMS.md)
+- [Security and authorization model](docs/SECURITY_MODEL.md)
+- [UI/UX implementation specification](docs/UI_UX_SPEC.md)
+- [Definition of done and verification commands](docs/DEFINITION_OF_DONE.md)
+- [Known issues and verified gaps](docs/KNOWN_ISSUES.md)
+
+## 8. Change log
+
+- 2026-12-04: Initial consolidated roadmap based on repository source inspection and existing project notes. Older plans are historical references unless re-verified.
