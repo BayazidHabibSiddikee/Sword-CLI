@@ -1,8 +1,8 @@
 import { useEffect, useState, useCallback } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Moon, Sun, Menu, X, Command } from 'lucide-react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Moon, Sun, Menu, Command } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand-mark'
 import { SidebarNav } from '@/components/sidebar-nav'
 import { CommandPalette } from '@/components/command-palette'
@@ -17,8 +17,6 @@ import UsagePage        from '@/pages/UsagePage'
 import KnowledgePage    from '@/pages/KnowledgePage'
 import ConnectionsPage  from '@/pages/ConnectionsPage'
 import SettingsPage     from '@/pages/SettingsPage'
-// Keep legacy AgentPage as a redirect target for bookmarks
-import AgentPage        from '@/pages/AgentPage'
 
 const queryClient = new QueryClient()
 const isDesktopApp = typeof window !== 'undefined' && (window as any).__FREEAPI_DESKTOP__ === true
@@ -38,7 +36,6 @@ function useDarkMode() {
 
 function Shell() {
   const { dark, toggle } = useDarkMode()
-  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
