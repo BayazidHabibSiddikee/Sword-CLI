@@ -196,7 +196,28 @@ The terminal remains the primary interface. The web/desktop companion should mak
 
 **Tests:** 490 pass / 1 fail (pre-existing)
 
-### Phase 6 — Ecosystem and advanced capabilities
+### Phase 6 — Multi-Agent Working Team
+
+**Priority:** P1 · **Gate:** a goal can be planned, assigned, executed resource-awarely, and resumed.
+
+**Design rule:** Thinking personas (bayazid, preta, … limon) are PRESERVED UNCHANGED.
+Specialists are separate execution profiles that define what a worker can DO, not how they think.
+
+- [x] 6.1 Preserve thinking personas + define 15 working specialist profiles → `cli/working-team/specialists.js`
+- [x] 6.2 Resource-aware scheduler (RAM/CPU check before each launch) → `cli/working-team/scheduler.js`
+- [x] 6.3 Persistent Goal + Job store (survives restart) → `cli/working-team/job-store.js`
+- [x] 6.4 Team Leader: planGoal(), selectSpecialists(), goalStatus() → `cli/working-team/leader.js`
+- [x] 6.5 /goal REPL command: new / list / status / pause / cancel → `cli/flow.js`
+- [x] 6.6 Bottom bar shows active worker names → `cli/ui.js buildBarText()`
+- [ ] 6.7 Background worker execution (run jobs outside the main REPL turn)
+- [ ] 6.8 Git worktree isolation per worker branch
+- [ ] 6.9 Agent-to-agent progress synchronization
+- [ ] 6.10 Integration review and controlled merging
+- [ ] 6.11 Working-team dashboard in web UI
+
+**35 new tests** in `test/working-team.test.js`. Total: 530 pass / 1 fail (pre-existing).
+
+### Phase 7 — Ecosystem and advanced capabilities (was Phase 6)
 
 **Priority:** P2 · **Gate:** extensibility without weakening trust.
 

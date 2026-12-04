@@ -196,7 +196,7 @@ export const KNOWN_COMMANDS = Array.from(new Set([
   'web', 'download', 'scrape', 'undo',
   'session', 'history', 'brain', 'info',
   'model', 'mode', 'character', 'char', 'c',
-  'routine', 'freemodels', 'freemodel', 'copy', 'mission',
+  'routine', 'freemodels', 'freemodel', 'copy', 'mission', 'goal',
 ]));
 
 export function closestCommand(input) {
@@ -405,12 +405,16 @@ export function setBottomBar(text, thinking = false) {
  * Shows: face | mode | team | session | model
  * Called from flow.js repl loop so the bar always reflects live state.
  */
-export function buildBarText({ mode, model, session, teamMode, teamCount } = {}) {
+export function buildBarText({ mode, model, session, teamMode, teamCount, activeWorkers = [] } = {}) {
   const modeTag = mode && mode !== 'coding' ? ` ${mode.toUpperCase()}` : '';
   const teamTag = teamMode ? ` TEAM(${teamCount ?? '?'})` : '';
   const sessTag = session ? ` ${session.slice(0, 8)}` : ' ephemeral';
   const modelTag = model ? ` ${model}` : ' auto';
-  return `${modeTag}${teamTag} │${sessTag} │${modelTag}`;
+  // Show active working-team workers in bar if any are running
+  const workerTag = activeWorkers.length > 0
+    ? ` │ workers: ${activeWorkers.slice(0, 3).join(' ')}${activeWorkers.length > 3 ? ` +${activeWorkers.length - 3}` : ''}`
+    : '';
+  return `${modeTag}${teamTag} │${sessTag} │${modelTag}${workerTag}`;
 }
 
 /**

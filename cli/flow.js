@@ -2012,6 +2012,106 @@ async function main() {
       return;
     }
 
+    if (line.startsWith('/goal')) {
+      const parts = line.trim().split(/\s+/);
+      const sub = (parts[1] ?? '').toLowerCase();
+      const { planGoal, goalStatus, formatGoalStatus } = await import('./working-team/leader.js');
+      const { listGoals, loadGoal } = await import('./working-team/job-store.js');
+      const { resourceSnapshot } = await import('./working-team/scheduler.js');
+
+      if (!sub || sub === 'list') {
+        const goals = await listGoals(cwd);
+        if (!goals.length) {
+          console.error(chalk.dim('\n  No goals yet. Start one: /goal "Build an ESP32 motor controller"\n'));
+        } else {
+          console.error(chalk.bold('\nActive goals:'));
+          for (const g of goals.slice(0, 10)) {
+            const icon = g.status === 'active' ? chalk.green('●') : chalk.dim('○');
+            console.error(`  ${icon} ${chalk.yellow(g.id.slice(0, 10))}  ${g.objective.slice(0, 60)}  ${chalk.dim(g.mode)}`);
+          }
+          console.error('');
+        }
+        return;
+      }
+
+      if (sub === 'status') {
+        const goalId = parts[2];
+        const goals = await listGoals(cwd);
+        const target = goalId ? goals.find(g => g.id.startsWith(goalId)) : goals[0];
+        if (!target) { console.error(chalk.dim('No active goals.')); return; }
+        const status = await goalStatus(cwd, target.id);
+        console.error(chalk.bold(`\nGoal: ${status.goal.objective}`));
+        console.error(chalk.dim(`ID: ${status.goal.id}  Mode: ${status.goal.mode}  Status: ${status.goal.status}`));
+        console.error(`Jobs: ${status.jobs.total} total — ${JSON.stringify(status.jobs.byStatus)}`);
+        const res = status.resources;
+        console.error(`RAM: ${res.availableMb} MB free / ${res.totalMb} MB total (${res.usedPercent}% used)`);
+        if (status.activeWorkers.length) {
+          console.error(chalk.bold('\nActive workers:'));
+          for (const w of status.activeWorkers) {
+            console.error(`  ${chalk.cyan(w.persona ?? w.specialistId)}  [${w.specialistId}]  ${w.task}`);
+          }
+        }
+        console.error('');
+        return;
+      }
+
+      if (sub === 'pause' || sub === 'cancel') {
+        const goalId = parts[2];
+        const goals = await listGoals(cwd);
+        const target = goalId ? goals.find(g => g.id.startsWith(goalId)) : goals[0];
+        if (!target) { console.error('No active goals.'); return; }
+        const goal = await loadGoal(cwd, target.id);
+        goal.status = sub === 'cancel' ? 'cancelled' : 'paused';
+        await goal.save();
+        console.error(chalk.dim(`Goal ${sub === 'cancel' ? 'cancelled' : 'paused'}: ${goal.id}`));
+        return;
+      }
+
+      // /goal "objective text" — start a new goal
+      const objectiveParts = line.replace(/^\/goal\s*/i, '').trim();
+      if (!objectiveParts) {
+        console.error(chalk.dim([
+          '\nUsage:',
+          '  /goal "Build a complete ESP32 motor controller"',
+          '  /goal list',
+          '  /goal status [id]',
+          '  /goal pause [id]',
+          '  /goal cancel [id]',
+          '',
+          'The Team Leader will analyse the objective, select specialists,',
+          'check available RAM, and launch workers resource-awarely.',
+          '',
+        ].join('\n')));
+        return;
+      }
+
+      const res = resourceSnapshot();
+      console.error(chalk.cyan(`\n  Planning goal: "${objectiveParts.slice(0, 70)}"`));
+      console.error(chalk.dim(`  System: ${res.availableMb} MB free, CPU ${res.cpuPressure}% pressure`));
+      console.error(chalk.dim('  Analysing domains and selecting specialists...\n'));
+
+      const { goal, jobs, schedule } = await planGoal({
+        cwd, objective: objectiveParts, mode: values.mode === 'coding' ? 'dev' : (values.mode ?? 'dev'),
+      });
+
+      console.error(chalk.bold(`  Goal created: ${goal.id}`));
+      console.error(chalk.dim(`  ${jobs.length} specialist(s) assigned:`));
+      for (const job of jobs) {
+        const queued = !schedule.immediate.find(w => w.id === job.id);
+        const icon = queued ? chalk.dim('  ⏳ queued') : chalk.green('  ✓ ready');
+        console.error(`${icon}  ${chalk.cyan(job.persona ?? job.specialistId)}  [${job.specialistId}]`);
+        console.error(chalk.dim(`         ${job.task.slice(0, 80)}`));
+      }
+      console.error(chalk.dim(`\n  Concurrency: ${schedule.concurrency.safe}/${jobs.length} immediate — ${schedule.concurrency.reason}`));
+      console.error(chalk.dim(`\n  Jobs persisted to .sword/jobs/${goal.id}/`));
+      console.error(chalk.dim(`  Use /goal status to track progress.`));
+      console.error(chalk.dim(`  Workers execute their tasks in the background — the agent runs them turn by turn.\n`));
+
+      // Inject goal context into the conversation so the agent is aware
+      history.push({ role: 'system', content: `Working team goal started: "${objectiveParts}"\nGoal ID: ${goal.id}\nSpecialists assigned: ${jobs.map(j => j.specialistId).join(', ')}\nUse /goal status to check progress.` });
+      return;
+    }
+
     const firstWord = line.trim().split(/\s+/)[0];
     if (firstWord.startsWith('/') && !firstWord.substring(1).includes('/')) {
       const suggest = closestCommand(line);
