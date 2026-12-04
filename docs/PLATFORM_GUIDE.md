@@ -37,9 +37,8 @@ A typical local installation exposes:
 
 | Service | Default port | Responsibility |
 |---|---:|---|
-| Root Sword API | 3101 | Lightweight API/service path used by the launcher |
-| Companion API | 3553 | Companion workspace API and persistent application services |
-| Web workbench | 3366 | Browser-based control plane |
+| Root Sword API | 3101 | Lightweight fallback API/service path |
+| Companion API + web workbench | 3553 | Production Express API and built browser control plane on one origin |
 
 Ports can be overridden through the environment variables documented in [SETUP.md](SETUP.md).
 
@@ -55,7 +54,7 @@ npm install --prefix swordcli
 ./sword.mjs up
 ```
 
-Open `http://localhost:3366` to configure the platform, then run `sword` or `sword tui` to operate agents.
+Open `http://localhost:3553` to configure the platform, then run `sword` or `sword tui` to operate agents.
 
 ## Preview boundaries
 
@@ -63,9 +62,9 @@ This release target is a complete platform preview, not a claim that every roadm
 
 - The current Working Team implementation includes specialist profiles, resource-aware scheduling, persistent goal/job records, and planning/status commands.
 - Independent background worker execution, per-worker Git worktree isolation, live agent-to-agent progress synchronization, integration review, and controlled merge workflows remain roadmap work.
-- The default launcher currently starts the web client through Vite's development server. A production static-serving launch path still needs to be verified before a production deployment claim.
+- The release launcher now builds the companion workspace when required, starts the compiled API in production mode, and serves the built web client from Express on the same origin. Cross-platform CI smoke tests verify this launch path.
 - Tool availability depends on local dependencies and configured credentials. Use `sword doctor` and the relevant status commands before relying on a tool.
 - Cross-interface configuration synchronization is partial. MCP now uses a shared machine-wide file with project-level TUI overrides; providers, knowledge, skills, and agent profiles still require a domain-by-domain audit and integration tests.
-- The web Workbench currently exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. This UI responsibility needs to be aligned before calling the release fully coherent.
+- The web Workbench still exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. Re-aligning the Workbench navigation and removing or demoting that execution surface remains a product polish item.
 
 See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and the [master roadmap](../plan.md) for verified gaps and planned work.
