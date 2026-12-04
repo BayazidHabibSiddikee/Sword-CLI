@@ -38,21 +38,23 @@ const WEB_PORT = SWORDCLI_PORT;
 function swordToken() {
   if (process.env.SWORD_TOKEN?.trim()) return process.env.SWORD_TOKEN.trim();
   try {
-    return execSync(`node -e "
-      const fs = require('fs');
-      const path = require('path');
-      const dbPath = path.join('${SWORD_SERVER_DIR}', 'data', 'sword.db');
-      const keyPath = path.join('${SWORD_SERVER_DIR}', 'data', 'db.key');
-      if (!fs.existsSync(dbPath)) process.exit(0);
-      const db = require('better-sqlite3-multiple-ciphers')(dbPath, { readonly: true });
-      if (fs.existsSync(keyPath)) {
-        db.pragma(\\"key = '\\" + fs.readFileSync(keyPath, 'utf8').trim() + \\"'\\");
-      }
-      db.pragma('busy_timeout = 2000');
-      const row = db.prepare(\\"SELECT value FROM settings WHERE key='api_token'\\").get();
-      if (row) console.log(row.value);
-    "`, { cwd: SWORD_SERVER_DIR, encoding: 'utf8' }).trim();
-  } catch (e) {
+    const dbPath = join(SWORD_SERVER_DIR, 'data', 'sword.db');
+    const keyPath = join(SWORD_SERVER_DIR, 'data', 'db.key');
+    const script = [
+      "const fs = require('node:fs');",
+      "const Database = require('better-sqlite3-multiple-ciphers');",
+      "const [dbPath, keyPath] = process.argv.slice(1);",
+      "if (!fs.existsSync(dbPath)) process.exit(0);",
+      "const db = new Database(dbPath, { readonly: true });",
+      "if (fs.existsSync(keyPath)) db.pragma(`key = '${fs.readFileSync(keyPath, 'utf8').trim()}'`);",
+      "db.pragma('busy_timeout = 2000');",
+      "const row = db.prepare(\"SELECT value FROM settings WHERE key='api_token'\").get();",
+      "if (row) console.log(row.value);",
+    ].join('\\n');
+    return execFileSync(process.execPath, ['-e', script, dbPath, keyPath], {
+      cwd: SWORD_SERVER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
     return '';
   }
 }
@@ -263,21 +265,22 @@ function warnMissingOllamaModels() {
 function sqliteOne(dbPath, sql) {
   try {
     const keyPath = join(dirname(dbPath), 'db.key');
-    return execSync(`node -e "
-      const fs = require('fs');
-      const db = require('better-sqlite3-multiple-ciphers')('${dbPath}', { readonly: true });
-      if (fs.existsSync('${keyPath}')) {
-        db.pragma(\\"key = '\\" + fs.readFileSync('${keyPath}', 'utf8').trim() + \\"'\\");
-      }
-      db.pragma('busy_timeout = 2000');
-      const stmt = db.prepare(\\"${sql}\\");
-      const row = stmt.get();
-      if (row) {
-        const keys = Object.keys(row);
-        if (keys.length > 0) console.log(row[keys[0]]);
-      }
-    "`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
-  } catch { return ''; }
+    const script = [
+      "const fs = require('node:fs');",
+      "const Database = require('better-sqlite3-multiple-ciphers');",
+      "const [dbPath, keyPath, sql] = process.argv.slice(1);",
+      "const db = new Database(dbPath, { readonly: true });",
+      "if (fs.existsSync(keyPath)) db.pragma(`key = '${fs.readFileSync(keyPath, 'utf8').trim()}'`);",
+      "db.pragma('busy_timeout = 2000');",
+      "const row = db.prepare(sql).get();",
+      "if (row) { const keys = Object.keys(row); if (keys.length) console.log(row[keys[0]]); }",
+    ].join('\\n');
+    return execFileSync(process.execPath, ['-e', script, dbPath, keyPath, sql], {
+      cwd: SWORDCLI_SERVER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
 }
 
 async function swordcliKeyWorks(key) {
