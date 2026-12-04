@@ -48,8 +48,7 @@ SwordCLI is being developed as a local-first technical workbench for software de
 
 - 🤖 **Multi-Provider LLM Routing**: Supports OpenAI-compatible endpoints, custom remote Sword backends, and includes a **free built-in fallback provider (g4f)** so you are never left without AI.
 - 👥 **Multi-Agent Teamwork Mode**: Enable `/team` to spin up a round-robin discussion between specialized agent personas to tackle complex architectural problems.
-- 🔌 **Model Context Protocol (MCP) Integration**: Natively discover, configure, and invoke external MCP servers directly from the CLI (`sword mcp list`, `sword mcp add`). Web UI now supports adding MCP connectors with URL, command, args, and environment variables configuration.
-- 🌐 **Web UI MCP Connectors**: New web dashboard interface for managing MCP connectors with visual configuration of URL, command, args, and environment variables - built for engineers and hackers.
+- 🔌 **Model Context Protocol (MCP) Integration**: Configure and invoke stdio MCP servers from the CLI (`sword mcp list`, `sword mcp add`). The companion web UI also has a visual stdio MCP configuration editor (command, args, environment, and working directory). The web and root TUI MCP stores are not yet synchronized; see the [Platform Guide](docs/PLATFORM_GUIDE.md).
 - 🧠 **RAG & Web Search Engine**: Built-in retrieval-augmented generation and live DuckDuckGo web search to pull in current documentation and internet context without leaving the terminal.
 - 🛡️ **Hardened Interactive REPL**: Features dynamic tab-completion for commands, models, characters, and routines. Robust crash handling protects your persistent `.flow` sessions.
 - 🎭 **Dynamic Character Personas**: Inject custom system prompts and behaviors using the `--persona` flag to tailor the AI's coding style and personality.
