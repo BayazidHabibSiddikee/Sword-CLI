@@ -13,8 +13,8 @@
 ### K-03 — Companion workspace README carries upstream product identity
 `swordcli/README.md` contains upstream repository, domain, release, and provider claims. It can mislead contributors into treating the nested workspace as an independently maintained upstream project. Root README and current architecture docs should be authoritative for this repository.
 
-### K-04 — Web Workbench still exposes agent execution
-`WorkbenchPage.tsx` wraps `AgentPage` and exposes full, read-only, and chat tool profiles. The intended product responsibility is different: the web workbench is the control plane for configuring agents and integrations; the TUI is the primary operational surface for agentic work. Re-align the web navigation and Workbench before describing the interfaces as having cleanly separated responsibilities.
+### K-04 — Persistent global agent profiles are not yet implemented
+The Workbench has been changed to a configuration dashboard, and the separate Agents page edits existing session settings (model, system prompt, turn limits, denied tools) and shared MCP configuration without exposing the chat execution surface. New sessions and agentic execution remain TUI-first. What is still missing is a durable, global agent-profile resource that can be created and managed independently of an execution session, then consumed consistently by the TUI.
 
 ### K-05 — Cross-platform launcher still needs full release-matrix verification
 The release branch now starts the compiled companion API in production mode and serves the built client from Express on the same origin (default port 3553). The launcher also uses Windows process-tree termination and Windows-aware executable lookup. The Platform Compatibility workflow is the release gate for clean Windows, macOS, and Linux installs and full-stack startup; do not claim an OS supported until its matrix job is green.
