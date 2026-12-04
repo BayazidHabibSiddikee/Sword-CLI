@@ -16,14 +16,14 @@
 ### K-04 — Web Workbench still exposes agent execution
 `WorkbenchPage.tsx` wraps `AgentPage` and exposes full, read-only, and chat tool profiles. The intended product responsibility is different: the web workbench is the control plane for configuring agents and integrations; the TUI is the primary operational surface for agentic work. Re-align the web navigation and Workbench before describing the interfaces as having cleanly separated responsibilities.
 
-### K-05 — Web launcher starts Vite in development mode
-`sword.mjs` starts the client with `vite --port ...`, not a production static server. The Express companion API can serve `client/dist`, but the default launcher still starts the Vite development server on port 3366. Define and test a production launch path before presenting the source preview as a production deployment.
+### K-05 — Cross-platform launcher still needs full release-matrix verification
+The release branch now starts the compiled companion API in production mode and serves the built client from Express on the same origin (default port 3553). The launcher also uses Windows process-tree termination and Windows-aware executable lookup. The Platform Compatibility workflow is the release gate for clean Windows, macOS, and Linux installs and full-stack startup; do not claim an OS supported until its matrix job is green.
 
 ### K-06 — Agent profiles are not yet a shared control-plane resource
 The companion web agent API stores per-session model, system prompt, tool allow/deny, character, and voice settings in its own database. The root TUI loads personas and working specialists from its own source/config paths. There is not yet a durable agent-profile contract that the web control plane can configure and the root TUI can consume. Separate persistent agent profiles from execution sessions and add cross-interface tests.
 
-### K-07 — MCP configuration bridge requires final verification
-The release branch now writes web-managed MCP servers to `~/.config/sword/mcp.json`, which the root TUI reads as its machine-wide fallback after project `.sword/mcp.json`. Legacy companion config is migrated on first read. The new bridge has a regression test; keep it as a release gate until CI passes.
+### K-07 — MCP configuration bridge is implemented; cross-platform verification remains
+The release branch writes web-managed MCP servers to the machine-wide Sword MCP config, which the root TUI reads after project `.sword/mcp.json`. Legacy companion config is migrated on first read. The bridge has a regression test; the Windows/macOS/Linux release matrix must also pass.
 
 ## 2. Product capabilities not yet verified as dedicated integrations
 
@@ -45,11 +45,18 @@ Do not describe these as built-in features until there is an adapter, dependency
 - Reconcile package requirements and the install story for the root CLI and companion workspace.
 - Add a repeatable end-to-end smoke test for the launcher and companion UI.
 
-## 4. Verification notes
+## 4. Cross-platform and packaging notes
+
+- The supported distribution target for this preview is a Node.js source install (Node 22+) with the TUI, companion API, and browser workbench.
+- The Electron desktop shell is experimental, has no committed desktop lockfile, and currently configures macOS ARM64 and Windows x64 only; there is no Linux desktop installer. Do not advertise Electron installers as part of this release.
+- Windows Git checkout needs `core.longpaths=true`; the compatibility workflow sets this before checkout. Machine-specific absolute symlinks have been removed from the release branch.
+- Native SQLite dependencies must install and load on each supported OS; the compatibility workflow verifies this by running tests and starting the real services.
+
+## 5. Verification notes
 
 Current source includes:
 - `cli/executor.js` for loop detection, bounded read-only execution, sequential mutation handling, and ordered result folding.
 - `cli/tools.js` for local tool definitions and file/command execution.
 - `test/loop-detection.test.js` and `test/tools-atomic-write.test.js` for regressions associated with previously documented defects.
 
-This note does **not** claim the full test suite was run during the documentation update.
+This note is a source-inspection snapshot. The release candidate is not ready until the latest CI and Platform Compatibility workflow runs are green on all three operating systems.
