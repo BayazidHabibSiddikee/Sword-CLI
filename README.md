@@ -110,7 +110,7 @@ npm install --prefix swordcli
 ./sword.mjs up
 ```
 
-Open **http://localhost:3366** for setup and administration. Configure providers, agents, documents, APIs, MCP servers, and skills there; then use `sword` / `sword tui` in the terminal for agentic work. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
+Open **http://localhost:3366** for setup and administration. Configure the companion workspace there, then use `sword` / `sword tui` in the terminal for agentic work. Some settings are not yet synchronized with the root TUI; notably, web-configured MCP servers do not automatically appear in the TUI. See the [Platform Guide](docs/PLATFORM_GUIDE.md) for the current boundaries. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
 
 ## 💻 Usage & Commands
 
