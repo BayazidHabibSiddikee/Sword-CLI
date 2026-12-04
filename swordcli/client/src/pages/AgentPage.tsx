@@ -496,7 +496,7 @@ function NewSessionForm({
 
 // ---- Session settings ----
 
-function SessionSettings({
+export function SessionSettings({
   session, models, mcpServers, onMcp, mcpBusy, onSaved, onClose,
 }: {
   session: AgentSession
