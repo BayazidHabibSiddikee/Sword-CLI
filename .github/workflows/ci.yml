@@ -48,12 +48,11 @@ jobs:
         # Use npm ci with the committed swordcli/package-lock.json.
         # 'npm ci --prefix swordcli' reads swordcli/package-lock.json correctly.
         run: npm ci --prefix swordcli
-      - name: TypeScript type-check
-        run: cd swordcli/server && npx tsc --noEmit
+      - name: Install media test runtimes
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - name: Build companion server
+        run: npm run build --prefix swordcli/server
       - name: swordcli server tests
         run: npm test --prefix swordcli
       - name: swordcli client build
-        # Best-effort: Vite + Tailwind CSS v4 plugin may need optional native deps.
-        # A build failure here does not block shipping the CLI.
         run: npm run build --prefix swordcli/client
-        continue-on-error: true
