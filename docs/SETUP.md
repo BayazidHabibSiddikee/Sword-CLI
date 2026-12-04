@@ -45,7 +45,7 @@ sword status       # verify all services are up
 sword doctor       # diagnose any problems
 ```
 
-Open **http://localhost:3366** in your browser. Use the web workbench to configure providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. Both interfaces share the same local platform services and configuration.
+Open **http://localhost:3366** in your browser. Use the web workbench to configure the companion platform's providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. Important: some settings still use separate stores. In particular, MCP servers configured in the web UI are not automatically loaded by the root TUI yet; see [Platform Guide](PLATFORM_GUIDE.md) before assuming a setting is shared.
 
 ## 4. Run without the full stack
 
@@ -79,7 +79,7 @@ npm test
 npm test --prefix swordcli
 
 # TypeScript type-check
-cd swordcli/server && npx tsc --noEmit
+(cd swordcli/server && npx tsc --noEmit)
 
 # Full CI smoke (pack dry-run + coverage)
 npm run ci
