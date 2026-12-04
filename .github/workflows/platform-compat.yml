@@ -1,0 +1,42 @@
+name: Platform Compatibility
+
+on:
+  push:
+    branches: [main, 'release/**']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  source-platform:
+    name: Source install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            sword-server/package-lock.json
+            swordcli/package-lock.json
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install minimal backend dependencies
+        run: npm ci --prefix sword-server
+      - name: Install companion workspace dependencies
+        run: npm ci --prefix swordcli
+      - name: Root CLI tests
+        run: npm test
+      - name: Companion API tests
+        run: npm test --prefix swordcli
+      - name: Build production companion API and web client
+        run: npm run build --prefix swordcli
+      - name: Production API + web smoke
+        run: node scripts/smoke-platform.mjs
