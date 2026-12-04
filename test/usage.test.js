@@ -54,6 +54,18 @@ test('a turn appends one JSON line to .sword/usage.jsonl with the documented fie
 
 test('usage.jsonl is created 0600 and re-hardened on every append', async t => {
   const cwd = await workspace(t);
+  const tracker = createUsageTracker({ cwd });
+  await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
+  const file = join(cwd, '.sword', 'usage.jsonl');
+  assert.equal((await stat(file)).mode & 0o777, 0o600, 'usage.jsonl must be owner-only');
+
+  // appendFile's mode is ignored for an existing file, so a loosened one created
+  // by an earlier build must be repaired rather than trusted.
+  await chmod(file, 0o644);
+  await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
+  assert.equal((await stat(file)).mode & 0o777, 0o600, 'mode must be re-applied on append');
+});
+
 test('the tracker accumulates per-turn and per-session totals', async t => {
   const cwd = await workspace(t);
   const tracker = createUsageTracker({ cwd });
@@ -116,15 +128,4 @@ test('recordTurn creates .sword when absent and clamps unusable counts', async t
   assert.equal(row.tokens_in, 0, 'negative and non-numeric counts clamp to 0');
   assert.equal(row.duration_ms, 0);
   assert.equal(row.estimated, true, 'the default is "this was a guess"');
-});
-  const tracker = createUsageTracker({ cwd });
-  await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
-  const file = join(cwd, '.sword', 'usage.jsonl');
-  assert.equal((await stat(file)).mode & 0o777, 0o600, 'usage.jsonl must be owner-only');
-
-  // appendFile's mode is ignored for an existing file, so a loosened one created
-  // by an earlier build must be repaired rather than trusted.
-  await chmod(file, 0o644);
-  await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
-  assert.equal((await stat(file)).mode & 0o777, 0o600, 'mode must be re-applied on append');
 });
