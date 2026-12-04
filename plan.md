@@ -3,13 +3,13 @@
 > **Purpose:** the single source of truth for the long-term direction and sequencing of SwordCLI.
 > This roadmap is intentionally ambitious and may span 12 months or longer. It is not a promise that every integration ships in one release.
 >
-> **Current baseline:** CLI-first Node.js agent with a companion API/web workspace, multi-provider model access, sessions, approvals, local tools, MCP, retrieval/knowledge features, and multi-agent orchestration. See [Architecture](docs/ARCHITECTURE.md) for the current verified shape.
+> **Current baseline:** local-first agent platform with a web control plane for environment setup and administration, plus a TUI for agentic work. It includes a Node.js agent runtime, companion API/web workspace, multi-provider model access, sessions, approvals, local tools, MCP, retrieval/knowledge features, and early multi-agent orchestration. See [Architecture](docs/ARCHITECTURE.md) for the current verified shape.
 >
 > **Status convention:** `[x]` verified complete in source; `[~]` partial/in progress; `[ ]` planned; `[?]` requires a fresh source audit. Do not mark work complete from documentation or a passing unit test alone.
 
 ## 1. Product direction
 
-SwordCLI is a **local-first, CLI-first AI workbench for developers, security practitioners, and engineers**.
+Sword is a **local-first AI agent platform for developers, security practitioners, and engineers**, with a web control plane and an operational TUI.
 
 It should help users move from a technical question to a reproducible result:
 - understand a codebase, system, protocol, circuit, robot, or security finding;
@@ -18,7 +18,7 @@ It should help users move from a technical question to a reproducible result:
 - preserve context, evidence, decisions, and artifacts;
 - explain what happened and how to reproduce or verify it.
 
-The terminal remains the primary interface. The web/desktop companion should make sessions, tool activity, knowledge, configuration, and artifacts easier to inspect—not become a mandatory dependency for the CLI.
+The interfaces have deliberately different responsibilities: the **web workbench is the control plane** for configuring providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, projects, and platform settings. The **TUI is the operational interface** for directing agents, running tools, coding, debugging, and executing missions. Both connect to shared local services and persisted configuration. The web UI is not a replacement for agentic TUI work.
 
 ### Product pillars
 
@@ -26,7 +26,7 @@ The terminal remains the primary interface. The web/desktop companion should mak
 2. **Trustworthy tool execution** — discoverable tools, structured results, explicit approvals, scope enforcement, audit trail.
 3. **Useful technical memory** — project-aware retrieval with provenance, citations, and controlled persistence.
 4. **Specialist workspaces** — software development, security lab, embedded systems, robotics, and engineering research.
-5. **Coherent experience** — one workbench, clear navigation, keyboard-first CLI/TUI, accessible web companion.
+5. **Coherent experience** — web control plane for setup and administration; keyboard-first TUI for operational agent work.
 6. **Extensibility** — stable tool/skill contracts, MCP support, local executables, optional remote integrations.
 
 ## 2. Non-goals and guardrails
