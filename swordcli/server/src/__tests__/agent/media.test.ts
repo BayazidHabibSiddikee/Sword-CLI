@@ -2,11 +2,20 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { execSync } from 'node:child_process';
 import { initDb, getDb } from '../../db/index.js';
 import { catalogForSession, executeToolCall, builtinTools, findTool } from '../../agent/registry.js';
 import { characterRoster, resolveCharacter, characterSystemBlock } from '../../agent/characters.js';
 import { listCharacterVoices, speak, voiceForCharacter, espeakAvailable } from '../../agent/voice.js';
 import type { AgentSessionRow, ToolContext } from '../../agent/types.js';
+
+// Detect optional media binaries once at module load — skip tests when absent
+// rather than failing. CI installs ffmpeg + espeak-ng; local devs may not have them.
+function hasBin(name: string): boolean {
+  try { execSync(`which ${name}`, { stdio: 'pipe' }); return true; } catch { return false; }
+}
+const hasffmpeg = hasBin('ffmpeg');
+const hasEspeak = hasBin('espeak-ng');
 
 describe('agent media + persona layers', () => {
   let workdir: string;
@@ -32,7 +41,7 @@ describe('agent media + persona layers', () => {
     expect(r.text).toContain('Unknown video op');
   });
 
-  it('make_test_video → probe → cut pipeline works on a tmp workdir', async () => {
+  it('make_test_video → probe → cut pipeline works on a tmp workdir', { skip: hasffmpeg ? false : 'ffmpeg not installed — set up with: sudo apt install ffmpeg' }, async () => {
     const tool = findTool(catalog(), 'video_edit')!;
     const ctx = mkCtx();
 
@@ -55,7 +64,7 @@ describe('agent media + persona layers', () => {
     expect(r.ok).toBe(false);
   });
 
-  it('speak generates a wav with the session voice', async () => {
+  it('speak generates a wav with the session voice', { skip: hasEspeak ? false : 'espeak-ng not installed — set up with: sudo apt install espeak-ng' }, async () => {
     const tool = findTool(catalog(), 'speak')!;
     const r = await executeToolCall(tool, JSON.stringify({ text: 'Sword CLI is ready', say: false }), mkCtx(), 'speak');
     expect(r.ok).toBe(true);
