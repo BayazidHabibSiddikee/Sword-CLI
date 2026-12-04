@@ -4,12 +4,10 @@
  * This page lists them and shows detail on click.
  */
 import { useState } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { Target, Plus, Trash2, FileText, CheckCircle2, XCircle, PauseCircle, Clock, Loader2 } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
+import { Target, CheckCircle2, XCircle, PauseCircle, Clock, Loader2 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { apiFetch } from '@/lib/api'
 
 type MissionStatus = 'pending' | 'active' | 'paused' | 'done' | 'failed' | 'cancelled'
@@ -46,7 +44,6 @@ const STATUS_COLORS: Record<MissionStatus, string> = {
 }
 
 export default function MissionsPage() {
-  const qc = useQueryClient()
   const [selected, setSelected] = useState<string | null>(null)
   const missions = useQuery({ queryKey: ['missions'], queryFn: listMissions, retry: false })
   const items: Mission[] = missions.data?.missions ?? []
