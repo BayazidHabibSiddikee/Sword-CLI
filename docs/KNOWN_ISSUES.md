@@ -13,8 +13,11 @@
 ### K-03 — Companion workspace README carries upstream product identity
 `swordcli/README.md` contains upstream repository, domain, release, and provider claims. It can mislead contributors into treating the nested workspace as an independently maintained upstream project. Root README and current architecture docs should be authoritative for this repository.
 
-### K-04 — UI separates text-only chat and tool-enabled agent
-The React app has a SwordCLI page explicitly labelled text-only with server tools disabled and a separate Agent page for tool-enabled workflows. This creates avoidable product ambiguity. Unify the interaction model before adding more top-level pages.
+### K-04 — Web Workbench still exposes agent execution
+`WorkbenchPage.tsx` wraps `AgentPage` and exposes full, read-only, and chat tool profiles. The intended product responsibility is different: the web workbench is the control plane for configuring agents and integrations; the TUI is the primary operational surface for agentic work. Re-align the web navigation and Workbench before describing the interfaces as having cleanly separated responsibilities.
+
+### K-05 — MCP configuration is stored in two places
+The web API routes `/api/agent/mcp` to `swordcli/server/data/agent-mcp.json`. The root TUI loads project `.sword/mcp.json` and user `~/.config/sword/mcp.json` through `cli/mcpConfig.js`. A server added in the web UI is therefore not automatically visible to the root TUI. Define a shared configuration contract and add cross-interface integration tests before claiming web-to-TUI MCP setup works.
 
 ## 2. Product capabilities not yet verified as dedicated integrations
 
@@ -32,6 +35,7 @@ Do not describe these as built-in features until there is an adapter, dependency
 - Formalize project/mission context and structured evidence.
 - Map duplicate or overlapping memory/skill implementations before consolidation.
 - Define the API boundary between root CLI, `sword-server/`, and `swordcli/server/`.
+- Unify configuration and profile contracts across web and TUI for providers, agent profiles, documents/knowledge, MCP, and skills; verify each domain with integration tests.
 - Reconcile package requirements and the install story for the root CLI and companion workspace.
 - Add a repeatable end-to-end smoke test for the launcher and companion UI.
 
