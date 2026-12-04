@@ -1,13 +1,13 @@
 <div align="center">
   <h1>🗡️ SwordCLI</h1>
-  <p><strong>Local-First Technical AI Agent & Terminal Workbench</strong></p>
+  <p><strong>Local-First AI Agent Platform · Web Control Plane + Agentic TUI</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
   [![Node.js Version](https://img.shields.io/badge/Node.js-v22+-green.svg)](https://nodejs.org/)
   [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
   <p>
-    An intelligent, context-aware command-line AI assistant powered by multiple LLM providers, Model Context Protocol (MCP), dynamic character personas, and multi-agent teamwork architectures. 
+    A local-first agent platform with a web control plane for configuring agents and integrations, and a terminal workbench for directing real agentic work. 
   </p>
 </div>
 
@@ -15,9 +15,19 @@
 
 ## 🚀 Why SwordCLI?
 
-**SwordCLI** (formerly Character-Flow) bridges the gap between your local development environment and advanced AI reasoning. It operates entirely within your terminal, utilizing a robust interactive REPL with rich tab-completion, persistent local sessions, and a built-in fallback system that ensures you always have an AI provider available—even for free.
+**Sword** (formerly Character-Flow) is a local-first AI agent platform. It separates configuration from execution: the browser is the control room, while the TUI is where the operator directs agents and performs technical work.
 
-Whether you need a **Local AI coding assistant**, a **multi-agent workflow orchestrator**, or a seamless way to integrate **Model Context Protocol (MCP)** tools, SwordCLI provides a hardened, developer-first experience.
+The platform combines multiple LLM providers, project-aware knowledge, documents, APIs, MCP servers, skills, permissions, persistent sessions, and specialist agent workflows. It is designed to run on a developer's own machine or persistent server; the web interface is not a hosted cloud service.
+
+
+## The two interfaces
+
+| Interface | Purpose | Typical work |
+|---|---|---|
+| **Web workbench** | Configure and administer the agent environment | Providers and API keys, agent/persona setup, documents and knowledge, MCP servers, skills, integrations, projects, and platform settings |
+| **TUI** | Operate the agents and execute work | Prompting and steering agents, coding, debugging, tool approvals, missions, engineering workflows, and agentic task execution |
+
+Both interfaces connect to the same local platform services and persisted configuration. Configure the environment in the browser, then use the TUI as the primary operational surface. The web workbench is not intended to replace the TUI's agentic workflow.
 
 ## Product roadmap and contributor docs
 
@@ -82,16 +92,22 @@ npm install
 npm link
 ```
 
-### Option 2: Full-Stack Companion (Self-Hosted Backend + Web UI)
+### Option 2: Complete Platform (Recommended)
 
-If you want to run the companion Express API, local SQLite database, and React/Vite dashboard alongside the CLI:
+Install both dependency sets, then start the local API, agent services, and web control plane:
 
 ```bash
-# Start the full stack (Backend + CLI Agent + Web UI)
+# Root TUI / agent runtime
+npm install
+
+# Web control plane + companion API
+npm install --prefix swordcli
+
+# Start the complete local stack
 ./sword.mjs up
 ```
 
-> **Note:** The root CLI and companion workspace have separate dependency installation paths. Install the root dependencies with `npm install` and the companion workspace with `npm install --prefix swordcli` before starting the full stack. The companion backend (`swordcli/server`) uses a persistent Express server, local encrypted SQLite storage, and background timers, so it requires a persistent Node.js host (VPS, Docker, or local machine) rather than serverless-only hosting.
+Open **http://localhost:3366** for setup and administration. Configure providers, agents, documents, APIs, MCP servers, and skills there; then use `sword` / `sword tui` in the terminal for agentic work. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
 
 ## 💻 Usage & Commands
 
