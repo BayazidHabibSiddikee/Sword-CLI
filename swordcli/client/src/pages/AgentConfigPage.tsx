@@ -85,7 +85,7 @@ export default function AgentConfigPage() {
             <div key={index} className="grid gap-2 rounded-lg border p-3 md:grid-cols-[1fr_1fr_1.5fr_auto]">
               <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={server.name} aria-label="MCP server name" onChange={e => setMcpServers(prev => prev.map((item, i) => i === index ? { ...item, name: e.target.value } : item))} placeholder="Server name" />
               <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={server.command} aria-label="MCP command" onChange={e => setMcpServers(prev => prev.map((item, i) => i === index ? { ...item, command: e.target.value } : item))} placeholder="Command (node, npx…)" />
-              <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={(server.args ?? []).join(' ')} aria-label="MCP arguments" onChange={e => setMcpServers(prev => prev.map((item, i) => i === index ? { ...item, args: e.target.value.split(/\\s+/).filter(Boolean) } : item))} placeholder="Arguments" />
+              <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={(server.args ?? []).join(' ')} aria-label="MCP arguments" onChange={e => setMcpServers(prev => prev.map((item, i) => i === index ? { ...item, args: e.target.value.split(/\s+/).filter(Boolean) } : item))} placeholder="Arguments" />
               <Button variant="ghost" size="icon" aria-label={`Remove ${server.name}`} onClick={() => setMcpServers(prev => prev.filter((_, i) => i !== index))}><Trash2 className="size-4" /></Button>
             </div>
           ))}
@@ -94,7 +94,7 @@ export default function AgentConfigPage() {
             <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={newMcp.command} onChange={e => setNewMcp(prev => ({ ...prev, command: e.target.value }))} placeholder="Command" />
             <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={newMcp.args} onChange={e => setNewMcp(prev => ({ ...prev, args: e.target.value }))} placeholder="Arguments (space-separated)" />
             <Button variant="outline" size="sm" disabled={!newMcp.name.trim() || !newMcp.command.trim()} onClick={() => {
-              setMcpServers(prev => [...prev, { name: newMcp.name.trim(), command: newMcp.command.trim(), args: newMcp.args.trim() ? newMcp.args.trim().split(/\\s+/) : [] }])
+              setMcpServers(prev => [...prev, { name: newMcp.name.trim(), command: newMcp.command.trim(), args: newMcp.args.trim() ? newMcp.args.trim().split(/\s+/) : [] }])
               setNewMcp({ name: '', command: '', args: '' })
             }}><Plus className="mr-1 size-3.5" /> Add</Button>
           </div>
