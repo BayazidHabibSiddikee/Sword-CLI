@@ -164,9 +164,9 @@ The interfaces have deliberately different responsibilities: the **web workbench
 - All adapters: availability check, structured LabResult, error-not-throw on missing tool or bad args
 - `sword lab` subcommand for status and running actions from CLI
 
-**Tests:** 490 pass / 1 fail (pre-existing)
+**Tests:** historical snapshot only; use the current GitHub Actions release-candidate run for authoritative status.
 
-### Phase 5 — Unified UI/UX
+### Phase 5 — Web control plane + TUI-first operational UX
 
 **Priority:** P1 · **Gate:** users understand where to work and what the agent is doing.
 
@@ -178,6 +178,11 @@ The interfaces have deliberately different responsibilities: the **web workbench
 - [x] Add Engineering Lab page with tool status and CLI command reference. → `EngineeringLabPage.tsx`
 - [x] Add Missions page with list/detail view. → `MissionsPage.tsx`
 - [x] Legacy /sword and /agent routes redirect to /workbench — no duplicate confusion.
+- [ ] Re-scope the web Workbench as the control plane for agent profiles and configuration; keep the TUI as the primary agentic execution surface.
+- [ ] Add persistent agent-profile CRUD, distinct from ephemeral agent sessions.
+- [ ] Define one shared configuration contract for providers, agent profiles, documents/knowledge, MCP, and skills.
+- [ ] Bridge web-managed configuration into the root TUI and add cross-interface integration tests for every domain.
+- [ ] Move or de-emphasize web chat/tool execution so the browser is not presented as the primary operational interface.
 - [ ] Live activity timeline for tool calls, approvals, jobs. → Phase 5 continuation.
 - [ ] Right-side inspector for model, project, permissions, mission state. → Phase 5 continuation.
 - [ ] Explicit approval drawer with risk and scope details. → Phase 5 continuation.
