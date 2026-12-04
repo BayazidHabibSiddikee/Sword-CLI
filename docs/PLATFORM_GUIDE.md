@@ -63,6 +63,7 @@ This release target is a complete platform preview, not a claim that every roadm
 
 - The current Working Team implementation includes specialist profiles, resource-aware scheduling, persistent goal/job records, and planning/status commands.
 - Independent background worker execution, per-worker Git worktree isolation, live agent-to-agent progress synchronization, integration review, and controlled merge workflows remain roadmap work.
+- The default launcher currently starts the web client through Vite's development server. A production static-serving launch path still needs to be verified before a production deployment claim.
 - Tool availability depends on local dependencies and configured credentials. Use `sword doctor` and the relevant status commands before relying on a tool.
 - Cross-interface configuration synchronization is incomplete. MCP configuration is one verified example of separate stores; providers, knowledge, skills, and agent profiles require a domain-by-domain audit.
 - The web Workbench currently exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. This UI responsibility needs to be aligned before calling the release fully coherent.
