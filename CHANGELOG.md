@@ -7,7 +7,7 @@ All notable changes to Sword are documented here.
 ### Product direction
 - Clarify the web workbench as the control plane for provider, agent, document, API, MCP, skill, integration, and project setup.
 - Clarify the TUI as the operational interface for directing agents and performing agentic work.
-- Document that both interfaces use the same local platform services and persisted configuration.
+- Document the intended shared-platform contract and explicitly record configuration domains that still use separate stores.
 
 ### Reliability and release engineering
 - Fix MCP timeout handling so awaited timeout promises keep the Node.js event loop alive until their deadline.
