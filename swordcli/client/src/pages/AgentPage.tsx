@@ -11,10 +11,10 @@ import { Badge } from '@/components/ui/badge'
 import {
   apiFetch,
 } from '@/lib/api'
-import type { AgentSession, AgentSseEvent, AgentMcpServer, AgentStreamHandle } from '@/lib/agent'
+import type { AgentSession, AgentSseEvent, AgentStreamHandle } from '@/lib/agent'
 import {
   listSessions, createSession, getSession, patchSession, deleteSession,
-  getMcpConfig, putMcpConfig, reloadMcp, streamMessage, listTools, listCharacters,
+  streamMessage, listTools, listCharacters,
 } from '@/lib/agent'
 
 // ---- Chat transcript state ----
@@ -125,11 +125,6 @@ export default function AgentPage() {
   })
   const models: { modelId: string; displayName: string; platform: string }[] = modelsData ?? []
 
-  const { data: mcpConfig } = useQuery({
-    queryKey: ['agent', 'mcp'],
-    queryFn: getMcpConfig,
-  })
-
   const { data: toolList } = useQuery({
     queryKey: ['agent', 'tools', selectedId],
     queryFn: () => listTools(selectedId ?? undefined),
@@ -161,18 +156,6 @@ export default function AgentPage() {
       }
     },
   })
-  const mcpMut = useMutation({
-    mutationFn: async (servers: AgentMcpServer[]) => {
-      const saved = await putMcpConfig(servers)
-      await reloadMcp()
-      return saved
-    },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['agent', 'mcp'] })
-      qc.invalidateQueries({ queryKey: ['agent', 'tools'] })
-    },
-  })
-
   // ---- Send a message + stream events into the transcript ----
   const send = useCallback((text: string) => {
     if (!selectedId || streaming || !text.trim()) return
