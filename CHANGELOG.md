@@ -50,7 +50,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Team Leader: `planGoal()` selects specialists by mode + domain keywords
 
 **Companion web workbench (Phase 5)**
-- Collapsible sidebar: Workbench, Missions, Security Lab, Engineering Lab, Knowledge, Connections, Settings
+- Collapsible sidebar: Workbench, Agents, Missions, Security Lab, Engineering Lab, Knowledge, Connections, Settings
+- Workbench is the configuration control plane; agent session configuration is separated from the chat execution surface
 - Command palette (Ctrl+K) with fuzzy search
 - Connections page: Telegram, Discord, Slack, Webhook, Gmail, MCP connectors
 - Obsidian + electric-blue design tokens, consistent across light and dark modes
