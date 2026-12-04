@@ -186,6 +186,6 @@ test('save is atomic — file is mode 0600', async () => {
     const { lstatSync } = await import('node:fs');
     const stat = lstatSync(join(dir, '.sword/missions', `${m.id}.json`));
     // 0o600 = owner read+write only
-    assert.equal(stat.mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal(stat.mode & 0o777, 0o600);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
