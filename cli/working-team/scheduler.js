@@ -79,12 +79,15 @@ export function calculateSafeConcurrency(proposed) {
 
   let allocated = 0;
   let count = 0;
+  // Build the set of IDs that fit, then preserve original ordering for the caller
+  const fittingIds = new Set();
   for (const worker of sorted) {
     const cost = worker.ramEstimateMb ?? DEFAULT_WORKER_RAM_MB;
     if (allocated + cost > usable) break;
     if (count >= MAX_CONCURRENT) break;
     allocated += cost;
     count++;
+    if (worker.id !== undefined) fittingIds.add(worker.id);
   }
 
   // Reduce by CPU pressure
@@ -99,6 +102,8 @@ export function calculateSafeConcurrency(proposed) {
 
   return {
     safe: count,
+    // fittingIds used by scheduleWorkers to preserve original order
+    _fittingIds: fittingIds,
     reason: `${avail} MB available, ${reserve} MB reserved, ${usable} MB usable → ${count} worker(s) fit.`,
     availableRamMb: avail, reserveRamMb: reserve,
   };
@@ -113,8 +118,21 @@ export function calculateSafeConcurrency(proposed) {
  */
 export function scheduleWorkers(workers) {
   const concurrency = calculateSafeConcurrency(workers);
-  const immediate = workers.slice(0, concurrency.safe);
-  const queued = workers.slice(concurrency.safe);
+  // Use _fittingIds to split in original order (not sorted order)
+  // so the caller gets workers in the order they were requested.
+  let immediate, queued;
+  if (concurrency._fittingIds && concurrency._fittingIds.size > 0) {
+    immediate = workers.filter(w => w.id !== undefined && concurrency._fittingIds.has(w.id));
+    queued    = workers.filter(w => w.id === undefined || !concurrency._fittingIds.has(w.id));
+    // Fallback for workers without ids: take first concurrency.safe by index
+    if (immediate.length === 0) {
+      immediate = workers.slice(0, concurrency.safe);
+      queued    = workers.slice(concurrency.safe);
+    }
+  } else {
+    immediate = workers.slice(0, concurrency.safe);
+    queued    = workers.slice(concurrency.safe);
+  }
   return { immediate, queued, concurrency };
 }
 
@@ -129,14 +147,21 @@ export function canLaunchNext(activeWorkers, candidate) {
   const avail = availableRamMb();
   const reserve = SYSTEM_RESERVE_MB;
   const usable = Math.max(0, avail - reserve);
+  // Account for all currently-active workers' RAM, not just estimates
   const inUse = activeWorkers.reduce((sum, w) => sum + (w.ramEstimateMb ?? DEFAULT_WORKER_RAM_MB), 0);
   const cost = candidate.ramEstimateMb ?? DEFAULT_WORKER_RAM_MB;
   const fits = inUse + cost <= usable && activeWorkers.length < MAX_CONCURRENT;
   return {
     fits,
+    activeCount: activeWorkers.length,
+    inUseMb: inUse,
+    candidateMb: cost,
+    usableMb: usable,
     reason: fits
       ? `${usable - inUse} MB headroom, cost ${cost} MB — OK to launch`
-      : `Only ${usable - inUse} MB headroom but worker needs ${cost} MB — wait`,
+      : inUse + cost > usable
+        ? `Only ${usable - inUse} MB headroom but worker needs ${cost} MB — wait`
+        : `Already at MAX_CONCURRENT (${MAX_CONCURRENT}) — wait`,
   };
 }
 

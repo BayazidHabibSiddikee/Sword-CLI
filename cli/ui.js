@@ -309,7 +309,9 @@ export function banner(opts) {
   // If not a TTY just return the static text — no animation
   if (!process.stderr.isTTY) return staticBanner;
 
-  // Animate: print frames in-place, then replace with static header
+  // Animate: print frames in-place, then replace with static header.
+  // Returns a Promise so the caller can await it — the REPL must not start
+  // until the animation finishes (concurrent stderr writes corrupt PTY output).
   let f = 0;
   process.stderr.write('\n');
   const draw = () => {
@@ -319,15 +321,14 @@ export function banner(opts) {
   };
   draw();
   const iv = setInterval(draw, 100);
-  setTimeout(() => {
-    clearInterval(iv);
-    // Clear the sword line and print the full static banner
-    process.stderr.write('\r\x1b[2K'); // erase the animation line
-    process.stderr.write(staticBanner + '\n');
-  }, 1200);
-
-  // Return empty string — the banner prints itself async
-  return '';
+  return new Promise(resolve => {
+    setTimeout(() => {
+      clearInterval(iv);
+      process.stderr.write('\r\x1b[2K');
+      process.stderr.write(staticBanner + '\n');
+      resolve('');
+    }, 1200);
+  });
 }
 
 // ── Status Bar / Bottom Bar (Persistent TUI) ─────────────────────────────────
@@ -375,13 +376,18 @@ function drawBottomBar() {
 
 export function initBottomBar() {
   if (!process.stderr.isTTY) return;
-  isTUI = true;
   const rows = process.stderr.rows;
+  // Guard: if rows is undefined or 0 (e.g. inside a PTY test harness), skip
+  // the scroll region reservation to avoid emitting \x1b[1;NaNr or \x1b[1;-1r
+  // which corrupts the terminal.
+  if (!rows || rows < 2) return;
+  isTUI = true;
   process.stderr.write(`\x1b[1;${rows - 1}r`); // Reserve bottom line
   
   process.stderr.on('resize', () => {
     if (!isTUI) return;
     const r = process.stderr.rows;
+    if (!r || r < 2) return;
     process.stderr.write(`\x1b[1;${r - 1}r`);
     drawBottomBar();
   });

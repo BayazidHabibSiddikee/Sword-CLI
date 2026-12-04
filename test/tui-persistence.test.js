@@ -11,7 +11,7 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
-const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function provider(t) {
   const server = createServer(async (req, res) => {

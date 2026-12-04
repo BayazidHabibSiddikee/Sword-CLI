@@ -25,8 +25,8 @@ function tmpDir() { return mkdtempSync(join(tmpdir(), 'sword-wt-')); }
 
 // ── Specialist profiles ───────────────────────────────────────────────────────
 
-test('SPECIALISTS has exactly 15 entries', () => {
-  assert.equal(SPECIALISTS.length, 15);
+test('SPECIALISTS has exactly 16 entries', () => {
+  assert.equal(SPECIALISTS.length, 16);
 });
 
 test('every specialist has required fields', () => {

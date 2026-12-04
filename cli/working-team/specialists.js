@@ -178,6 +178,16 @@ export const SPECIALISTS = [
     ramEstimateMb: 128,
     systemPrompt: 'You are the Integration Engineer. Review work from other agents before merging. Check for conflicts, breaking changes, missing tests, and documentation gaps. Run the full test suite. Produce a merge checklist and a go/no-go recommendation. You do not write features — you verify that completed work is safe to integrate.',
   },
+  {
+    id: 'cad-mechanical',
+    title: 'CAD / Mechanical Design Engineer',
+    description: 'FreeCAD parametric CAD, mechanical design, 3D printing, DFMA, STEP/STL.',
+    domains: ['mechanical', 'cad'],
+    allowedTools: ['list_files', 'read_file', 'search_files', 'write_file', 'edit_file', 'run_command', 'web_search', 'fetch_web'],
+    canMutate: true, canNetwork: true, canHardware: false,
+    ramEstimateMb: 384,
+    systemPrompt: 'You are the CAD/Mechanical Design Engineer. Design mechanical parts and assemblies using FreeCAD (headless Python scripting), apply DFMA tolerances and 3D printing constraints, and produce STEP/STL exports. Use sword lab freecad for verification. Generate real, openable FCStd files using the FreeCAD Python API — never stub files. Apply the mechanical-design-dfm skill.',
+  },
 ];
 
 /** Look up a specialist by id. Returns null if not found. */

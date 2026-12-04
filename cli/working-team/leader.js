@@ -42,7 +42,7 @@ export async function planGoal({ cwd, objective, mode = 'dev', maxWorkers = 5 })
     sysadmin: ['systems-eng', 'devops-eng', 'debug-specialist', 'docs-specialist', 'integration-eng'],
     embedded: ['embedded-eng', 'qa-eng', 'docs-specialist', 'integration-eng'],
     robotics: ['robotics-eng', 'embedded-eng', 'qa-eng', 'integration-eng'],
-    design:   ['embedded-eng', 'uiux-specialist', 'docs-specialist', 'integration-eng'],
+    design:   ['cad-mechanical', 'embedded-eng', 'docs-specialist', 'integration-eng'],
     dev:      ['software-dev', 'qa-eng', 'docs-specialist', 'integration-eng'],
     frontend: ['frontend-eng', 'uiux-specialist', 'qa-eng', 'integration-eng'],
     backend:  ['backend-eng', 'db-eng', 'qa-eng', 'integration-eng'],

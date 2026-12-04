@@ -728,7 +728,8 @@ async function main() {
     values.persona = undefined;
   }
   const interactive = Boolean(process.stdin.isTTY && process.stderr.isTTY);
-  if (interactive) initBottomBar();
+  // initBottomBar is called AFTER the banner animation finishes (see below)
+  // so the scroll region reservation doesn't interfere with the animation.
   if (!values.prompt && !interactive) throw new Error('Non-interactive usage requires --prompt TEXT');
   if (values.prompt !== undefined && !values.prompt.trim()) throw new Error('Prompt must not be empty');
   const cwd = await realpath(values.cwd || process.cwd());
@@ -2213,7 +2214,12 @@ async function main() {
 
   try {
     if (values.prompt) { await turn(values.prompt); return; }
-    console.error(banner({ mode: values.mode, model: provider.model, cwd, session: values.session, revision: shared?.revision }));
+    // banner() returns a Promise when animating (TTY) or a string (non-TTY).
+    // Always await so the animation finishes before the REPL prompt appears.
+    // initBottomBar() runs AFTER the banner so the scroll region is set once,
+    // cleanly, without fighting the animation's raw stderr writes.
+    await banner({ mode: values.mode, model: provider.model, cwd, session: values.session, revision: shared?.revision });
+    if (interactive) initBottomBar();
     // Show saved sessions when none is active, so user knows -c/--continue is available
     if (!values.session && !values.shared) {
       try {
