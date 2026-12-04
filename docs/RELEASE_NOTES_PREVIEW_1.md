@@ -5,7 +5,7 @@
 
 ## What this release is
 
-**Sword Platform Preview 1** is the first complete, installable release of the Sword Platform:
+**Sword Platform Preview 1** is a source-install preview of the Sword Platform:
 a local-first AI agent system with a web control plane and an agentic terminal workbench.
 
 This is not a finished product. It is a substantial, working foundation made available for
@@ -16,11 +16,10 @@ documented in `docs/KNOWN_ISSUES.md`.
 
 | Interface | Role |
 |---|---|
-| **Web workbench** (`:3366`) | Configure providers, API keys, MCP servers, connections, knowledge, and platform settings |
+| **Web workbench + companion API** (`:3553`) | Configure providers, API keys, MCP servers, connections, knowledge, and platform settings |
 | **TUI** (`sword`) | Direct agents, execute tasks, run engineering workflows, approve tool calls |
 
-The web workbench and the TUI share the same backend. MCP servers configured in the browser
-are available to the TUI. Provider keys set in the web UI are used by the TUI agent.
+The web workbench and companion API run together on one local service. MCP servers configured in the browser are available to the root TUI through the shared machine-wide config. Provider credentials, agent profiles, knowledge/documents, and skills still have incomplete cross-interface contracts; do not assume every web setting is consumed by the TUI.
 
 ## Quick start
 
@@ -33,14 +32,12 @@ npm install --prefix swordcli
 
 # Make sword available globally
 npm link
-source ~/.bashrc   # or restart your terminal
-
-# Start everything
-sword up           # starts sword-server :3101, swordcli API :3553, web UI :3366
-sword doctor       # diagnose any issues
+# Start the full local stack (PowerShell, macOS, or Linux)
+node sword.mjs up  # builds if needed; starts sword-server :3101 and production companion API/web :3553
+node sword.mjs doctor
 
 # Open the web control plane
-sword web          # or visit http://localhost:3366
+# Visit http://localhost:3553
 
 # Use the TUI
 sword              # interactive agent session
@@ -91,6 +88,12 @@ sword tui          # character-flow multi-agent TUI
 - Usage analytics
 - Settings
 
+## Platform and packaging
+
+- The supported release artifact is the complete source repository; install with Node.js 22+ on Windows, macOS, or Linux.
+- The Electron desktop shell is experimental and not part of this source preview's installer distribution. It currently has no Linux target.
+- On Windows, enable Git long paths before cloning: `git config --global core.longpaths true`.
+
 ## Known limitations
 
 **Working Team runtime is not complete**
@@ -103,9 +106,9 @@ sword tui          # character-flow multi-agent TUI
 - Provider keys: shared via the backend DB
 - Agent profiles, knowledge, and skills: not yet unified across interfaces
 
-**Web workbench is not production-ready**
-- Default launch uses Vite development server
-- Production static serving via Express is documented but not the default launcher
+**Web workbench product boundaries**
+- Production launcher serves the built web client from the companion Express API on port 3553
+- Workbench still includes an agent chat/tool surface; the TUI remains the intended primary execution interface
 
 **Media tools are optional**
 - Some companion tests require `ffmpeg` and `espeak-ng`
@@ -113,14 +116,12 @@ sword tui          # character-flow multi-agent TUI
 
 ## CI status
 
-The following must pass before the PR is merged to main:
+The release gates are defined in GitHub Actions:
 
-- ✅ Root CLI: 528+ tests, coverage gate, pack dry-run
-- ✅ Companion server: 480+ tests including media tests (requires ffmpeg + espeak-ng)
-- ✅ TypeScript type-check
-- ✅ Companion server production build
-- ✅ Web client production build
-- ✅ Production server smoke test (starts, serves `/api/ping`, serves built client)
+- Root CLI tests, coverage gate, and package dry-run on Ubuntu
+- Companion API tests and production builds on Ubuntu
+- Production launcher smoke test on Windows, macOS, and Linux (Platform Compatibility workflow)
+- Do not use historical fixed test counts; inspect the workflow runs attached to the exact release commit.
 
 ## Full changelog
 
