@@ -27,7 +27,7 @@ The platform combines multiple LLM providers, project-aware knowledge, documents
 | **Web workbench** | Configure and administer the agent environment | Providers and API keys, agent/persona setup, documents and knowledge, MCP servers, skills, integrations, projects, and platform settings |
 | **TUI** | Operate the agents and execute work | Prompting and steering agents, coding, debugging, tool approvals, missions, engineering workflows, and agentic task execution |
 
-Both interfaces connect to the same local platform services and persisted configuration. Configure the environment in the browser, then use the TUI as the primary operational surface. The web workbench is not intended to replace the TUI's agentic workflow.
+The intended product contract is one platform: configure the environment in the browser, then use the TUI as the primary operational surface. Some configuration domains still use separate stores in the current codebase; cross-interface synchronization is a release-preparation task, not something this preview should be assumed to provide automatically.
 
 ## Product roadmap and contributor docs
 
