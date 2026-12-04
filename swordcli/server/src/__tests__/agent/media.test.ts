@@ -12,7 +12,7 @@ import type { AgentSessionRow, ToolContext } from '../../agent/types.js';
 // Detect optional media binaries once at module load — skip tests when absent
 // rather than failing. CI installs ffmpeg + espeak-ng; local devs may not have them.
 function hasBin(name: string): boolean {
-  try { execSync(`which ${name}`, { stdio: 'pipe' }); return true; } catch { return false; }
+  try { execSync(process.platform === 'win32' ? `where ${name}` : `which ${name}`, { stdio: 'pipe' }); return true; } catch { return false; }
 }
 const hasffmpeg = hasBin('ffmpeg');
 const hasEspeak = hasBin('espeak-ng');
