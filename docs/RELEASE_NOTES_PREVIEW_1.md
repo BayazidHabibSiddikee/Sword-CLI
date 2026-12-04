@@ -108,7 +108,8 @@ sword tui          # character-flow multi-agent TUI
 
 **Web workbench product boundaries**
 - Production launcher serves the built web client from the companion Express API on port 3553
-- Workbench still includes an agent chat/tool surface; the TUI remains the intended primary execution interface
+- Workbench is a configuration dashboard; the separate Agents page edits existing session settings and shared MCP configuration
+- Durable global agent profiles independent of execution sessions are not yet implemented; the TUI remains the primary execution interface
 
 **Media tools are optional**
 - Some companion tests require `ffmpeg` and `espeak-ng`
