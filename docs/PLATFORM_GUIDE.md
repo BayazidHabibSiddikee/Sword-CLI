@@ -51,7 +51,7 @@ In short:
 ```bash
 npm install
 npm install --prefix swordcli
-./sword.mjs up
+node sword.mjs up
 ```
 
 Open `http://localhost:3553` to configure the platform, then run `sword` or `sword tui` to operate agents.
