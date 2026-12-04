@@ -10,11 +10,8 @@
  *   Right (desktop): inspector — model, session, active tools, permissions
  */
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Bot, Terminal, Zap, Info } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import AgentPage from './AgentPage'
 
 type Profile = 'full' | 'read-only' | 'chat'
@@ -61,7 +58,7 @@ export default function WorkbenchPage() {
       </div>
 
       {/* Agent panel — full AgentPage component, inherits the tool profile */}
-      <AgentPage toolProfile={profile} />
+      <AgentPage />
     </div>
   )
 }
