@@ -56,3 +56,16 @@ jobs:
         run: npm test --prefix swordcli
       - name: swordcli client build
         run: npm run build --prefix swordcli/client
+      - name: Smoke test production API and built web client
+        run: |
+          npm start --prefix swordcli/server > /tmp/sword-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3553/api/ping > /tmp/sword-ping.json; then
+              break
+            fi
+            sleep 1
+          done
+          test -s /tmp/sword-ping.json
+          curl -fsS http://127.0.0.1:3553/ | grep -q '<div id="root">'
