@@ -189,7 +189,8 @@ export function withTimeout(promise, ms, label = 'MCP operation') {
   let timer;
   const timeout = new Promise((_, reject) => {
     timer = setTimeout(() => reject(new Error(`${label} timed out after ${bounded}ms`)), bounded);
-    timer.unref?.();
+    // Keep this timer referenced: callers awaiting the race must receive the timeout
+    // even when the SDK promise has no other active event-loop handles.
   });
   return Promise.race([Promise.resolve(promise).finally(() => clearTimeout(timer)), timeout]);
 }
