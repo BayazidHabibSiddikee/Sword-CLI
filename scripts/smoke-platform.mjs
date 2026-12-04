@@ -47,6 +47,7 @@ const env = {
   SWORD_WEB_PORT: String(platformPort),
   SWORD_START_OLLAMA: '0',
   NODE_ENV: 'production',
+  ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
 };
 
 try {
