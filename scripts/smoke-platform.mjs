@@ -1,69 +1,69 @@
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:net';
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const serverDir = path.join(root, 'swordcli', 'server');
-const clientDist = path.join(root, 'swordcli', 'client', 'dist');
-const tempDir = await mkdtemp(path.join(tmpdir(), 'sword-platform-smoke-'));
-const envFile = path.join(tempDir, '.env');
-await writeFile(envFile, '');
 
-const probe = createServer();
-await new Promise((resolve, reject) => {
-  probe.once('error', reject);
-  probe.listen(0, '127.0.0.1', resolve);
-});
-const address = probe.address();
-const port = typeof address === 'object' && address ? address.port : 0;
-await new Promise(resolve => probe.close(resolve));
+async function freePort() {
+  const server = createServer();
+  await new Promise((resolve, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', resolve); });
+  const address = server.address();
+  const port = typeof address === 'object' && address ? address.port : 0;
+  await new Promise(resolve => server.close(resolve));
+  return port;
+}
 
-const child = spawn(process.execPath, ['dist/index.js'], {
-  cwd: serverDir,
-  env: {
-    ...process.env,
-    NODE_ENV: 'production',
-    HOST: '127.0.0.1',
-    PORT: String(port),
-    CLIENT_DIST: clientDist,
-    FREEAPI_ENV_PATH: envFile,
-    ENCRYPTION_KEY: '0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef',
-  },
-  stdio: ['ignore', 'pipe', 'pipe'],
-});
-let logs = '';
-child.stdout.on('data', chunk => { logs += chunk.toString(); });
-child.stderr.on('data', chunk => { logs += chunk.toString(); });
-let exited = false;
-child.once('exit', () => { exited = true; });
+function runSword(command, env) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, ['sword.mjs', command], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
+    let output = '';
+    child.stdout.on('data', chunk => { output += chunk.toString(); });
+    child.stderr.on('data', chunk => { output += chunk.toString(); });
+    child.once('error', reject);
+    child.once('close', code => code === 0 ? resolve(output) : reject(new Error(`sword ${command} exited ${code}:\\n${output}`)));
+  });
+}
 
-try {
-  let ready = false;
-  for (let attempt = 0; attempt < 40; attempt++) {
-    if (exited) break;
+async function waitFor(url, check, label) {
+  let lastError = 'not reachable';
+  for (let attempt = 0; attempt < 60; attempt++) {
     try {
-      const response = await fetch(`http://127.0.0.1:${port}/api/ping`, { signal: AbortSignal.timeout(1500) });
-      if (response.ok && (await response.json()).status === 'ok') { ready = true; break; }
-    } catch {}
+      const response = await fetch(url, { signal: AbortSignal.timeout(1500) });
+      if (await check(response)) return;
+      lastError = `HTTP ${response.status}`;
+    } catch (error) { lastError = error.message; }
     await new Promise(resolve => setTimeout(resolve, 500));
   }
-  if (!ready) throw new Error(`Production API did not become ready. Logs:\n${logs}`);
-  const page = await fetch(`http://127.0.0.1:${port}/`);
-  const html = await page.text();
-  if (!page.ok || !html.includes('id="root"')) {
-    throw new Error(`Production web client was not served (HTTP ${page.status}). Logs:\n${logs}`);
+  throw new Error(`${label} did not become ready: ${lastError}`);
+}
+
+const apiPort = await freePort();
+const platformPort = await freePort();
+const env = {
+  ...process.env,
+  SWORD_API_PORT: String(apiPort),
+  SWORD_BACKEND_PORT: String(platformPort),
+  SWORD_WEB_PORT: String(platformPort),
+  SWORD_START_OLLAMA: '0',
+  NODE_ENV: 'production',
+};
+
+try {
+  const output = await runSword('up', env);
+  if (!output.includes('swordcli API') || !output.includes('sword-server')) {
+    throw new Error(`Launcher did not report both services:\\n${output}`);
   }
-  console.log(`Production API and web client smoke passed on ${process.platform} (${port}).`);
+  await waitFor(`http://127.0.0.1:${platformPort}/api/ping`, async response => {
+    if (!response.ok) return false;
+    return (await response.json()).status === 'ok';
+  }, 'Companion API');
+  await waitFor(`http://127.0.0.1:${platformPort}/`, async response => {
+    if (!response.ok || !(response.headers.get('content-type') ?? '').includes('text/html')) return false;
+    return (await response.text()).includes('id="root"');
+  }, 'Production web workbench');
+  await waitFor(`http://127.0.0.1:${apiPort}/health`, async response => response.ok, 'Root Sword API');
+  console.log(`Complete Sword stack smoke passed on ${process.platform}: TUI launcher, root API, companion API, and production web UI.`);
 } finally {
-  if (!exited) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise(resolve => child.once('exit', resolve)),
-      new Promise(resolve => setTimeout(resolve, 5000)),
-    ]);
-  }
-  await rm(tempDir, { recursive: true, force: true });
+  await runSword('down', env).catch(error => console.error(`Cleanup warning: ${error.message}`));
 }
