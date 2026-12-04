@@ -11,21 +11,41 @@
 
 import { spawn } from 'node:child_process';
 import { statSync, existsSync } from 'node:fs';
-import { join, delimiter } from 'node:path';
+import { join, delimiter, extname } from 'node:path';
 
 export const OUTPUT_LIMIT = 32000;  // chars per stream
 
-/** True if `bin` is a resolvable executable. */
-export function isAvailable(bin) {
-  if (!bin) return false;
-  // Absolute or relative path
-  if (bin.includes('/') || bin.includes('\\')) return existsSync(bin);
-  // Search PATH
+/** Resolve an executable using PATH and Windows PATHEXT semantics. */
+function resolveExecutable(bin) {
+  if (!bin) return null;
+  const extensions = process.platform === 'win32'
+    ? (process.env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
+    : [''];
+  const names = process.platform === 'win32' && !extname(bin)
+    ? [bin, ...extensions.map(ext => bin + ext.toLowerCase()), ...extensions.map(ext => bin + ext.toUpperCase())]
+    : [bin];
+  const hasPath = bin.includes('/') || bin.includes('\\');
+  if (hasPath) {
+    for (const name of names) {
+      try { if (statSync(name).isFile()) return name; } catch { /* next extension */ }
+    }
+    return null;
+  }
   const paths = (process.env.PATH ?? '').split(delimiter).filter(Boolean);
   for (const dir of paths) {
-    try { if (statSync(join(dir, bin)).isFile()) return true; } catch { /* next */ }
+    for (const name of names) {
+      try {
+        const candidate = join(dir, name);
+        if (statSync(candidate).isFile()) return candidate;
+      } catch { /* next PATH entry / extension */ }
+    }
   }
-  return false;
+  return null;
+}
+
+/** True if `bin` is a resolvable executable. */
+export function isAvailable(bin) {
+  return Boolean(resolveExecutable(bin));
 }
 
 /**
@@ -44,7 +64,8 @@ export function spawnTool(bin, args, {
   extraEnv = {},
 } = {}) {
   return new Promise(resolve => {
-    if (!isAvailable(bin)) {
+    const executable = resolveExecutable(bin);
+    if (!executable) {
       resolve({ stdout: '', stderr: `${bin}: command not found`, exitCode: 127, timedOut: false, truncated: false, available: false });
       return;
     }
@@ -55,8 +76,9 @@ export function spawnTool(bin, args, {
     // ROS 2 sourcing, Python virtualenvs, and tool-specific paths.
     const childEnv = { ...env, ...extraEnv };
 
-    const child = spawn(bin, args, {
-      cwd, shell: false, detached: false,
+    const useShell = process.platform === 'win32' && /\\.(cmd|bat)$/i.test(executable);
+    const child = spawn(executable, args, {
+      cwd, shell: useShell, detached: false,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: childEnv,
     });
