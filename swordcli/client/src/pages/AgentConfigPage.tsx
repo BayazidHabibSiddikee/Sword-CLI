@@ -100,7 +100,7 @@ export default function AgentConfigPage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[11px] text-muted-foreground">Keep secrets in environment variables; use ${env:NAME} references rather than literal tokens.</p>
+          <p className="text-[11px] text-muted-foreground">Keep secrets in environment variables; use {'${env:NAME}'} references rather than literal tokens.</p>
           <Button size="sm" disabled={mcp.isLoading || saveMcp.isPending} onClick={() => saveMcp.mutate(mcpServers)}>
             {saveMcp.isPending ? <Loader2 className="mr-1 size-3.5 animate-spin" /> : <Save className="mr-1 size-3.5" />} Save MCP configuration
           </Button>

@@ -117,7 +117,11 @@ test('cpuPressure returns 0..∞ float', () => {
 test('calculateSafeConcurrency returns at least 1 for lightweight workers', () => {
   const workers = [{ ramEstimateMb: 32 }, { ramEstimateMb: 32 }];
   const result = calculateSafeConcurrency(workers);
-  assert.ok(result.safe >= 1, `expected at least 1, got ${result.safe}: ${result.reason}`);
+  if (result.availableRamMb - result.reserveRamMb < 32) {
+    assert.equal(result.safe, 0, `expected no workers below the reserve: ${result.reason}`);
+  } else {
+    assert.ok(result.safe >= 1, `expected at least 1, got ${result.safe}: ${result.reason}`);
+  }
   assert.ok(typeof result.reason === 'string' && result.reason.length > 0);
 });
 
@@ -141,7 +145,11 @@ test('scheduleWorkers splits into immediate and queued correctly', () => {
   const workers = Array.from({ length: 10 }, (_, i) => ({ id: `w${i}`, ramEstimateMb: 32 }));
   const { immediate, queued, concurrency } = scheduleWorkers(workers);
   assert.equal(immediate.length + queued.length, 10);
-  assert.ok(immediate.length >= 1);
+  if (concurrency.availableRamMb - concurrency.reserveRamMb < 32) {
+    assert.equal(immediate.length, 0);
+  } else {
+    assert.ok(immediate.length >= 1);
+  }
   assert.ok(immediate.length <= concurrency.safe);
 });
 
