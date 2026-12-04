@@ -27,7 +27,7 @@ The platform combines multiple LLM providers, project-aware knowledge, documents
 | **Web workbench** | Configure and administer the agent environment | Providers and API keys, agent/persona setup, documents and knowledge, MCP servers, skills, integrations, projects, and platform settings |
 | **TUI** | Operate the agents and execute work | Prompting and steering agents, coding, debugging, tool approvals, missions, engineering workflows, and agentic task execution |
 
-The intended product contract is one platform: configure the environment in the browser, then use the TUI as the primary operational surface. Some configuration domains still use separate stores in the current codebase; cross-interface synchronization is a release-preparation task, not something this preview should be assumed to provide automatically.
+The intended product contract is one platform: configure the environment in the browser, then use the TUI as the primary operational surface. MCP configuration is shared with the TUI through the machine-wide Sword MCP file. Agent profiles, knowledge/documents, and skills are not yet fully unified across interfaces; see the [Known Issues](docs/KNOWN_ISSUES.md) page.
 
 ## Product roadmap and contributor docs
 
@@ -106,10 +106,10 @@ npm install
 npm install --prefix swordcli
 
 # Start the complete local stack
-./sword.mjs up
+node sword.mjs up
 ```
 
-Open **http://localhost:3366** for setup and administration. Configure the companion workspace there, then use `sword` / `sword tui` in the terminal for agentic work. Some settings are not yet synchronized with the root TUI; notably, web-configured MCP servers do not automatically appear in the TUI. See the [Platform Guide](docs/PLATFORM_GUIDE.md) for the current boundaries. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
+Open **http://localhost:3553** for setup and administration. Configure the environment in the web control plane, then use `sword` / `sword tui` in the terminal for agentic work. MCP servers configured in the web UI are available to the TUI; agent profiles, knowledge/documents, and skills still have incomplete cross-interface synchronization. See the [Platform Guide](docs/PLATFORM_GUIDE.md) for the current boundaries. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
 
 ## 💻 Usage & Commands
 
@@ -175,7 +175,7 @@ Configure SwordCLI securely using environment variables or a `.env` file:
 - `SWORDCLI_TOKEN`: Secure **Sword token** (prefix: `sword-…`) for the swordcli backend. Printed on first boot at `:3553`.
 - `PORT`: Override the swordcli server port (default: `3553`).
 
-The swordcli companion backend runs on port **3553** by default. Set `PORT=3553` in your `.env` or pass `SWORD_BACKEND_PORT=3553` to `sword.mjs`.
+The companion API and production web workbench share port **3553** by default. Override it with `SWORD_BACKEND_PORT` (or the compatibility alias `SWORD_WEB_PORT`).
 
 ## 📈 Search Visibility
 *Note for contributors:* This repository is optimized for discoverability. If you are deploying the web-UI aspect of this tool to a public domain, ensure the provided `docs/robots.txt` and `docs/sitemap.xml` are hosted at the root of your domain to ensure proper indexing by Google, Bing, and other search engines.
