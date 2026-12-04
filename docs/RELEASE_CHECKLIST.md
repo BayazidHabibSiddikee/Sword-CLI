@@ -12,7 +12,8 @@ This checklist applies to the complete Sword platform source release: root TUI/a
 
 ## Build and test gates
 
-- [ ] Clean Node.js 22 install succeeds from a fresh clone.
+- [ ] Clean Node.js 22 install succeeds from a fresh clone on Windows, macOS, and Linux.
+- [ ] Windows Git checkout succeeds with long paths enabled and no machine-specific symlinks.
 - [ ] Root CLI tests pass.
 - [ ] Root coverage and package smoke checks pass.
 - [ ] Companion API tests pass.
@@ -20,7 +21,8 @@ This checklist applies to the complete Sword platform source release: root TUI/a
 - [ ] Web client production build passes.
 - [ ] Media integration tests run with ffmpeg/ffprobe and espeak-ng installed.
 - [ ] GitHub Actions is green for the release candidate commit.
-- [ ] A local smoke test starts all documented services and loads the web workbench.
+- [ ] Platform Compatibility matrix is green on `windows-latest`, `macos-latest`, and `ubuntu-latest`.
+- [ ] A cross-platform launcher smoke test starts the root API, companion API, and production web workbench.
 - [ ] The documented launch path serves the production-built web client, not Vite's development server.
 - [ ] A clean install can build and launch the full platform without relying on developer-only tooling.
 
@@ -40,6 +42,7 @@ This checklist applies to the complete Sword platform source release: root TUI/a
 - [ ] SETUP.md matches actual startup commands, ports, and environment variables.
 - [ ] CHANGELOG.md describes the exact release candidate contents.
 - [ ] Known issues and supported platforms are reviewed.
+- [ ] Electron desktop installers are explicitly excluded from this source release unless macOS, Windows, and Linux packaging is separately verified.
 - [ ] License and third-party notices are present.
 
 ## Release operation
