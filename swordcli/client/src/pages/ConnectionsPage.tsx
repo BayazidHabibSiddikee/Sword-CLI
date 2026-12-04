@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Ban, CheckCircle2, Loader2, Plus, Send, Trash2,
-  MessageCircle, Webhook, Mail, Terminal, Hash, Zap,
+  MessageCircle, Webhook, Mail, Hash, Zap,
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -173,7 +173,7 @@ export default function ConnectionsPage() {
                 onChange={e => setTarget(e.target.value)} placeholder={spec.targetHint} />
             </div>
 
-            {spec.needsToken && platform !== 'mcp' && (
+            {spec.needsToken && (
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="secret" className="text-xs font-mono text-muted-foreground">
                   {platform === 'telegram' ? 'Bot token (from @BotFather)' : 'Secret token'}
