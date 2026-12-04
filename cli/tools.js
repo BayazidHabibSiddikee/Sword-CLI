@@ -141,7 +141,9 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const full = resolve(root, input);
     const rel = relative(root, full);
     if (rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Path outside project');
-    if (await realpath(root) !== root) throw new Error('Project path must be canonical');
+    const canonicalRoot = await realpath(root);
+    const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
+    if (comparable(canonicalRoot) !== comparable(root)) throw new Error('Project path must be canonical');
     let current = root;
     for (const part of rel.split(sep).filter(Boolean)) {
       if (blocked(part)) throw new Error('Protected path');
