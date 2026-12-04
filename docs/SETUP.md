@@ -1,6 +1,6 @@
 # SwordCLI — Setup Guide
 
-> Tested on Ubuntu 22.04+ / Debian 12+ with Node.js 22. macOS (Homebrew) works the same way.
+> Release target: complete source-based platform preview. CI verifies Ubuntu 22.04+ with Node.js 22. macOS may work but is not yet a release-tested platform.
 
 ## Requirements
 
@@ -9,7 +9,9 @@
 | Node.js | ≥ 22 | `node --version` |
 | npm | ≥ 10 | bundled with Node 22 |
 | Git | any | for session checkpoints |
-| Chromium | any | for headless web search (optional but recommended) |
+| Chromium | any | Optional; used by browser-backed workflows |
+| ffmpeg + ffprobe | recent | Required for video-editing tools |
+| espeak-ng | recent | Required for generated voice notifications |
 
 ## 1. Clone and install
 
@@ -19,7 +21,7 @@ cd Sword-CLI
 npm install
 ```
 
-This installs the **root CLI** only. The companion workspace (web UI + API) needs a separate install step:
+This installs the **TUI and root agent runtime**. The web control plane and companion API have a separate dependency set:
 
 ```bash
 npm install --prefix swordcli
@@ -35,15 +37,15 @@ sword --version    # should print 1.0.0
 
 If `~/.npm-global/bin` is already on your PATH, `npm link` is enough.
 
-## 3. Start the local stack
+## 3. Start the complete local platform
 
 ```bash
-sword up           # starts sword-server :3101, swordcli API :3553, web UI :3366
+sword up           # starts API services and web control plane
 sword status       # verify all services are up
 sword doctor       # diagnose any problems
 ```
 
-Then open **http://localhost:3366** in your browser for the web dashboard.
+Open **http://localhost:3366** in your browser. Use the web workbench to configure providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. Both interfaces share the same local platform services and configuration.
 
 ## 4. Run without the full stack
 
@@ -83,7 +85,7 @@ cd swordcli/server && npx tsc --noEmit
 npm run ci
 ```
 
-Expected: root 390 pass / 1 fail (pre-existing TUI PTY test), swordcli 480 pass.
+Do not rely on fixed historical test counts. A release candidate must have a green GitHub Actions run for both jobs: root tests/coverage/package smoke, companion server tests and build, and the web client production build. The media integration tests require ffmpeg and espeak-ng.
 
 ## 7. Use a domain mode
 
