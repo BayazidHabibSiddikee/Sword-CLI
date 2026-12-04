@@ -66,7 +66,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - REA skills: rea-analysis-optimization, rea-changelog-update, rea-ci-tests-audit, rea-tool-design
 
 **Documentation**
-- `docs/SETUP.md`: Linux setup, troubleshooting table, env var reference
+- `docs/SETUP.md`: Windows/macOS/Linux source setup, troubleshooting table, env var reference
 - `docs/CONTRACTS.md`: tool, session, provider, MCP, and RAG contracts
 - `docs/PHASE6_ARCHITECTURE.md`: full design for Phases 6–15 (planning document)
 - `docs/KNOWN_ISSUES.md`: verified gaps and integration work remaining
@@ -90,8 +90,8 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
-- Web port: `3002 → 3366` throughout
-- Swordcli backend port: `3001 → 3553`
+- Production web workbench and companion API now share port `3553`; the launcher builds the client and serves static assets through Express
+- Source-install compatibility workflow targets Windows, macOS, and Linux
 - API token prefix: `freellmapi-` / `swordcli-` → `sword-`
 - Generated tokens suppressed in test environments (`NODE_ENV=test`)
 - CI now mandatory for client build and production server smoke test
@@ -102,7 +102,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Working Team background worker runtime is not yet implemented (planning only)
 - Git worktree isolation per worker is planned, not implemented
 - Agent profiles are not yet a shared control-plane resource across web + TUI
-- Web launcher starts Vite in development mode; production static serving is documented as a gap
+- Web Workbench still exposes an agent chat/tool surface although the TUI is the intended primary execution interface
+- Agent profiles, knowledge/documents, and skills are not yet fully unified between web control plane and TUI
+- Electron desktop shell remains experimental; no Linux installer is configured
 - Context compression and self-maintaining RAG are planned features (Phases 10–12)
 
 ---
