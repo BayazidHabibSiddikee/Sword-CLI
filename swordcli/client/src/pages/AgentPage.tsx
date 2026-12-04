@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X } from 'lucide-react'
+import { Bot, Plus, Trash2, Settings2, Save, Loader2, Terminal, X } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -304,11 +304,6 @@ export default function AgentPage() {
               key={session.id}
               session={session}
               models={models}
-              mcpServers={mcpConfig?.servers ?? []}
-              onMcp={async (servers) => {
-                await mcpMut.mutateAsync(servers)
-              }}
-              mcpBusy={mcpMut.isPending}
               onSaved={invalidate}
               onClose={() => setShowSettings(false)}
             />
@@ -557,7 +552,7 @@ export function SessionSettings({
 
       <div className="flex justify-end gap-2">
         <Button variant="outline" size="sm" onClick={save} disabled={saving}>
-          {saving || mcpBusy ? <Loader2 className="size-3.5 animate-spin mr-1" /> : <Save className="size-3.5 mr-1" />}
+          {saving ? <Loader2 className="size-3.5 animate-spin mr-1" /> : <Save className="size-3.5 mr-1" />}
           Save
         </Button>
       </div>
