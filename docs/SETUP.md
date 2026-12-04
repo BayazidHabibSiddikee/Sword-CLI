@@ -111,7 +111,7 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 
 | Problem | Fix |
 |---|---|
-| `sword: command not found` | `npm link && source ~/.bashrc` |
+| `sword: command not found` | Run `npm link`, restart the terminal, and add the directory from `npm config get prefix` to PATH if needed (Windows PowerShell and Unix shells). |
 | `Cannot access 'cwd' before initialization` | Update to latest main: `git pull && npm link` |
 | `No provider available` | Run `sword doctor` for exact steps |
 | `sword -c` finds no sessions | Sessions are saved in `PROJECT/.sword/*.json` — only appear after you use `--session NAME` |
