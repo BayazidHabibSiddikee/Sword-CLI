@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard, Shield, Wrench, BookOpen, Target,
+  LayoutDashboard, Shield, Wrench, BookOpen, Target, Bot,
   Plug, Settings, ChevronRight,
 } from 'lucide-react'
 import { BrandMark } from './brand-mark'
@@ -15,6 +15,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Workspace',
     items: [
       { to: '/workbench', icon: LayoutDashboard, label: 'Workbench' },
+      { to: '/agents',    icon: Bot,             label: 'Agents' },
       { to: '/missions',  icon: Target,          label: 'Missions' },
       { to: '/knowledge', icon: BookOpen,         label: 'Knowledge' },
     ],
