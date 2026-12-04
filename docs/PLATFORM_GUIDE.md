@@ -31,7 +31,7 @@ The TUI is the operator-facing execution surface. The web workbench prepares the
 
 ## Shared platform
 
-The target is one platform with shared configuration and services. The current repository still has separate stores in some areas: for example, the web MCP editor writes the companion server's `data/agent-mcp.json`, while the root TUI reads project-level `.sword/mcp.json` or user-level `~/.config/sword/mcp.json`. Provider credentials and knowledge also have distinct persistence paths. Do not assume every web setting is already consumed by the root TUI; bridging and verifying these paths is part of the complete-platform release gate.
+The target is one platform with shared configuration and services. The MCP editor now writes the machine-wide `~/.config/sword/mcp.json` file, which the root TUI reads after checking the current project's `.sword/mcp.json`; project-specific configuration intentionally takes precedence. Existing companion-only MCP configuration is migrated on first read. Provider credentials, knowledge documents, agent profiles, and skills still have distinct persistence paths or incomplete cross-interface contracts. Do not assume every web setting is already consumed by the root TUI; each remaining domain needs an explicit bridge and integration test.
 
 A typical local installation exposes:
 
@@ -65,7 +65,7 @@ This release target is a complete platform preview, not a claim that every roadm
 - Independent background worker execution, per-worker Git worktree isolation, live agent-to-agent progress synchronization, integration review, and controlled merge workflows remain roadmap work.
 - The default launcher currently starts the web client through Vite's development server. A production static-serving launch path still needs to be verified before a production deployment claim.
 - Tool availability depends on local dependencies and configured credentials. Use `sword doctor` and the relevant status commands before relying on a tool.
-- Cross-interface configuration synchronization is incomplete. MCP configuration is one verified example of separate stores; providers, knowledge, skills, and agent profiles require a domain-by-domain audit.
+- Cross-interface configuration synchronization is partial. MCP now uses a shared machine-wide file with project-level TUI overrides; providers, knowledge, skills, and agent profiles still require a domain-by-domain audit and integration tests.
 - The web Workbench currently exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. This UI responsibility needs to be aligned before calling the release fully coherent.
 
 See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and the [master roadmap](../plan.md) for verified gaps and planned work.
