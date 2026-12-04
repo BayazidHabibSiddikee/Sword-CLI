@@ -68,4 +68,5 @@ jobs:
             sleep 1
           done
           test -s /tmp/sword-ping.json
-          curl -fsS http://127.0.0.1:3553/ | grep -q '<div id="root">'
+          curl -fsS http://127.0.0.1:3553/ > /tmp/sword-index.html
+          grep -q '<div id="root">' /tmp/sword-index.html
