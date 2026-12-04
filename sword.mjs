@@ -16,7 +16,7 @@
 //   npm install --prefix swordcli
 // Until then the launcher starts sword-server on :3101 and the agent still works.
 //
-// Usage: ./sword.mjs [agent args...] | ./sword.mjs up|down|status|logs|web|backend|api
+// Usage: node sword.mjs [agent args...] | node sword.mjs up|down|status|logs|web|backend|api
 import { spawn, execSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -200,7 +200,7 @@ async function ensureSwordcliApi() {
     throw new Error(
       `port :${SWORDCLI_PORT} is held by something that is NOT the swordcli API ` +
       `(no /v1/models, /api/agent or /api/sword). Find it with: ss -ltnp | grep ${SWORDCLI_PORT} → kill <pid>, ` +
-      `then run: ./sword.mjs up`);
+      `then run: node sword.mjs up`);
   }
   mkdirSync(PID_DIR, { recursive: true });
   const out = openSync(join(PID_DIR, 'swordcli.log'), 'a');
@@ -387,7 +387,7 @@ SUBCOMMANDS
   sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
   sword routine add|list|run|schedule   Schedule recurring agent tasks
-  sword web                    Start the web UI (:3366)
+  sword web                    Start the web UI (:3553)
   sword logs                   Tail backend logs
 
 INTERACTIVE COMMANDS (inside sword> prompt)
@@ -402,7 +402,7 @@ INTERACTIVE COMMANDS (inside sword> prompt)
 CONFIGURATION
   OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
   SWORDCLI_BASE_URL / SWORDCLI_TOKEN
-  SWORD_MODEL, SWORD_PERSONA, SWORD_WEB_PORT (default 3366)
+  SWORD_MODEL, SWORD_PERSONA, SWORD_WEB_PORT (default 3553)
   PIXELRAG_SEARCH_URL (default :30001), PIXELRAG_DIR, SWORD_CHROMIUM
 
 Web UI:  http://localhost:3553 (production companion API + web)
@@ -635,7 +635,7 @@ if (cmd === 'doctor') {
     const localToken = swordToken();
     if (!localToken) {
       console.log(`${c.warn} sword-server is up but its token could not be read (DB may be initializing)`);
-      console.log(`     Try again in a moment, or run: ./sword.mjs status`);
+      console.log(`     Try again in a moment, or run: node sword.mjs status`);
       issues.push('no-sword-server-token');
     } else {
       try {
@@ -653,9 +653,9 @@ if (cmd === 'doctor') {
             fixes.push('  # Add a provider: visit http://localhost:3101 or set OPENAI_BASE_URL + OPENAI_API_KEY');
           }
         } else if (r.status === 401 || r.status === 403) {
-          console.log(`${c.fail} sword-server: token was rejected (stale DB?) — run: ./sword.mjs down && ./sword.mjs up`);
+          console.log(`${c.fail} sword-server: token was rejected (stale DB?) — run: node sword.mjs down && node sword.mjs up`);
           issues.push('bad-sword-server-token');
-          fixes.push('  ./sword.mjs down && ./sword.mjs up');
+          fixes.push('  node sword.mjs down && node sword.mjs up');
         } else {
           console.log(`${c.warn} sword-server /v1/models returned HTTP ${r.status}`);
           issues.push('sword-server-models-error');
@@ -668,7 +668,7 @@ if (cmd === 'doctor') {
   } else {
     console.log(`${c.fail} sword-server :${API_PORT} is NOT running (no response on /health)`);
     issues.push('sword-server-down');
-    fixes.push('  ./sword.mjs up');
+    fixes.push('  node sword.mjs up');
   }
 
   // 3. Check swordcli API (:3553) — the TypeScript workspace backend
@@ -686,7 +686,7 @@ if (cmd === 'doctor') {
       console.log(`${c.info} swordcli API :${SWORDCLI_PORT} not running (installed but not started — optional)`);
     } else {
       console.log(`${c.info} swordcli API :${SWORDCLI_PORT} not running (not installed — optional; uses sword-server fallback)`);
-      if (!apiOk) fixes.push('  # To install the full API: npm install --prefix swordcli && ./sword.mjs up');
+      if (!apiOk) fixes.push('  # To install the full API: npm ci --prefix swordcli && node sword.mjs up');
     }
   }
 
@@ -694,7 +694,7 @@ if (cmd === 'doctor') {
   if (!apiOk && !swordcliInfo.open) {
     console.log(`\n${c.fail} NO local backend is reachable. The agent will use g4f (chat-only, NO tools).`);
     console.log(`     This means: no file reads, no code writes, no commands — just degraded chat.\n`);
-    if (!fixes.length) fixes.push('  ./sword.mjs up  # starts sword-server + optional full API');
+    if (!fixes.length) fixes.push('  node sword.mjs up  # starts local APIs + production web UI');
   }
 
   // 5. Check agent file exists
