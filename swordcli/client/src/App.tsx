@@ -9,6 +9,7 @@ import { CommandPalette } from '@/components/command-palette'
 
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
+import AgentConfigPage  from '@/pages/AgentConfigPage'
 import MissionsPage     from '@/pages/MissionsPage'
 import SecurityLabPage  from '@/pages/SecurityLabPage'
 import EngineeringLabPage from '@/pages/EngineeringLabPage'
@@ -119,6 +120,7 @@ function Shell() {
             <Routes>
               <Route path="/"            element={<Navigate to="/workbench" replace />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
+              <Route path="/agents"      element={<AgentConfigPage />} />
               <Route path="/missions"    element={<MissionsPage />} />
               <Route path="/security"    element={<SecurityLabPage />} />
               <Route path="/engineering" element={<EngineeringLabPage />} />
@@ -129,7 +131,7 @@ function Shell() {
               <Route path="/settings"    element={<SettingsPage />} />
               {/* Legacy redirects so bookmarks keep working */}
               <Route path="/sword"       element={<Navigate to="/workbench" replace />} />
-              <Route path="/agent"       element={<Navigate to="/workbench" replace />} />
+              <Route path="/agent"       element={<Navigate to="/agents" replace />} />
             </Routes>
           </div>
         </main>
