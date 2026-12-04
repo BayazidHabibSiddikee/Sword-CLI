@@ -16,7 +16,10 @@
 ### K-04 — Web Workbench still exposes agent execution
 `WorkbenchPage.tsx` wraps `AgentPage` and exposes full, read-only, and chat tool profiles. The intended product responsibility is different: the web workbench is the control plane for configuring agents and integrations; the TUI is the primary operational surface for agentic work. Re-align the web navigation and Workbench before describing the interfaces as having cleanly separated responsibilities.
 
-### K-05 — MCP configuration is stored in two places
+### K-05 — Web launcher starts Vite in development mode
+`sword.mjs` starts the client with `vite --port ...`, not a production static server. The Express companion API can serve `client/dist`, but the default launcher still starts the Vite development server on port 3366. Define and test a production launch path before presenting the source preview as a production deployment.
+
+### K-06 — MCP configuration is stored in two places
 The web API routes `/api/agent/mcp` to `swordcli/server/data/agent-mcp.json`. The root TUI loads project `.sword/mcp.json` and user `~/.config/sword/mcp.json` through `cli/mcpConfig.js`. A server added in the web UI is therefore not automatically visible to the root TUI. Define a shared configuration contract and add cross-interface integration tests before claiming web-to-TUI MCP setup works.
 
 ## 2. Product capabilities not yet verified as dedicated integrations
