@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Loader2, Settings2, Wrench } from 'lucide-react'
+import { Bot, Loader2, Settings2 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { apiFetch } from '@/lib/api'
 import {
   getMcpConfig, getSession, listSessions, putMcpConfig, reloadMcp,
