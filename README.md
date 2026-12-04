@@ -88,7 +88,8 @@ git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
 
 # Install dependencies
-npm install
+npm ci
+npm ci --prefix sword-server
 
 # Link the `sword` command globally
 npm link
@@ -100,12 +101,11 @@ Install both dependency sets, then start the local API, agent services, and web 
 
 ```bash
 # Root TUI / agent runtime
-npm install
+npm ci
+npm ci --prefix sword-server
+npm ci --prefix swordcli
 
-# Web control plane + companion API
-npm install --prefix swordcli
-
-# Start the complete local stack
+# Start the complete local stack (Windows PowerShell, macOS, or Linux)
 node sword.mjs up
 ```
 
