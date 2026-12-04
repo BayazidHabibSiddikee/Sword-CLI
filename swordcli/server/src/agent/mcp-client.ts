@@ -13,8 +13,9 @@
  * Connections are lazy and cached; a failing server degrades gracefully (its
  * tools are simply absent) rather than breaking the agent loop.
  */
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, chmodSync } from 'node:fs';
 import path from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
@@ -36,30 +37,41 @@ export interface McpConfig {
   servers: McpServerConfig[];
 }
 
-// server/data/agent-mcp.json (works from src/ in dev and dist/ in prod).
-export const MCP_CONFIG_PATH = path.resolve(__dirname, '../../data/agent-mcp.json');
+// Shared machine-wide config. The root TUI reads this same file after checking
+// the current project's .sword/mcp.json, so MCP servers added in the web control
+// plane become available to TUI sessions without copying credentials between stores.
+export const MCP_CONFIG_PATH = path.join(homedir(), '.config', 'sword', 'mcp.json');
+// One-time migration source from older companion-only installs.
+const LEGACY_MCP_CONFIG_PATH = path.resolve(__dirname, '../../data/agent-mcp.json');
 
 export function mcpConfigPath(): string {
   return MCP_CONFIG_PATH;
 }
 
 export function loadMcpConfig(): McpConfig {
-  if (!existsSync(MCP_CONFIG_PATH)) return { servers: [] };
+  const source = existsSync(MCP_CONFIG_PATH)
+    ? MCP_CONFIG_PATH
+    : existsSync(LEGACY_MCP_CONFIG_PATH) ? LEGACY_MCP_CONFIG_PATH : null;
+  if (!source) return { servers: [] };
   try {
-    const parsed = JSON.parse(readFileSync(MCP_CONFIG_PATH, 'utf8')) as Partial<McpConfig>;
+    const parsed = JSON.parse(readFileSync(source, 'utf8')) as Partial<McpConfig>;
     const servers = Array.isArray(parsed.servers)
       ? parsed.servers.filter((s): s is McpServerConfig => Boolean(s?.name && s?.command))
       : [];
+    // Preserve existing companion-only MCP entries by migrating them into the
+    // shared location on first read. Project-level TUI config still takes priority.
+    if (source === LEGACY_MCP_CONFIG_PATH && servers.length) saveMcpConfig({ servers });
     return { servers };
   } catch (err) {
-    console.warn('[agent-mcp] invalid agent-mcp.json, ignoring:', (err as Error).message);
+    console.warn('[agent-mcp] invalid MCP config, ignoring:', (err as Error).message);
     return { servers: [] };
   }
 }
 
 export function saveMcpConfig(config: McpConfig): void {
-  if (!existsSync(path.dirname(MCP_CONFIG_PATH))) mkdirSync(path.dirname(MCP_CONFIG_PATH), { recursive: true });
-  writeFileSync(MCP_CONFIG_PATH, JSON.stringify(config, null, 2), 'utf8');
+  if (!existsSync(path.dirname(MCP_CONFIG_PATH))) mkdirSync(path.dirname(MCP_CONFIG_PATH), { recursive: true, mode: 0o700 });
+  writeFileSync(MCP_CONFIG_PATH, JSON.stringify(config, null, 2), { encoding: 'utf8', mode: 0o600 });
+  chmodSync(MCP_CONFIG_PATH, 0o600);
   closeAllMcpClients(); // force re-read of config on next use
 }
 
