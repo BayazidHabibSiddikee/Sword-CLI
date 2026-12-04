@@ -21,6 +21,8 @@ This checklist applies to the complete Sword platform source release: root TUI/a
 - [ ] Media integration tests run with ffmpeg/ffprobe and espeak-ng installed.
 - [ ] GitHub Actions is green for the release candidate commit.
 - [ ] A local smoke test starts all documented services and loads the web workbench.
+- [ ] The documented launch path serves the production-built web client, not Vite's development server.
+- [ ] A clean install can build and launch the full platform without relying on developer-only tooling.
 
 ## Security and reliability
 
