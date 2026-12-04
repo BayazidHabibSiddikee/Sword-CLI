@@ -8,7 +8,9 @@ import { createServer } from 'node:http';
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function sword(args, env = {}) {
   const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
-    cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe']
+    cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
+    shell: process.platform === 'win32'
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
