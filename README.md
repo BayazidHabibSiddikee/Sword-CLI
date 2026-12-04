@@ -31,6 +31,9 @@ Both interfaces connect to the same local platform services and persisted config
 
 ## Product roadmap and contributor docs
 
+- [Platform guide — web control plane vs. agentic TUI](docs/PLATFORM_GUIDE.md)
+- [Complete platform setup](docs/SETUP.md)
+
 SwordCLI is being developed as a local-first technical workbench for software development, authorized security research, and engineering workflows. Dedicated adapters for specialist security and engineering tools are planned; generic shell/MCP access should not be mistaken for a verified first-party adapter.
 
 - [Master roadmap](plan.md)
@@ -78,7 +81,7 @@ Watch the compressed demo video below:<br>
 
 Ensure you have **Node.js (v22+)** installed.
 
-### Option 1: Local CLI (Recommended)
+### Option 1: TUI-only runtime (minimal installation)
 
 ```bash
 # Clone the repository
