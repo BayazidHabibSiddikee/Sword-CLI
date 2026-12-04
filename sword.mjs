@@ -446,22 +446,44 @@ if (cmd === 'lab') {
   }
 
   const adapterMap = {
-    kicad: (await import('./cli/lab/kicad.js')).run,
-    arduino: (await import('./cli/lab/arduino.js')).run,
-    esptool: (await import('./cli/lab/esptool.js')).run,
-    ngspice: (await import('./cli/lab/ngspice.js')).run,
-    ros2: (await import('./cli/lab/ros2.js')).run,
-    freecad: (await import('./cli/lab/freecad.js')).run,
-    serial: (await import('./cli/lab/serial.js')).run,
+    kicad:   { run: (await import('./cli/lab/kicad.js')).run,   actions: (await import('./cli/lab/kicad.js')).ACTIONS },
+    arduino: { run: (await import('./cli/lab/arduino.js')).run, actions: (await import('./cli/lab/arduino.js')).ACTIONS },
+    esptool: { run: (await import('./cli/lab/esptool.js')).run, actions: (await import('./cli/lab/esptool.js')).ACTIONS },
+    ngspice: { run: (await import('./cli/lab/ngspice.js')).run, actions: (await import('./cli/lab/ngspice.js')).ACTIONS },
+    ros2:    { run: (await import('./cli/lab/ros2.js')).run,    actions: (await import('./cli/lab/ros2.js')).ACTIONS },
+    freecad: { run: (await import('./cli/lab/freecad.js')).run, actions: (await import('./cli/lab/freecad.js')).ACTIONS },
+    serial:  { run: (await import('./cli/lab/serial.js')).run,  actions: (await import('./cli/lab/serial.js')).ACTIONS },
   };
 
-  const runFn = adapterMap[adapter];
-  if (!runFn) {
+  const entry = adapterMap[adapter];
+  if (!entry) {
     console.error(`sword lab: unknown adapter "${adapter}". Available: ${Object.keys(adapterMap).join(', ')}`);
     process.exit(1);
   }
 
-  const result = await runFn(action, labArgs);
+  // ── Hardware approval gate ───────────────────────────────────────────────
+  // Check requiresHardwareApproval BEFORE running. The agent prompt cannot
+  // grant this — it must be an explicit terminal confirmation.
+  const actionMeta = entry.actions.find(a => a.name === action);
+  if (actionMeta?.requiresHardwareApproval) {
+    const { createInterface } = await import('node:readline');
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    const confirm = await new Promise(resolve => {
+      rl.question(
+        `\n⚠  Hardware write: "${adapter} ${action}"\n` +
+        `   This will modify physical hardware (flash, upload, erase).\n` +
+        `   Confirm this device is yours and you authorize this operation.\n` +
+        `   Type YES to proceed, anything else to cancel: `,
+        answer => { rl.close(); resolve(answer.trim()); }
+      );
+    });
+    if (confirm !== 'YES') {
+      console.error('Cancelled — hardware operation requires explicit YES confirmation.');
+      process.exit(1);
+    }
+  }
+
+  const result = await entry.run(action, labArgs);
   if (result.ok) {
     console.log(JSON.stringify(result.payload ?? { ok: true }, null, 2));
     if (result.stdout?.trim()) console.error(result.stdout);

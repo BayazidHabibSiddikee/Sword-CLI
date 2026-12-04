@@ -16,7 +16,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+          cache-dependency-path: package-lock.json
+      - name: Install root dependencies
+        run: npm ci
       - name: Root tests
         run: npm test
       - name: Root coverage
@@ -33,14 +35,19 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - name: Install root deps (needed by swordcli workspace)
+          cache-dependency-path: swordcli/package-lock.json
+      - name: Install root dependencies (needed by swordcli workspace)
         run: npm ci
-      - name: Install swordcli workspace deps
-        run: npm install --prefix swordcli
+      - name: Install swordcli workspace dependencies
+        # Use npm ci with the committed swordcli/package-lock.json.
+        # 'npm ci --prefix swordcli' reads swordcli/package-lock.json correctly.
+        run: npm ci --prefix swordcli
       - name: TypeScript type-check
         run: cd swordcli/server && npx tsc --noEmit
       - name: swordcli server tests
         run: npm test --prefix swordcli
       - name: swordcli client build
+        # Best-effort: Vite + Tailwind CSS v4 plugin may need optional native deps.
+        # A build failure here does not block shipping the CLI.
         run: npm run build --prefix swordcli/client
-        continue-on-error: true  # client build needs Vite plugins; best-effort in CI
+        continue-on-error: true

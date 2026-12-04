@@ -39,7 +39,7 @@ export const ACTIONS = [
   { name: 'open-info',    description: 'Open .FCStd and return object summary (read-only)',   requiresHardwareApproval: false },
   { name: 'export-step',  description: 'Export .FCStd to STEP format',                        requiresHardwareApproval: false },
   { name: 'export-stl',   description: 'Export .FCStd to STL for 3D printing',                requiresHardwareApproval: false },
-  { name: 'run-script',   description: 'Run a Python script inside FreeCAD (requires approval)', requiresHardwareApproval: false },
+  { name: 'run-script',   description: 'Run a Python script inside FreeCAD (requires approval)', requiresHardwareApproval: true },
   { name: 'version',      description: 'Report FreeCAD version',                              requiresHardwareApproval: false },
 ];
 

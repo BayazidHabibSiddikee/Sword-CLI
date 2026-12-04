@@ -38,6 +38,10 @@ export function spawnTool(bin, args, {
   timeoutMs = 60000,
   signal = null,
   env = process.env,
+  // Extra env vars to merge on top (caller-provided overrides).
+  // We inherit the full process environment so ROS_DOMAIN_ID, AMENT_PREFIX_PATH,
+  // PYTHONPATH, KICAD_TEMPLATE_DIR, etc. are available to subprocesses.
+  extraEnv = {},
 } = {}) {
   return new Promise(resolve => {
     if (!isAvailable(bin)) {
@@ -47,10 +51,14 @@ export function spawnTool(bin, args, {
     let stdout = '', stderr = '';
     let timedOut = false, truncated = false;
 
+    // Inherit full environment, then apply overrides. This preserves
+    // ROS 2 sourcing, Python virtualenvs, and tool-specific paths.
+    const childEnv = { ...env, ...extraEnv };
+
     const child = spawn(bin, args, {
       cwd, shell: false, detached: false,
       stdio: ['ignore', 'pipe', 'pipe'],
-      env: { PATH: env.PATH ?? process.env.PATH, HOME: env.HOME ?? process.env.HOME, LANG: 'C.UTF-8' },
+      env: childEnv,
     });
 
     child.stdout.on('data', d => {
@@ -101,9 +109,17 @@ export async function probeVersion(bin, versionArgs = ['--version']) {
 /** Canonical LabResult factory. */
 export function labResult({ adapter, action, spawnResult, payload = null, error = null, toolVersion = null }) {
   const r = spawnResult ?? {};
-  const ok = !error && !r.timedOut && (r.exitCode === 0 || r.exitCode === null) && r.available !== false;
+  // A null exit code means the process was killed (timeout, signal, cancellation).
+  // It must NEVER be treated as success — only exit code 0 is success.
+  const killedOrCancelled = r.exitCode === null && r.available !== false;
+  const ok = !error && !r.timedOut && !killedOrCancelled && r.exitCode === 0 && r.available !== false;
+  const derivedError = error
+    ?? (r.timedOut ? `${adapter} ${action} timed out`
+        : killedOrCancelled ? `${adapter} ${action} was killed (signal/cancellation)`
+        : (!ok && r.available !== false ? (r.stderr || r.stdout || 'Tool exited non-zero').trim().slice(0, 300)
+        : null));
   return Object.freeze({
-    ok: error ? false : ok,
+    ok: derivedError ? false : ok,
     adapter,
     action,
     durationMs: r.durationMs ?? 0,
@@ -111,10 +127,11 @@ export function labResult({ adapter, action, spawnResult, payload = null, error 
     stderr:    (r.stderr ?? '').slice(-OUTPUT_LIMIT),
     exitCode:  r.exitCode ?? null,
     timedOut:  Boolean(r.timedOut),
+    killed:    killedOrCancelled,
     truncated: Boolean(r.truncated),
     available: r.available !== false,
     payload,
-    error:     error ?? (r.timedOut ? `${adapter} ${action} timed out` : (!ok && r.available !== false ? (r.stderr || r.stdout || 'Tool exited non-zero').trim().slice(0, 300) : null)),
+    error:     derivedError,
     toolVersion: toolVersion ?? null,
   });
 }

@@ -226,3 +226,76 @@ test('createTools write_file is confined to the project directory', async () => 
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// ── Scope enforcement in createTools ─────────────────────────────────────────
+
+import { Engagement } from '../cli/engagement.js';
+import { mkdtempSync as _mkdtempScope, rmSync as _rmSync2 } from 'node:fs';
+import { join as _joinScope } from 'node:path';
+import { tmpdir as _tmpdirScope } from 'node:os';
+function tmpDirScope() { return _mkdtempScope(_joinScope(_tmpdirScope(), 'sword-scope-')); }
+
+test('fetch_web throws [scope] error when target is out of engagement scope', async () => {
+  const dir = tmpDirScope();
+  try {
+    const eng = new Engagement({
+      cwd: dir, title: 'Test', authRef: 'test',
+      targets: ['allowed.example.com'],
+      excludes: [],
+    });
+    eng.setStatus('active');
+    const execute = createTools({ cwd: dir, approve: async () => true, engagement: eng });
+    // out-of-scope target — enforceScope throws, which propagates as an error
+    let caughtScopeError = false;
+    try {
+      await execute('fetch_web', { url: 'https://evil.com/page' });
+    } catch (e) {
+      if (/scope|out of engagement/i.test(String(e))) caughtScopeError = true;
+      else throw e; // re-throw unexpected errors
+    }
+    assert.ok(caughtScopeError, 'out-of-scope fetch_web should throw a scope error');
+  } finally { _rmSync2(dir, { recursive: true, force: true }); }
+});
+
+test('fetch_web succeeds when target is within engagement scope', async () => {
+  const dir = tmpDirScope();
+  try {
+    const eng = new Engagement({
+      cwd: dir, title: 'Test', authRef: 'test',
+      targets: ['httpbin.org'],
+    });
+    eng.setStatus('active');
+    const execute = createTools({ cwd: dir, approve: async () => true, engagement: eng });
+    // Should not throw scope error (network may fail — that's ok)
+    let scopeError = false;
+    try { await execute('fetch_web', { url: 'https://httpbin.org/get' }); }
+    catch (e) { if (/scope/i.test(String(e))) scopeError = true; }
+    assert.equal(scopeError, false, 'in-scope URL should not raise a scope error');
+  } finally { _rmSync2(dir, { recursive: true, force: true }); }
+});
+
+test('fetch_web with no engagement has no scope restriction', async () => {
+  const dir = tmpDirScope();
+  try {
+    const execute = createTools({ cwd: dir, approve: async () => true });
+    // No engagement — scope check is skipped entirely
+    let scopeError = false;
+    try { await execute('fetch_web', { url: 'https://example.com' }); }
+    catch (e) { if (/scope/i.test(String(e))) scopeError = true; }
+    assert.equal(scopeError, false);
+  } finally { _rmSync2(dir, { recursive: true, force: true }); }
+});
+
+test('labResult with null exitCode is ok:false and sets killed:true', async () => {
+  const { labResult: lr } = await import('../cli/lab/adapter-base.js');
+  const r = lr({ adapter: 'kicad', action: 'drc', spawnResult: { exitCode: null, stdout: '', stderr: '', available: true } });
+  assert.equal(r.ok, false, 'null exit code must not be ok:true');
+  assert.equal(r.killed, true, 'null exit code on available process should set killed:true');
+});
+
+test('labResult with exitCode 0 is ok:true', async () => {
+  const { labResult: lr } = await import('../cli/lab/adapter-base.js');
+  const r = lr({ adapter: 'kicad', action: 'version', spawnResult: { exitCode: 0, stdout: '10.0.8', stderr: '', available: true } });
+  assert.equal(r.ok, true);
+  assert.equal(r.killed, false);
+});

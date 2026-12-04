@@ -97,7 +97,7 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null }) {
+export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
   const root = resolve(cwd);
   const ragDbPath = ragDb;
   let snapshots = new Map();
@@ -122,6 +122,19 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const snap = await checkpoint.create(label);
     if (snap?.ok) turnSnapshot = snap;
     else turnSnapshot = null;
+  }
+
+  /**
+   * Enforce engagement scope for network-touching tools in security mode.
+   * Throws if the target is out of scope — the error propagates as a tool
+   * result (not a turn crash) so the agent can explain the refusal.
+   * This is the execution-layer boundary: prompts cannot bypass it.
+   */
+  async function enforceScope(target) {
+    if (!engagement) return; // no active engagement — no restriction
+    const { checkScope } = await import('./engagement.js');
+    const { allowed, reason } = checkScope(engagement, target);
+    if (!allowed) throw new Error(`[scope] ${target} is out of engagement scope: ${reason}`);
   }
   async function checked(input = '.', allowMissing = false) {
     text(input, 'path');
@@ -374,13 +387,17 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     if (name === 'save_to_rag') return saveToRag(args);
     if (name === 'read_pdf') return readPdf(args);
     if (name === 'fetch_web') {
-      const result = await fetchWeb(text(args.url, 'url'), {
+      const url = text(args.url, 'url');
+      await enforceScope(url);
+      const result = await fetchWeb(url, {
         maxChars: bounded(args.max_chars, 500, 60000, 12000), signal
       });
       return { ...result, note: 'Plain HTTP fetch; JavaScript-rendered content may be missing. Use fetch_web_rendered if incomplete.' };
     }
     if (name === 'fetch_web_rendered') {
-      const result = await fetchWebRendered(text(args.url, 'url'), {
+      const url = text(args.url, 'url');
+      await enforceScope(url);
+      const result = await fetchWebRendered(url, {
         maxChars: bounded(args.max_chars, 500, 60000, 12000),
         timeoutMs: bounded(args.timeout_ms, 10000, 180000, timeout), signal
       });
@@ -388,6 +405,8 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     }
     if (name === 'web_search') {
       const query = text(args.query, 'query');
+      // web_search is passive by nature; scope is checked when the agent
+      // follows up a result with fetch_web/fetch_web_rendered.
       const maxResults = bounded(args.max_results, 1, 10, 5);
       return webSearch(query, { maxResults, signal });
     }
