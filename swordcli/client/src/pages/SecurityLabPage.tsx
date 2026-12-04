@@ -3,7 +3,7 @@
  * Shows active engagements, scope, findings summary, and tool status.
  * All offensive actions require authorization — this is surfaced prominently.
  */
-import { Shield, AlertTriangle, Lock, Target, Search, FileText, Wifi } from 'lucide-react'
+import { Shield, AlertTriangle, Lock, Search, FileText, Wifi } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 
