@@ -71,6 +71,7 @@ export function spawnTool(bin, args, {
     }
     let stdout = '', stderr = '';
     let timedOut = false, truncated = false;
+    const killSignal = process.platform === 'win32' ? 'SIGTERM' : 'SIGKILL';
 
     // Inherit full environment, then apply overrides. This preserves
     // ROS 2 sourcing, Python virtualenvs, and tool-specific paths.
@@ -96,7 +97,7 @@ export function spawnTool(bin, args, {
 
     const timer = setTimeout(() => {
       timedOut = true;
-      try { child.kill('SIGKILL'); } catch { /* already gone */ }
+      try { child.kill(killSignal); } catch { /* already gone */ }
     }, timeoutMs);
     timer.unref?.();
 
