@@ -1,8 +1,12 @@
 name: CI
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   pull_request:
     branches: [main]
 
@@ -48,12 +52,29 @@ jobs:
         # Use npm ci with the committed swordcli/package-lock.json.
         # 'npm ci --prefix swordcli' reads swordcli/package-lock.json correctly.
         run: npm ci --prefix swordcli
-      - name: TypeScript type-check
-        run: cd swordcli/server && npx tsc --noEmit
+      - name: Install media test runtimes
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - name: Build companion server
+        run: npm run build --prefix swordcli/server
       - name: swordcli server tests
         run: npm test --prefix swordcli
       - name: swordcli client build
-        # Best-effort: Vite + Tailwind CSS v4 plugin may need optional native deps.
-        # A build failure here does not block shipping the CLI.
         run: npm run build --prefix swordcli/client
-        continue-on-error: true
+      - name: Smoke test production API and built web client
+        run: |
+          cd swordcli/server
+          NODE_ENV=production PORT=3553 HOST=127.0.0.1 FREEAPI_ENV_PATH=/tmp/sword-empty.env ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef node dist/index.js > /tmp/sword-server.log 2>&1 &
+          server_pid=$!
+          trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:3553/api/ping > /tmp/sword-ping.json 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          if [ ! -s /tmp/sword-ping.json ]; then
+            cat /tmp/sword-server.log
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:3553/ > /tmp/sword-index.html || { cat /tmp/sword-server.log; exit 1; }
+          grep -q '<div id="root">' /tmp/sword-index.html

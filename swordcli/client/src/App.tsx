@@ -1,14 +1,15 @@
 import { useEffect, useState, useCallback } from 'react'
-import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Moon, Sun, Menu, X, Command } from 'lucide-react'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { Moon, Sun, Menu, Command } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand-mark'
 import { SidebarNav } from '@/components/sidebar-nav'
 import { CommandPalette } from '@/components/command-palette'
 
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
+import AgentConfigPage  from '@/pages/AgentConfigPage'
 import MissionsPage     from '@/pages/MissionsPage'
 import SecurityLabPage  from '@/pages/SecurityLabPage'
 import EngineeringLabPage from '@/pages/EngineeringLabPage'
@@ -17,8 +18,6 @@ import UsagePage        from '@/pages/UsagePage'
 import KnowledgePage    from '@/pages/KnowledgePage'
 import ConnectionsPage  from '@/pages/ConnectionsPage'
 import SettingsPage     from '@/pages/SettingsPage'
-// Keep legacy AgentPage as a redirect target for bookmarks
-import AgentPage        from '@/pages/AgentPage'
 
 const queryClient = new QueryClient()
 const isDesktopApp = typeof window !== 'undefined' && (window as any).__FREEAPI_DESKTOP__ === true
@@ -38,7 +37,6 @@ function useDarkMode() {
 
 function Shell() {
   const { dark, toggle } = useDarkMode()
-  const navigate = useNavigate()
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
 
@@ -122,6 +120,7 @@ function Shell() {
             <Routes>
               <Route path="/"            element={<Navigate to="/workbench" replace />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
+              <Route path="/agents"      element={<AgentConfigPage />} />
               <Route path="/missions"    element={<MissionsPage />} />
               <Route path="/security"    element={<SecurityLabPage />} />
               <Route path="/engineering" element={<EngineeringLabPage />} />
@@ -132,7 +131,7 @@ function Shell() {
               <Route path="/settings"    element={<SettingsPage />} />
               {/* Legacy redirects so bookmarks keep working */}
               <Route path="/sword"       element={<Navigate to="/workbench" replace />} />
-              <Route path="/agent"       element={<Navigate to="/workbench" replace />} />
+              <Route path="/agent"       element={<Navigate to="/agents" replace />} />
             </Routes>
           </div>
         </main>

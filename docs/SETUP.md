@@ -1,6 +1,6 @@
 # SwordCLI — Setup Guide
 
-> Tested on Ubuntu 22.04+ / Debian 12+ with Node.js 22. macOS (Homebrew) works the same way.
+> Release target: complete source-based platform preview on Windows, macOS, and Linux with Node.js 22+. The Platform Compatibility workflow tests clean installs, test suites, production builds, and startup on all three operating systems. Do not treat the separate Electron desktop shell as a supported installer in this source release.
 
 ## Requirements
 
@@ -9,58 +9,69 @@
 | Node.js | ≥ 22 | `node --version` |
 | npm | ≥ 10 | bundled with Node 22 |
 | Git | any | for session checkpoints |
-| Chromium | any | for headless web search (optional but recommended) |
+| Chromium | any | Optional; used by browser-backed workflows |
+| ffmpeg + ffprobe | recent | Required for video-editing tools |
+| espeak-ng | recent | Required for generated voice notifications |
 
 ## 1. Clone and install
 
 ```bash
+# On Windows, enable long Git paths before cloning (PowerShell):
+# git config --global core.longpaths true
+
 git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
-npm install
+npm ci
 ```
 
-This installs the **root CLI** only. The companion workspace (web UI + API) needs a separate install step:
+This installs the **TUI and root agent runtime**. The web control plane and companion API have a separate dependency set:
 
 ```bash
-npm install --prefix swordcli
+npm ci --prefix sword-server
+npm ci --prefix swordcli
 ```
 
 ## 2. Make `sword` available globally
 
 ```bash
 npm link
-source ~/.bashrc   # adds ~/.npm-global/bin to PATH
 sword --version    # should print 1.0.0
 ```
 
-If `~/.npm-global/bin` is already on your PATH, `npm link` is enough.
+`npm link` registers the `sword` command with npm's global prefix. On Windows, restart PowerShell if the command is not yet on PATH; check `npm config get prefix` and add that directory to PATH if necessary.
 
-## 3. Start the local stack
+## 3. Start the complete local platform
 
 ```bash
-sword up           # starts sword-server :3101, swordcli API :3553, web UI :3366
-sword status       # verify all services are up
-sword doctor       # diagnose any problems
+node sword.mjs up # builds the companion workspace if needed, then starts production services
+node sword.mjs status
+node sword.mjs doctor
 ```
 
-Then open **http://localhost:3366** in your browser for the web dashboard.
+Open **http://localhost:3553** in your browser. Use the web workbench to configure the companion platform's providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. MCP servers configured in the web UI are shared with the TUI. Agent profiles, knowledge/documents, and skills are not yet fully unified; see [Platform Guide](PLATFORM_GUIDE.md) for the exact boundaries.
 
 ## 4. Run without the full stack
 
 `sword` works without any background services — it falls back to the g4f free provider for chat, but loses tool support (file read/write, shell commands). For full tool support you need at least `sword-server` running:
 
 ```bash
-sword --mode dev "explain this codebase"   # starts sword-server automatically
+sword --mode dev "explain this codebase"   # starts the local services automatically
 ```
 
 ## 5. Configure a provider (optional but recommended)
 
-Add an API key in the web UI at **http://localhost:3366/keys**, or set env vars:
+Add an API key in the web UI at **http://localhost:3553/api/keys**, or set env vars:
 
 ```bash
+# macOS / Linux:
 export OPENAI_API_KEY=sk-...            # any OpenAI-compatible key
 export OPENAI_BASE_URL=https://api.openai.com/v1
 export OPENAI_MODEL=gpt-4o
+
+# Windows PowerShell:
+# $env:OPENAI_API_KEY = 'sk-...'
+# $env:OPENAI_BASE_URL = 'https://api.openai.com/v1'
+# $env:OPENAI_MODEL = 'gpt-4o'
 
 # Or use the local backend directly:
 export SWORDCLI_BASE_URL=http://127.0.0.1:3553
@@ -77,13 +88,13 @@ npm test
 npm test --prefix swordcli
 
 # TypeScript type-check
-cd swordcli/server && npx tsc --noEmit
+(cd swordcli/server && npx tsc --noEmit)
 
 # Full CI smoke (pack dry-run + coverage)
 npm run ci
 ```
 
-Expected: root 390 pass / 1 fail (pre-existing TUI PTY test), swordcli 480 pass.
+Do not rely on fixed historical test counts. A release candidate must have a green GitHub Actions run for both jobs: root tests/coverage/package smoke, companion server tests and build, and the web client production build. The media integration tests require ffmpeg and espeak-ng.
 
 ## 7. Use a domain mode
 
@@ -100,13 +111,13 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 
 | Problem | Fix |
 |---|---|
-| `sword: command not found` | `npm link && source ~/.bashrc` |
+| `sword: command not found` | Run `npm link`, restart the terminal, and add the directory from `npm config get prefix` to PATH if needed (Windows PowerShell and Unix shells). |
 | `Cannot access 'cwd' before initialization` | Update to latest main: `git pull && npm link` |
 | `No provider available` | Run `sword doctor` for exact steps |
 | `sword -c` finds no sessions | Sessions are saved in `PROJECT/.sword/*.json` — only appear after you use `--session NAME` |
 | swordcli tests fail | Run `npm install --prefix swordcli` first |
 | TypeScript errors in swordcli | Run `cd swordcli/server && npx tsc --noEmit` to see them |
-| Web UI blank at :3366 | Run `sword up` first, then `sword web` |
+| Web UI unavailable at :3553 | Run `node sword.mjs up`, then inspect `node sword.mjs logs` |
 
 ## 9. Environment variables reference
 
@@ -117,9 +128,9 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 | `OPENAI_MODEL` | auto | Pin a specific model |
 | `SWORD_MODEL` | — | Same as `--model` for all sessions |
 | `SWORD_PERSONA` | — | Default persona (same as `--persona`) |
-| `SWORD_WEB_PORT` | 3366 | Web UI port |
+| `SWORD_WEB_PORT` | 3553 | Compatibility alias for the companion API + web port |
 | `SWORD_API_PORT` | 3101 | sword-server port |
-| `SWORD_BACKEND_PORT` | 3553 | swordcli API port |
+| `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port |
 | `PIXELRAG_SEARCH_URL` | :30001 | PixelRAG search endpoint |
 | `PIXELRAG_DIR` | ~/Documents/projects/PixelRAG | PixelRAG install path |
 | `SWORD_CHROMIUM` | auto-detected | Override chromium binary |

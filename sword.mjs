@@ -16,8 +16,8 @@
 //   npm install --prefix swordcli
 // Until then the launcher starts sword-server on :3101 and the agent still works.
 //
-// Usage: ./sword.mjs [agent args...] | ./sword.mjs up|down|status|logs|web|backend|api
-import { spawn, execSync } from 'node:child_process';
+// Usage: node sword.mjs [agent args...] | node sword.mjs up|down|status|logs|web|backend|api
+import { spawn, execSync, execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync, mkdirSync, openSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,28 +31,30 @@ const WEB_DIR = SWORDCLI_CLIENT_DIR;
 const AGENT_JS = join(ROOT, 'cli', 'flow.js');
 const PID_DIR = join(ROOT, '.sword');
 const API_PORT = process.env.SWORD_API_PORT || '3101';             // sword-server (no install)
-const SWORDCLI_PORT = process.env.SWORD_BACKEND_PORT || '3553';   // swordcli API background
-const WEB_PORT = process.env.SWORD_WEB_PORT || '3366';
+const SWORDCLI_PORT = process.env.SWORD_BACKEND_PORT || process.env.SWORD_WEB_PORT || '3553'; // companion API + production web
+const WEB_PORT = SWORDCLI_PORT;
 
 /** Sword-server API token: env first, then the token it minted into its sqlite settings. */
 function swordToken() {
   if (process.env.SWORD_TOKEN?.trim()) return process.env.SWORD_TOKEN.trim();
   try {
-    return execSync(`node -e "
-      const fs = require('fs');
-      const path = require('path');
-      const dbPath = path.join('${SWORD_SERVER_DIR}', 'data', 'sword.db');
-      const keyPath = path.join('${SWORD_SERVER_DIR}', 'data', 'db.key');
-      if (!fs.existsSync(dbPath)) process.exit(0);
-      const db = require('better-sqlite3-multiple-ciphers')(dbPath, { readonly: true });
-      if (fs.existsSync(keyPath)) {
-        db.pragma(\\"key = '\\" + fs.readFileSync(keyPath, 'utf8').trim() + \\"'\\");
-      }
-      db.pragma('busy_timeout = 2000');
-      const row = db.prepare(\\"SELECT value FROM settings WHERE key='api_token'\\").get();
-      if (row) console.log(row.value);
-    "`, { cwd: SWORD_SERVER_DIR, encoding: 'utf8' }).trim();
-  } catch (e) {
+    const dbPath = join(SWORD_SERVER_DIR, 'data', 'sword.db');
+    const keyPath = join(SWORD_SERVER_DIR, 'data', 'db.key');
+    const script = [
+      "const fs = require('node:fs');",
+      "const Database = require('better-sqlite3-multiple-ciphers');",
+      "const [dbPath, keyPath] = process.argv.slice(1);",
+      "if (!fs.existsSync(dbPath)) process.exit(0);",
+      "const db = new Database(dbPath, { readonly: true });",
+      "if (fs.existsSync(keyPath)) db.pragma(`key = '${fs.readFileSync(keyPath, 'utf8').trim()}'`);",
+      "db.pragma('busy_timeout = 2000');",
+      "const row = db.prepare(\"SELECT value FROM settings WHERE key='api_token'\").get();",
+      "if (row) console.log(row.value);",
+    ].join('\\n');
+    return execFileSync(process.execPath, ['-e', script, dbPath, keyPath], {
+      cwd: SWORD_SERVER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
     return '';
   }
 }
@@ -112,6 +114,17 @@ async function portOpen(port, path = '/') {
   } catch { return false; }
 }
 function npmBin() { return process.platform === 'win32' ? 'npm.cmd' : 'npm'; }
+function killProcessTree(pid) {
+  if (!pid) return;
+  if (process.platform === 'win32') {
+    try { execFileSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore' }); return; }
+    catch { /* Fall through to direct termination. */ }
+  }
+  try { process.kill(pid, 'SIGTERM'); } catch {}
+  if (process.platform !== 'win32') {
+    try { execFileSync('pkill', ['-P', String(pid)], { stdio: 'ignore' }); } catch {}
+  }
+}
 
 async function ensureBackend() {
   // Primary: the independent sword-server on :3101 (plain node, no build step).
@@ -140,6 +153,7 @@ async function ensureBackend() {
 /** Is the swordcli API ours? Either this launcher started it, or the repo's systemd unit does. */
 function swordcliManaged() {
   if (alive(readPid('swordcli'))) return true;
+  if (process.platform !== 'linux') return false;
   try { return execSync('systemctl --user is-active swordcli-api.service', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim() === 'active'; }
   catch { return false; }
 }
@@ -157,60 +171,62 @@ async function ensureSwordcliApi() {
     return 'already-running';
   }
   if (!existsSync(join(SWORDCLI_SERVER_DIR, 'package.json'))) return 'swordcli-missing';
-  if (!existsSync(join(SWORDCLI_DIR, 'node_modules', '.bin', 'tsx'))) {
-    // A TypeScript workspace needs its dependencies once. Say so instead of
-    // failing: the launcher falls back to sword-server on :3101.
+  if (!existsSync(join(SWORDCLI_DIR, 'node_modules'))) {
     return 'needs `npm install --prefix swordcli`';
   }
+  // The complete platform runs the compiled API and serves the production
+  // Vite build from Express. Build once on first launch if dist files are absent.
+  const serverEntry = join(SWORDCLI_SERVER_DIR, 'dist', 'index.js');
+  const clientIndex = join(SWORDCLI_CLIENT_DIR, 'dist', 'index.html');
+  if (!existsSync(serverEntry) || !existsSync(clientIndex)) {
+    try {
+      execFileSync(npmBin(), ['run', 'build'], {
+        cwd: SWORDCLI_DIR, stdio: 'inherit', shell: process.platform === 'win32',
+      });
+    } catch (err) {
+      return `build-failed: ${err.message}`;
+    }
+  }
+  if (!existsSync(serverEntry) || !existsSync(clientIndex)) return 'build-incomplete';
   const pid = readPid('swordcli');
   if (alive(pid)) {
     // A live pid with nothing listening means a half-started or crashed service
     // (e.g. it booted before its native deps were built). Clear it out instead
     // of reporting a false "already-running".
-    try { process.kill(pid, 'SIGTERM'); } catch {}
-    try { execSync(`pkill -P ${pid} 2>/dev/null`); } catch {}
+    killProcessTree(pid);
     await new Promise(r => setTimeout(r, 500));
   }
   if (info.open) {
     throw new Error(
       `port :${SWORDCLI_PORT} is held by something that is NOT the swordcli API ` +
       `(no /v1/models, /api/agent or /api/sword). Find it with: ss -ltnp | grep ${SWORDCLI_PORT} → kill <pid>, ` +
-      `then run: ./sword.mjs up`);
+      `then run: node sword.mjs up`);
   }
   mkdirSync(PID_DIR, { recursive: true });
   const out = openSync(join(PID_DIR, 'swordcli.log'), 'a');
-  const child = spawn(npmBin(), ['run', 'dev', '-w', 'server'], {
-    cwd: SWORDCLI_DIR, detached: true, stdio: ['ignore', out, out],
-    env: { ...process.env, PORT: SWORDCLI_PORT, HOST: '127.0.0.1', NODE_ENV: 'development' },
+  const child = spawn(process.execPath, [join(SWORDCLI_SERVER_DIR, 'dist', 'index.js')], {
+    cwd: SWORDCLI_SERVER_DIR, detached: true, stdio: ['ignore', out, out],
+    env: {
+      ...process.env, PORT: SWORDCLI_PORT, HOST: '127.0.0.1', NODE_ENV: 'production',
+      CLIENT_DIST: join(SWORDCLI_CLIENT_DIR, 'dist'),
+    },
   });
   child.unref();
   writeFileSync(pidFile('swordcli'), String(child.pid));
   for (let i = 0; i < 45; i++) {
     await new Promise(r => setTimeout(r, 1000));
-    if (await portOpen(SWORDCLI_PORT, '/api/health')) return 'started';
+    if (await portOpen(SWORDCLI_PORT, '/api/ping')) return 'started';
   }
   return 'starting (see .sword/swordcli.log)';
 }
 
 async function ensureWeb() {
-  if (await portOpen(WEB_PORT, '/')) return 'already-running';
-  const pid = readPid('web');
-  if (alive(pid)) return 'already-running';
-  if (!existsSync(join(WEB_DIR, 'package.json'))) return 'no-web-dir';
-  if (!existsSync(join(SWORDCLI_DIR, 'node_modules', '.bin', 'vite'))) return 'needs `npm install --prefix swordcli`';
-  mkdirSync(PID_DIR, { recursive: true });
-  const child = spawn(npmBin(), ['exec', 'vite', '--port', WEB_PORT, '--strictPort'], {
-    cwd: WEB_DIR, detached: true, stdio: ['ignore', 'ignore', 'ignore'],
-    // The client proxies /api and /v1 to PORT — keep both on the swordcli API.
-    env: { ...process.env, PORT: SWORDCLI_PORT },
-  });
-  child.unref();
-  writeFileSync(pidFile('web'), String(child.pid));
-  for (let i = 0; i < 30; i++) {
-    await new Promise(r => setTimeout(r, 1000));
-    if (await portOpen(WEB_PORT, '/')) return 'started';
-  }
-  return 'starting';
+  try {
+    const response = await fetch(`http://127.0.0.1:${SWORDCLI_PORT}/`, { signal: AbortSignal.timeout(3000) });
+    const contentType = response.headers.get('content-type') ?? '';
+    if (response.ok && contentType.includes('text/html')) return 'served by production companion API';
+  } catch {}
+  return 'not-ready (start the companion API first)';
 }
 
 async function ensureOllama() {
@@ -221,7 +237,10 @@ async function ensureOllama() {
   if (await portOpen(11434, '/')) return 'already-running';
   if (!/^(1|true|yes|on)$/i.test(process.env.SWORD_START_OLLAMA || '')) return 'skipped';
   let bin = '';
-  try { bin = execSync('command -v ollama', { encoding: 'utf8' }).trim(); } catch { /* not installed */ }
+  try {
+    const lookup = process.platform === 'win32' ? 'where ollama' : 'which ollama';
+    bin = execSync(lookup, { encoding: 'utf8' }).split(/\\r?\\n/)[0].trim();
+  } catch { /* not installed */ }
   if (!bin) return 'not-installed';
   mkdirSync(PID_DIR, { recursive: true });
   const out = openSync(join(PID_DIR, 'ollama.log'), 'a');
@@ -246,21 +265,22 @@ function warnMissingOllamaModels() {
 function sqliteOne(dbPath, sql) {
   try {
     const keyPath = join(dirname(dbPath), 'db.key');
-    return execSync(`node -e "
-      const fs = require('fs');
-      const db = require('better-sqlite3-multiple-ciphers')('${dbPath}', { readonly: true });
-      if (fs.existsSync('${keyPath}')) {
-        db.pragma(\\"key = '\\" + fs.readFileSync('${keyPath}', 'utf8').trim() + \\"'\\");
-      }
-      db.pragma('busy_timeout = 2000');
-      const stmt = db.prepare(\\"${sql}\\");
-      const row = stmt.get();
-      if (row) {
-        const keys = Object.keys(row);
-        if (keys.length > 0) console.log(row[keys[0]]);
-      }
-    "`, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'ignore'] }).trim();
-  } catch { return ''; }
+    const script = [
+      "const fs = require('node:fs');",
+      "const Database = require('better-sqlite3-multiple-ciphers');",
+      "const [dbPath, keyPath, sql] = process.argv.slice(1);",
+      "const db = new Database(dbPath, { readonly: true });",
+      "if (fs.existsSync(keyPath)) db.pragma(`key = '${fs.readFileSync(keyPath, 'utf8').trim()}'`);",
+      "db.pragma('busy_timeout = 2000');",
+      "const row = db.prepare(sql).get();",
+      "if (row) { const keys = Object.keys(row); if (keys.length) console.log(row[keys[0]]); }",
+    ].join('\\n');
+    return execFileSync(process.execPath, ['-e', script, dbPath, keyPath, sql], {
+      cwd: SWORDCLI_SERVER_DIR, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
 }
 
 async function swordcliKeyWorks(key) {
@@ -323,8 +343,7 @@ async function registerSwordcliProvider() {
 function stop(name) {
   const pid = readPid(name);
   if (pid && alive(pid)) {
-    try { process.kill(pid, 'SIGTERM'); } catch {}
-    try { execSync(`pkill -P ${pid} 2>/dev/null`); } catch {}
+    killProcessTree(pid);
     console.log(`stopped ${name} (pid ${pid})`);
   } else console.log(`${name}: not running`);
   try { writeFileSync(pidFile(name), ''); } catch {}
@@ -368,7 +387,7 @@ SUBCOMMANDS
   sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
   sword routine add|list|run|schedule   Schedule recurring agent tasks
-  sword web                    Start the web UI (:3366)
+  sword web                    Start the web UI (:3553)
   sword logs                   Tail backend logs
 
 INTERACTIVE COMMANDS (inside sword> prompt)
@@ -383,11 +402,11 @@ INTERACTIVE COMMANDS (inside sword> prompt)
 CONFIGURATION
   OPENAI_BASE_URL / OPENAI_API_KEY / OPENAI_MODEL
   SWORDCLI_BASE_URL / SWORDCLI_TOKEN
-  SWORD_MODEL, SWORD_PERSONA, SWORD_WEB_PORT (default 3366)
+  SWORD_MODEL, SWORD_PERSONA, SWORD_WEB_PORT (default 3553)
   PIXELRAG_SEARCH_URL (default :30001), PIXELRAG_DIR, SWORD_CHROMIUM
 
-Web UI:  http://localhost:3366
-Backend: http://localhost:3553 (swordcli) · http://localhost:3101 (sword-server)
+Web UI:  http://localhost:3553 (production companion API + web)
+Backend: http://localhost:3101 (sword-server)
 Project content is sent to your chosen provider. Use only trusted workspaces.
 `;
 
@@ -555,7 +574,12 @@ if (cmd === 'logs') {
 }
 if (cmd === 'backend') { console.log(`sword-server: ${await ensureBackend()}`); process.exit(0); }
 if (cmd === 'api') { console.log(`swordcli API: ${await ensureSwordcliApi()}`); process.exit(0); }
-if (cmd === 'web') { console.log(`web: ${await ensureWeb()}`); process.exit(0); }
+if (cmd === 'web') {
+  const api = await ensureSwordcliApi().catch(e => `FAILED: ${e.message}`);
+  console.log(`swordcli API :${SWORDCLI_PORT} ... ${api}`);
+  console.log(`web          :${WEB_PORT} ... ${await ensureWeb()}`);
+  process.exit(api.startsWith('FAILED') ? 1 : 0);
+}
 
 if (cmd === 'doctor') {
   // ── sword doctor ─────────────────────────────────────────────────────────────
@@ -611,7 +635,7 @@ if (cmd === 'doctor') {
     const localToken = swordToken();
     if (!localToken) {
       console.log(`${c.warn} sword-server is up but its token could not be read (DB may be initializing)`);
-      console.log(`     Try again in a moment, or run: ./sword.mjs status`);
+      console.log(`     Try again in a moment, or run: node sword.mjs status`);
       issues.push('no-sword-server-token');
     } else {
       try {
@@ -629,9 +653,9 @@ if (cmd === 'doctor') {
             fixes.push('  # Add a provider: visit http://localhost:3101 or set OPENAI_BASE_URL + OPENAI_API_KEY');
           }
         } else if (r.status === 401 || r.status === 403) {
-          console.log(`${c.fail} sword-server: token was rejected (stale DB?) — run: ./sword.mjs down && ./sword.mjs up`);
+          console.log(`${c.fail} sword-server: token was rejected (stale DB?) — run: node sword.mjs down && node sword.mjs up`);
           issues.push('bad-sword-server-token');
-          fixes.push('  ./sword.mjs down && ./sword.mjs up');
+          fixes.push('  node sword.mjs down && node sword.mjs up');
         } else {
           console.log(`${c.warn} sword-server /v1/models returned HTTP ${r.status}`);
           issues.push('sword-server-models-error');
@@ -644,7 +668,7 @@ if (cmd === 'doctor') {
   } else {
     console.log(`${c.fail} sword-server :${API_PORT} is NOT running (no response on /health)`);
     issues.push('sword-server-down');
-    fixes.push('  ./sword.mjs up');
+    fixes.push('  node sword.mjs up');
   }
 
   // 3. Check swordcli API (:3553) — the TypeScript workspace backend
@@ -657,12 +681,12 @@ if (cmd === 'doctor') {
       issues.push('no-swordcli-key');
     }
   } else {
-    const swordcliInstalled = existsSync(join(SWORDCLI_DIR, 'node_modules', '.bin', 'tsx'));
+    const swordcliInstalled = existsSync(join(SWORDCLI_DIR, 'node_modules'));
     if (swordcliInstalled) {
       console.log(`${c.info} swordcli API :${SWORDCLI_PORT} not running (installed but not started — optional)`);
     } else {
       console.log(`${c.info} swordcli API :${SWORDCLI_PORT} not running (not installed — optional; uses sword-server fallback)`);
-      if (!apiOk) fixes.push('  # To install the full API: npm install --prefix swordcli && ./sword.mjs up');
+      if (!apiOk) fixes.push('  # To install the full API: npm ci --prefix swordcli && node sword.mjs up');
     }
   }
 
@@ -670,7 +694,7 @@ if (cmd === 'doctor') {
   if (!apiOk && !swordcliInfo.open) {
     console.log(`\n${c.fail} NO local backend is reachable. The agent will use g4f (chat-only, NO tools).`);
     console.log(`     This means: no file reads, no code writes, no commands — just degraded chat.\n`);
-    if (!fixes.length) fixes.push('  ./sword.mjs up  # starts sword-server + optional full API');
+    if (!fixes.length) fixes.push('  node sword.mjs up  # starts local APIs + production web UI');
   }
 
   // 5. Check agent file exists

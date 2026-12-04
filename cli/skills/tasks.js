@@ -3,10 +3,11 @@
  * Supports todos, subtasks, tags, priorities, and completion tracking.
  */
 import Database from 'better-sqlite3';
+import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync } from 'fs';
 import path from 'path';
 
-const DB_DIR = new URL('../data', import.meta.url).pathname;
+const DB_DIR = fileURLToPath(new URL('../data', import.meta.url));
 mkdirSync(DB_DIR, { recursive: true });
 const DB_PATH = path.join(DB_DIR, 'tasks.db');
 

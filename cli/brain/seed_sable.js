@@ -3,9 +3,10 @@
  * seed_sable.js — Seed Sable Chen engineering knowledge base.
  */
 import Database from 'better-sqlite3';
+import { fileURLToPath } from 'node:url';
 import { RagEngine } from './rag.js';
 
-const DB_PATH = new URL('../data/sable_knowledge.db', import.meta.url).pathname;
+const DB_PATH = fileURLToPath(new URL('../data/sable_knowledge.db', import.meta.url));
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
 db.exec(`

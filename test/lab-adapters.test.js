@@ -311,7 +311,7 @@ test('saveLabReport writes 0600 file and returns path', async () => {
     assert.ok(path.endsWith('.md'));
     const { lstatSync } = await import('node:fs');
     const stat = lstatSync(path);
-    assert.equal(stat.mode & 0o777, 0o600);
+    if (process.platform !== 'win32') assert.equal(stat.mode & 0o777, 0o600);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 

@@ -75,7 +75,7 @@ Owns input validation, dependency checks, permissions, timeouts, cancellation, e
 Owns ingestion, indexing, retrieval, provenance, retention, and project/session scope. Retrieved content is untrusted reference data, not executable instruction.
 
 ### Interface layer
-Displays state and collects user intent. The CLI must remain usable without the web UI. A web interface must not expose local execution capabilities to remote users by default.
+The web workbench is the control plane: it configures providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, projects, and platform settings. The TUI is the operational surface: it directs agents, runs tool-enabled turns, handles approvals, and executes coding, debugging, and engineering workflows. Both interfaces connect to shared local services and persisted configuration. Keep local execution bound to the trusted host; a web interface must not expose local execution capabilities to remote users by default.
 
 ## 4. Tool contract (target schema)
 

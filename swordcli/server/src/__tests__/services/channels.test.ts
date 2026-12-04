@@ -70,7 +70,7 @@ describe('channel store', () => {
     expect(JSON.stringify(view)).not.toContain('super-secret-token');
     expect(JSON.stringify(listChannels())).not.toContain('super-secret-token');
     const mode = fs.statSync(process.env.CHANNELS_FILE as string).mode & 0o777;
-    expect(mode).toBe(0o600);
+    if (process.platform !== 'win32') expect(mode).toBe(0o600);
   });
 
   it('keeps the existing secret when an update omits it', () => {

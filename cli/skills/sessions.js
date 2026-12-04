@@ -5,8 +5,9 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'fs';
 import path from 'path';
+import { fileURLToPath } from 'node:url';
 
-const SESSIONS_DIR = new URL('../data/sessions', import.meta.url).pathname;
+const SESSIONS_DIR = fileURLToPath(new URL('../data/sessions', import.meta.url));
 mkdirSync(SESSIONS_DIR, { recursive: true });
 
 function sessionPath(charKey) {

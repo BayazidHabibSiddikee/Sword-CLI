@@ -1,9 +1,8 @@
 /**
  * EngineeringLabPage — Engineering tool status and usage guide (Phase 5).
  */
-import { Wrench, Cpu, CircuitBoard, Bot, Box, Radio } from 'lucide-react'
+import { Wrench, Cpu, CircuitBoard, Bot, Box } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
-import { Badge } from '@/components/ui/badge'
 
 interface LabSection {
   id: string

@@ -1,13 +1,13 @@
 <div align="center">
   <h1>🗡️ SwordCLI</h1>
-  <p><strong>Local-First Technical AI Agent & Terminal Workbench</strong></p>
+  <p><strong>Local-First AI Agent Platform · Web Control Plane + Agentic TUI</strong></p>
 
   [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
   [![Node.js Version](https://img.shields.io/badge/Node.js-v22+-green.svg)](https://nodejs.org/)
   [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](http://makeapullrequest.com)
 
   <p>
-    An intelligent, context-aware command-line AI assistant powered by multiple LLM providers, Model Context Protocol (MCP), dynamic character personas, and multi-agent teamwork architectures. 
+    A local-first agent platform with a web control plane for configuring agents and integrations, and a terminal workbench for directing real agentic work. 
   </p>
 </div>
 
@@ -15,11 +15,24 @@
 
 ## 🚀 Why SwordCLI?
 
-**SwordCLI** (formerly Character-Flow) bridges the gap between your local development environment and advanced AI reasoning. It operates entirely within your terminal, utilizing a robust interactive REPL with rich tab-completion, persistent local sessions, and a built-in fallback system that ensures you always have an AI provider available—even for free.
+**Sword** (formerly Character-Flow) is a local-first AI agent platform. It separates configuration from execution: the browser is the control room, while the TUI is where the operator directs agents and performs technical work.
 
-Whether you need a **Local AI coding assistant**, a **multi-agent workflow orchestrator**, or a seamless way to integrate **Model Context Protocol (MCP)** tools, SwordCLI provides a hardened, developer-first experience.
+The platform combines multiple LLM providers, project-aware knowledge, documents, APIs, MCP servers, skills, permissions, persistent sessions, and specialist agent workflows. It is designed to run on a developer's own machine or persistent server; the web interface is not a hosted cloud service.
+
+
+## The two interfaces
+
+| Interface | Purpose | Typical work |
+|---|---|---|
+| **Web workbench** | Configure and administer the agent environment | Providers and API keys, agent/persona setup, documents and knowledge, MCP servers, skills, integrations, projects, and platform settings |
+| **TUI** | Operate the agents and execute work | Prompting and steering agents, coding, debugging, tool approvals, missions, engineering workflows, and agentic task execution |
+
+The intended product contract is one platform: configure the environment in the browser, then use the TUI as the primary operational surface. MCP configuration is shared with the TUI through the machine-wide Sword MCP file. Agent profiles, knowledge/documents, and skills are not yet fully unified across interfaces; see the [Known Issues](docs/KNOWN_ISSUES.md) page.
 
 ## Product roadmap and contributor docs
+
+- [Platform guide — web control plane vs. agentic TUI](docs/PLATFORM_GUIDE.md)
+- [Complete platform setup](docs/SETUP.md)
 
 SwordCLI is being developed as a local-first technical workbench for software development, authorized security research, and engineering workflows. Dedicated adapters for specialist security and engineering tools are planned; generic shell/MCP access should not be mistaken for a verified first-party adapter.
 
@@ -35,8 +48,7 @@ SwordCLI is being developed as a local-first technical workbench for software de
 
 - 🤖 **Multi-Provider LLM Routing**: Supports OpenAI-compatible endpoints, custom remote Sword backends, and includes a **free built-in fallback provider (g4f)** so you are never left without AI.
 - 👥 **Multi-Agent Teamwork Mode**: Enable `/team` to spin up a round-robin discussion between specialized agent personas to tackle complex architectural problems.
-- 🔌 **Model Context Protocol (MCP) Integration**: Natively discover, configure, and invoke external MCP servers directly from the CLI (`sword mcp list`, `sword mcp add`). Web UI now supports adding MCP connectors with URL, command, args, and environment variables configuration.
-- 🌐 **Web UI MCP Connectors**: New web dashboard interface for managing MCP connectors with visual configuration of URL, command, args, and environment variables - built for engineers and hackers.
+- 🔌 **Model Context Protocol (MCP) Integration**: Configure and invoke stdio MCP servers from the CLI (`sword mcp list`, `sword mcp add`). The companion web UI also has a visual stdio MCP configuration editor (command, args, environment, and working directory). The web editor writes the machine-wide `~/.config/sword/mcp.json` file, which the root TUI reads after checking for a project-specific `.sword/mcp.json`; project config takes precedence.
 - 🧠 **RAG & Web Search Engine**: Built-in retrieval-augmented generation and live DuckDuckGo web search to pull in current documentation and internet context without leaving the terminal.
 - 🛡️ **Hardened Interactive REPL**: Features dynamic tab-completion for commands, models, characters, and routines. Robust crash handling protects your persistent `.flow` sessions.
 - 🎭 **Dynamic Character Personas**: Inject custom system prompts and behaviors using the `--persona` flag to tailor the AI's coding style and personality.
@@ -68,7 +80,7 @@ Watch the compressed demo video below:<br>
 
 Ensure you have **Node.js (v22+)** installed.
 
-### Option 1: Local CLI (Recommended)
+### Option 1: TUI-only runtime (minimal installation)
 
 ```bash
 # Clone the repository
@@ -76,22 +88,28 @@ git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
 
 # Install dependencies
-npm install
+npm ci
+npm ci --prefix sword-server
 
 # Link the `sword` command globally
 npm link
 ```
 
-### Option 2: Full-Stack Companion (Self-Hosted Backend + Web UI)
+### Option 2: Complete Platform (Recommended)
 
-If you want to run the companion Express API, local SQLite database, and React/Vite dashboard alongside the CLI:
+Install both dependency sets, then start the local API, agent services, and web control plane:
 
 ```bash
-# Start the full stack (Backend + CLI Agent + Web UI)
-./sword.mjs up
+# Root TUI / agent runtime
+npm ci
+npm ci --prefix sword-server
+npm ci --prefix swordcli
+
+# Start the complete local stack (Windows PowerShell, macOS, or Linux)
+node sword.mjs up
 ```
 
-> **Note:** The root CLI and companion workspace have separate dependency installation paths. Install the root dependencies with `npm install` and the companion workspace with `npm install --prefix swordcli` before starting the full stack. The companion backend (`swordcli/server`) uses a persistent Express server, local encrypted SQLite storage, and background timers, so it requires a persistent Node.js host (VPS, Docker, or local machine) rather than serverless-only hosting.
+Open **http://localhost:3553** for setup and administration. Configure the environment in the web control plane, then use `sword` / `sword tui` in the terminal for agentic work. MCP servers configured in the web UI are available to the TUI; agent profiles, knowledge/documents, and skills still have incomplete cross-interface synchronization. See the [Platform Guide](docs/PLATFORM_GUIDE.md) for the current boundaries. The stack uses persistent local services and encrypted SQLite storage, so it needs a persistent Node.js host (local machine, VPS, or Docker), not a serverless-only deployment.
 
 ## 💻 Usage & Commands
 
@@ -157,7 +175,7 @@ Configure SwordCLI securely using environment variables or a `.env` file:
 - `SWORDCLI_TOKEN`: Secure **Sword token** (prefix: `sword-…`) for the swordcli backend. Printed on first boot at `:3553`.
 - `PORT`: Override the swordcli server port (default: `3553`).
 
-The swordcli companion backend runs on port **3553** by default. Set `PORT=3553` in your `.env` or pass `SWORD_BACKEND_PORT=3553` to `sword.mjs`.
+The companion API and production web workbench share port **3553** by default. Override it with `SWORD_BACKEND_PORT` (or the compatibility alias `SWORD_WEB_PORT`).
 
 ## 📈 Search Visibility
 *Note for contributors:* This repository is optimized for discoverability. If you are deploying the web-UI aspect of this tool to a public domain, ensure the provided `docs/robots.txt` and `docs/sitemap.xml` are hosted at the root of your domain to ensure proper indexing by Google, Bing, and other search engines.

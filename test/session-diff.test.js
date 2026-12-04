@@ -86,6 +86,12 @@ test('formatSessionDiff caps the file list and reports the remainder', async t =
   const diff = await sessionDiff({ cwd, snapshot, maxItems: 3 });
   assert.equal(diff.total, 8);
   assert.equal(diff.files.length, 3);
+  assert.equal(diff.hidden, 5);
+  const block = formatSessionDiff(diff);
+  assert.equal(block.split('\n').filter(l => /^  (new|modified|deleted) /.test(l)).length, 3);
+  assert.match(block, /\.\.\. and 5 more/);
+  assert.match(block, /changed since session start \(8 files\)/);
+});
 
 test('sessionDiff still works after history was archived, with an EMPTY message log', async t => {
   // The regression this guards: once archiving trims the log, the model has no
@@ -143,9 +149,3 @@ test('sessionDiff does not mutate its inputs', async t => {
   assert.notEqual(diff.files, snapshot.files);
 });
 
-  assert.equal(diff.hidden, 5);
-  const block = formatSessionDiff(diff);
-  assert.equal(block.split('\n').filter(l => /^  (new|modified|deleted) /.test(l)).length, 3);
-  assert.match(block, /\.\.\. and 5 more/);
-  assert.match(block, /changed since session start \(8 files\)/);
-});

@@ -1,6 +1,6 @@
 import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
 import { statSync, existsSync } from 'node:fs';
-import { resolve, relative, sep, join, dirname, isAbsolute, delimiter } from 'node:path';
+import { resolve, relative, sep, join, dirname, isAbsolute, delimiter, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -141,7 +141,9 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const full = resolve(root, input);
     const rel = relative(root, full);
     if (rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Path outside project');
-    if (await realpath(root) !== root) throw new Error('Project path must be canonical');
+    const canonicalRoot = await realpath(root);
+    const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
+    if (comparable(canonicalRoot) !== comparable(root)) throw new Error('Project path must be canonical');
     let current = root;
     for (const part of rel.split(sep).filter(Boolean)) {
       if (blocked(part)) throw new Error('Protected path');
@@ -1230,27 +1232,47 @@ async function runSandboxed(args, cwd, signal, timeout) {
  */
 function resolveCommandPath(command, cwd, env = process.env) {
   const hasSeparator = command.includes('/') || (sep === '\\' && command.includes('\\'));
-  const candidates = isAbsolute(command)
-    ? [command]
-    : hasSeparator
-      ? [resolve(cwd, command)]
-      : String(env.PATH ?? '').split(delimiter).filter(Boolean).map(dir => join(dir, command));
-  for (const candidate of candidates) {
-    try { if (statSync(candidate).isFile()) return candidate; }
-    catch { /* not this candidate; keep looking */ }
+  const extensions = process.platform === 'win32'
+    ? (env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
+    : [''];
+  const names = process.platform === 'win32' && !extname(command)
+    ? [command, ...extensions.map(ext => command + ext.toLowerCase()), ...extensions.map(ext => command + ext.toUpperCase())]
+    : [command];
+  const dirs = isAbsolute(command) || hasSeparator
+    ? [isAbsolute(command) ? '' : cwd]
+    : String(env.PATH ?? '').split(delimiter).filter(Boolean);
+  for (const dir of dirs) {
+    for (const name of names) {
+      const candidate = dir ? join(dir, name) : name;
+      try { if (statSync(candidate).isFile()) return candidate; }
+      catch { /* not this candidate; keep looking */ }
+    }
   }
   return null;
 }
 
 function commandRaw(wrapped, cwd, signal, timeout) {
   return new Promise((resolveResult, reject) => {
-    const child = spawn(wrapped.command, wrapped.args, { cwd, shell: false, detached: process.platform !== 'win32',
-      stdio: ['ignore', 'pipe', 'pipe'], env: { PATH: process.env.PATH, LANG: 'C.UTF-8', TERM: 'dumb' } });
+    let command = wrapped.command;
+    let args = [...wrapped.args];
+    // npm/npx are Windows .cmd shims. Invoke their JavaScript entry points with
+    // node.exe so run_command remains shell-free and argument-safe.
+    if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+      const shim = resolveCommandPath(command, cwd);
+      if (shim && /\\.cmd$/i.test(shim)) {
+        const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
+        const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
+        if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
+      }
+    }
+    const child = spawn(command, args, { cwd, shell: false, detached: process.platform !== 'win32',
+      stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8', TERM: process.env.TERM || 'dumb' } });
     let stdout = '', stderr = '', timedOut = false, truncated = false;
+    const killSignal = process.platform === 'win32' ? 'SIGTERM' : 'SIGKILL';
     const stop = () => {
       if (!child.pid) return;
-      try { if (process.platform !== 'win32') process.kill(-child.pid, 'SIGKILL'); else child.kill('SIGKILL'); }
-      catch (error) { if (error.code !== 'ESRCH') child.kill('SIGKILL'); }
+      try { if (process.platform !== 'win32') process.kill(-child.pid, killSignal); else child.kill(killSignal); }
+      catch (error) { if (error.code !== 'ESRCH') child.kill(killSignal); }
     };
     const timer = setTimeout(() => { timedOut = true; stop(); }, timeout);
     signal?.addEventListener('abort', stop, { once: true });

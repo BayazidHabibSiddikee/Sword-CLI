@@ -8,7 +8,9 @@ import { createServer } from 'node:http';
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function sword(args, env = {}) {
   const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
-    cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe']
+    cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
+    // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
+    shell: process.platform === 'win32'
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
@@ -45,7 +47,11 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
   await once(server, 'listening');
   t.after(() => server.close());
   const result = await sword(['--mode', 'marketing-video', '--prompt', 'Plan a campaign', '--json'], {
-    OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture'
+    OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+    SWORD_API_PORT: String(server.address().port),
+    SWORD_BACKEND_PORT: String(server.address().port),
+    SWORD_WEB_PORT: String(server.address().port),
+    OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture'
   });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).response, 'Launcher works');

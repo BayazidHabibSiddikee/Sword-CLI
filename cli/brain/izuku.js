@@ -5,10 +5,11 @@
  */
 
 import { RagEngine } from './rag.js';
+import { fileURLToPath } from 'node:url';
 import { KnowledgeBase } from './knowledge_base.js';
 import chalk from 'chalk';
 
-const DB_PATH = new URL('../data/knowledge.db', import.meta.url).pathname;
+const DB_PATH = fileURLToPath(new URL('../data/knowledge.db', import.meta.url));
 const rag = new RagEngine(DB_PATH);
 const kb = new KnowledgeBase(rag);
 

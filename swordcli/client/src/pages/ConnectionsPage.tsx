@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   Ban, CheckCircle2, Loader2, Plus, Send, Trash2,
-  MessageCircle, Webhook, Mail, Terminal, Hash, Zap,
+  MessageCircle, Webhook, Mail, Hash, Zap,
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
@@ -57,13 +57,6 @@ const PLATFORM_META: Record<Platform, {
     bg: 'bg-[oklch(0.72_0.18_28/6%)]',
     description: 'Email agent output to any address.',
   },
-  mcp: {
-    Icon: Terminal,
-    color: 'text-[oklch(0.82_0.17_150)]',
-    ring: 'border-[oklch(0.82_0.17_150/40%)]',
-    bg: 'bg-[oklch(0.82_0.17_150/6%)]',
-    description: 'Connect an MCP server via URL or stdio command.',
-  },
 }
 
 const FIELD = [
@@ -84,18 +77,14 @@ export default function ConnectionsPage() {
   const [secret, setSecret] = useState('')
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [note, setNote] = useState<Record<string, string>>({})
-  const [mcpUrl, setMcpUrl] = useState('')
-  const [mcpCommand, setMcpCommand] = useState('')
-  const [mcpArgs, setMcpArgs] = useState('')
-  const [mcpEnv, setMcpEnv] = useState('')
 
   const spec = PLATFORMS.find(p => p.value === platform)!
   const meta = PLATFORM_META[platform]
 
   const create = useMutation({
-    mutationFn: () => saveChannel({ platform, label: label || undefined, target, agentId, secret: secret || undefined, mcpUrl, mcpCommand, mcpArgs, mcpEnv }),
+    mutationFn: () => saveChannel({ platform, label: label || undefined, target, agentId, secret: secret || undefined }),
     onSuccess: () => {
-      setLabel(''); setTarget(''); setSecret(''); setMcpUrl(''); setMcpCommand(''); setMcpArgs(''); setMcpEnv('')
+      setLabel(''); setTarget(''); setSecret('')
       qc.invalidateQueries({ queryKey: ['channels'] })
     },
   })
@@ -123,7 +112,7 @@ export default function ConnectionsPage() {
     <div>
       <PageHeader
         title="Connections"
-        description="Route agent output to Telegram, Discord, Slack, webhooks, Gmail, or MCP servers. Tokens stored locally, never returned."
+        description="Route agent output to Telegram, Discord, Slack, webhooks, and Gmail. Tokens stored locally, never returned."
       />
 
       <div className="space-y-8">
@@ -184,7 +173,7 @@ export default function ConnectionsPage() {
                 onChange={e => setTarget(e.target.value)} placeholder={spec.targetHint} />
             </div>
 
-            {spec.needsToken && platform !== 'mcp' && (
+            {spec.needsToken && (
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="secret" className="text-xs font-mono text-muted-foreground">
                   {platform === 'telegram' ? 'Bot token (from @BotFather)' : 'Secret token'}
@@ -196,41 +185,12 @@ export default function ConnectionsPage() {
               </div>
             )}
 
-            {platform === 'mcp' && (
-              <>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="mcpUrl" className="text-xs font-mono text-muted-foreground">MCP server URL (SSE)</Label>
-                  <Input id="mcpUrl" className={FIELD} value={mcpUrl}
-                    onChange={e => setMcpUrl(e.target.value)} placeholder="http://localhost:8000/sse" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="mcpCommand" className="text-xs font-mono text-muted-foreground">Stdio command</Label>
-                  <Input id="mcpCommand" className={FIELD} value={mcpCommand}
-                    onChange={e => setMcpCommand(e.target.value)} placeholder="python server.py" />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="mcpArgs" className="text-xs font-mono text-muted-foreground">Args</Label>
-                  <Input id="mcpArgs" className={FIELD} value={mcpArgs}
-                    onChange={e => setMcpArgs(e.target.value)} placeholder="--port 8080" />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="mcpEnv" className="text-xs font-mono text-muted-foreground">Env vars (KEY=VALUE …)</Label>
-                  <Input id="mcpEnv" className={FIELD} value={mcpEnv}
-                    onChange={e => setMcpEnv(e.target.value)} placeholder="API_KEY=sk-…" />
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label htmlFor="secret" className="text-xs font-mono text-muted-foreground">Auth token (optional)</Label>
-                  <Input id="secret" type="password" className={FIELD} value={secret}
-                    onChange={e => setSecret(e.target.value)} placeholder="Bearer token for the MCP server" autoComplete="off" />
-                </div>
-              </>
-            )}
           </div>
 
           <div className="flex items-center gap-3 pt-1">
             <Button
               className="font-mono text-xs"
-              disabled={!target.trim() || (spec.needsToken && platform !== 'mcp' && !secret.trim()) || create.isPending}
+              disabled={!target.trim() || (spec.needsToken && !secret.trim()) || create.isPending}
               onClick={() => create.mutate()}
             >
               {create.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
