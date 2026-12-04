@@ -12,6 +12,7 @@ All notable changes to Sword are documented here.
 ### Reliability and release engineering
 - Fix MCP timeout handling so awaited timeout promises keep the Node.js event loop alive until their deadline.
 - Standardize the error message when removing an MCP server from a missing configuration.
+- Bridge web-managed MCP servers to `~/.config/sword/mcp.json`, with legacy config migration and project-level TUI override semantics.
 - Add ffmpeg and espeak-ng to the companion CI environment for media integration tests.
 - Make companion server and web client production builds mandatory CI gates.
 
