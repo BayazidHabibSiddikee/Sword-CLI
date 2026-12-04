@@ -15,7 +15,7 @@ Use the browser to prepare and administer the environment agents will use:
 - Manage skills, projects, and platform settings.
 - Inspect the platform's available configuration and persisted resources.
 
-The web workbench should be the control plane, not the primary place for interactive agent execution. The current web Workbench page still includes a tool-enabled chat surface; aligning that page with the control-plane role is also part of the release-preparation work.
+The web workbench is now a configuration dashboard. The separate Agents page edits existing session configuration and shared MCP servers without exposing the chat execution surface. New sessions and agentic execution remain TUI-first. Persistent global agent profiles independent of sessions are still a future integration.
 
 ### TUI — operational workspace
 
@@ -65,6 +65,6 @@ This release target is a complete platform preview, not a claim that every roadm
 - The release launcher now builds the companion workspace when required, starts the compiled API in production mode, and serves the built web client from Express on the same origin. Cross-platform CI smoke tests verify this launch path.
 - Tool availability depends on local dependencies and configured credentials. Use `sword doctor` and the relevant status commands before relying on a tool.
 - Cross-interface configuration synchronization is partial. MCP now uses a shared machine-wide file with project-level TUI overrides; providers, knowledge, skills, and agent profiles still require a domain-by-domain audit and integration tests.
-- The web Workbench still exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. Re-aligning the Workbench navigation and removing or demoting that execution surface remains a product polish item.
+- The Workbench no longer exposes the agent chat/tool surface. Agent settings are currently attached to existing sessions; durable global agent profiles are not yet implemented.
 
 See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and the [master roadmap](../plan.md) for verified gaps and planned work.
