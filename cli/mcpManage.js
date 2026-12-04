@@ -190,7 +190,7 @@ async function cmdRemove(argv) {
   const name = positionals[0];
   if (!name) { console.error('usage: mcp remove <name> [--global | --cwd DIR]'); return 2; }
   const target = targetPath({ cwd, global });
-  if (!existsSync(target)) { console.error(`no config at ${target}; nothing to remove`); return 1; }
+  if (!existsSync(target)) { console.error(`MCP server \"${name}\" not found: no config at ${target}`); return 1; }
   const { data } = readConfigRaw(target);
   const removed = removeServer(data, name);
   if (!removed) { console.error(`"${name}" not found in ${target}`); return 1; }
