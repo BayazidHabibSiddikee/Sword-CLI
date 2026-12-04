@@ -299,3 +299,19 @@ test('labResult with exitCode 0 is ok:true', async () => {
   assert.equal(r.ok, true);
   assert.equal(r.killed, false);
 });
+
+
+test('Windows run_command invokes npm through node without a shell', {
+  skip: process.platform !== 'win32',
+}, async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sword-npm-command-'));
+  try {
+    const { createTools } = await import('../cli/tools.js');
+    const execute = createTools({ cwd: dir, approve: async () => true, timeout: 10000 });
+    const result = await execute('run_command', { command: 'npm', args: ['--version'] });
+    assert.equal(result.exitCode, 0, result.stderr || result.stdout);
+    assert.match(result.stdout.trim(), /^\\d+\\./);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
