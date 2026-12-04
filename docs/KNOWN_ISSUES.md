@@ -19,8 +19,11 @@
 ### K-05 — Web launcher starts Vite in development mode
 `sword.mjs` starts the client with `vite --port ...`, not a production static server. The Express companion API can serve `client/dist`, but the default launcher still starts the Vite development server on port 3366. Define and test a production launch path before presenting the source preview as a production deployment.
 
-### K-06 — MCP configuration is stored in two places
-The web API routes `/api/agent/mcp` to `swordcli/server/data/agent-mcp.json`. The root TUI loads project `.sword/mcp.json` and user `~/.config/sword/mcp.json` through `cli/mcpConfig.js`. A server added in the web UI is therefore not automatically visible to the root TUI. Define a shared configuration contract and add cross-interface integration tests before claiming web-to-TUI MCP setup works.
+### K-06 — Agent profiles are not yet a shared control-plane resource
+The companion web agent API stores per-session model, system prompt, tool allow/deny, character, and voice settings in its own database. The root TUI loads personas and working specialists from its own source/config paths. There is not yet a durable agent-profile contract that the web control plane can configure and the root TUI can consume. Separate persistent agent profiles from execution sessions and add cross-interface tests.
+
+### K-07 — MCP configuration bridge requires final verification
+The release branch now writes web-managed MCP servers to `~/.config/sword/mcp.json`, which the root TUI reads as its machine-wide fallback after project `.sword/mcp.json`. Legacy companion config is migrated on first read. The new bridge has a regression test; keep it as a release gate until CI passes.
 
 ## 2. Product capabilities not yet verified as dedicated integrations
 
