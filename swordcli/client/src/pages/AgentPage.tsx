@@ -497,13 +497,10 @@ function NewSessionForm({
 // ---- Session settings ----
 
 export function SessionSettings({
-  session, models, mcpServers, onMcp, mcpBusy, onSaved, onClose,
+  session, models, onSaved, onClose,
 }: {
   session: AgentSession
   models: { modelId: string; displayName: string; platform: string }[]
-  mcpServers: AgentMcpServer[]
-  onMcp: (servers: AgentMcpServer[]) => Promise<unknown>
-  mcpBusy: boolean
   onSaved: () => void
   onClose: () => void
 }) {
@@ -521,7 +518,6 @@ export function SessionSettings({
     })(),
   )
   const [shellTimeoutMs, setShellTimeoutMs] = useState(session.shell_timeout_ms ?? 120000)
-  const [servers, setServers] = useState<AgentMcpServer[]>(mcpServers)
   const [saving, setSaving] = useState(false)
 
   const save = async () => {
@@ -534,22 +530,18 @@ export function SessionSettings({
         toolDeny: toolDeny.split(',').map((s) => s.trim()).filter(Boolean),
         shellTimeoutMs,
       })
-      await onMcp(servers)
       onSaved()
     } finally {
       setSaving(false)
     }
   }
 
-  const [show, setShow] = useState(false)
-  const [addServer, setAddServer] = useState<AgentMcpServer>({ name: '', command: '' })
 
   return (
     <div className="rounded-3xl border bg-card p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h3 className="text-sm font-medium">Session settings — {session.id.slice(0, 8)}</h3>
         <div className="flex gap-1">
-          <Button variant="ghost" size="sm" onClick={() => setShow(!show)}><Wrench className="size-3.5 mr-1" /> MCP</Button>
           <Button variant="ghost" size="sm" onClick={onClose}><X className="size-3.5" /></Button>
         </div>
       </div>
@@ -579,49 +571,9 @@ export function SessionSettings({
         <Textarea value={systemPrompt} onChange={(e) => setSystemPrompt(e.target.value)} rows={3} placeholder="Default coding-agent prompt" />
       </div>
 
-      {show && (
-        <div className="space-y-3 rounded-2xl border p-3">
-          <p className="text-xs text-muted-foreground">External MCP servers (stdio). Their tools appear in the catalog as <code>mcp.{'<server>'}.{'<tool>'}</code>.</p>
-          {servers.map((s, i) => (
-            <div key={i} className="flex gap-2 items-center">
-              <Input className="w-28" value={s.name} onChange={(e) => setServers((prev) => prev.map((p, j) => j === i ? { ...p, name: e.target.value } : p))} placeholder="name" />
-              <Input className="w-40" value={s.command} onChange={(e) => setServers((prev) => prev.map((p, j) => j === i ? { ...p, command: e.target.value } : p))} placeholder="node" />
-              <Input
-                className="flex-1"
-                value={(s.args ?? []).join(' ')}
-                onChange={(e) => setServers((prev) => prev.map((p, j) => j === i ? { ...p, args: e.target.value.split(' ').filter(Boolean) } : p))}
-                placeholder="args (space-separated)"
-              />
-              <Button variant="ghost" size="sm" onClick={() => setServers((prev) => prev.filter((_, j) => j !== i))}><X className="size-3.5" /></Button>
-            </div>
-          ))}
-          <div className="flex gap-2 items-center">
-            <Input className="w-28" value={addServer.name} onChange={(e) => setAddServer((s) => ({ ...s, name: e.target.value }))} placeholder="name" />
-            <Input className="w-40" value={addServer.command} onChange={(e) => setAddServer((s) => ({ ...s, command: e.target.value }))} placeholder="node" />
-            <Input
-              className="flex-1"
-              value={(addServer.args ?? []).join(' ')}
-              onChange={(e) => setAddServer((s) => ({ ...s, args: e.target.value.split(' ').filter(Boolean) }))}
-              placeholder="args"
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => {
-                if (addServer.name && addServer.command) {
-                  setServers((prev) => [...prev, addServer])
-                  setAddServer({ name: '', command: '' })
-                }
-              }}
-            >
-              <Plus className="size-3.5 mr-1" /> Add
-            </Button>
-          </div>
-        </div>
-      )}
 
       <div className="flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={save} disabled={saving || mcpBusy}>
+        <Button variant="outline" size="sm" onClick={save} disabled={saving}>
           {saving || mcpBusy ? <Loader2 className="size-3.5 animate-spin mr-1" /> : <Save className="size-3.5 mr-1" />}
           Save
         </Button>
