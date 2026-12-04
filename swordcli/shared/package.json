@@ -2,6 +2,13 @@
   "name": "@swordcli/shared",
   "version": "0.1.0",
   "private": true,
-  "main": "./types.ts",
-  "types": "./types.ts"
+  "main": "./types.js",
+  "types": "./types.d.ts",
+  "exports": {
+    "./types.js": {
+      "types": "./types.d.ts",
+      "import": "./types.js",
+      "default": "./types.js"
+    }
+  }
 }
