@@ -15,7 +15,7 @@ export default function AgentConfigPage() {
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mcpServers, setMcpServers] = useState<AgentMcpServer[]>([])
-  const [newMcp, setNewMcp] = useState({ name: '', command: '', args: '', cwd: '' })
+  const [newMcp, setNewMcp] = useState({ name: '', command: '', args: '' })
 
   const sessions = useQuery({
     queryKey: ['agent', 'sessions'],
@@ -94,8 +94,8 @@ export default function AgentConfigPage() {
             <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={newMcp.command} onChange={e => setNewMcp(prev => ({ ...prev, command: e.target.value }))} placeholder="Command" />
             <input className="h-9 min-w-0 rounded-md border bg-background px-3 text-xs" value={newMcp.args} onChange={e => setNewMcp(prev => ({ ...prev, args: e.target.value }))} placeholder="Arguments (space-separated)" />
             <Button variant="outline" size="sm" disabled={!newMcp.name.trim() || !newMcp.command.trim()} onClick={() => {
-              setMcpServers(prev => [...prev, { name: newMcp.name.trim(), command: newMcp.command.trim(), args: newMcp.args.trim() ? newMcp.args.trim().split(/\\s+/) : [], ...(newMcp.cwd.trim() ? { cwd: newMcp.cwd.trim() } : {}) }])
-              setNewMcp({ name: '', command: '', args: '', cwd: '' })
+              setMcpServers(prev => [...prev, { name: newMcp.name.trim(), command: newMcp.command.trim(), args: newMcp.args.trim() ? newMcp.args.trim().split(/\\s+/) : [] }])
+              setNewMcp({ name: '', command: '', args: '' })
             }}><Plus className="mr-1 size-3.5" /> Add</Button>
           </div>
         </div>
