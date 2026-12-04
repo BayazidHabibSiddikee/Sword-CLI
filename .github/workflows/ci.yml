@@ -16,9 +16,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            sword-server/package-lock.json
       - name: Install root dependencies
         run: npm ci
+      - name: Install sword-server dependencies
+        # sword-server has its own package.json (dotenv, better-sqlite3-multiple-ciphers)
+        # that the root npm ci does not install.
+        run: npm ci --prefix sword-server
       - name: Root tests
         run: npm test
       - name: Root coverage

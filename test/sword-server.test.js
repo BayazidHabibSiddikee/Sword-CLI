@@ -13,7 +13,7 @@ function startServer() {
     const dbFile = path.join(tmpDir, 'sword.db');
     const port = 33100 + Math.floor(Math.random() * 1000);
     const proc = spawn(process.execPath, [SERVER_ENTRY], {
-      env: { ...process.env, SWORD_PORT: String(port), SWORD_HOST: '127.0.0.1', SWORD_DB_FILE: dbFile },
+      env: { ...process.env, SWORD_PORT: String(port), SWORD_HOST: '127.0.0.1', SWORD_DB_FILE: dbFile, NODE_ENV: 'test' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
 

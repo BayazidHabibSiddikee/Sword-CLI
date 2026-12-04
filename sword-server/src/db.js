@@ -101,8 +101,12 @@ export function getDb() {
   if (!token) {
     token = 'sword-' + crypto.randomBytes(24).toString('hex');
     setSetting('api_token', token);
-    console.log(`[sword-server] generated API token: ${token}`);
-    console.log(`[sword-server] export it as SWORD_TOKEN, or paste it into the web UI.`);
+    // Suppress token output during automated tests to avoid credential-shaped
+    // strings appearing in CI logs.
+    if (process.env.NODE_ENV !== 'test') {
+      console.log(`[sword-server] generated API token: ${token}`);
+      console.log(`[sword-server] export it as SWORD_TOKEN, or paste it into the web UI.`);
+    }
   }
   if (fresh) console.log(`[sword-server] database created at ${DB_FILE}`);
   return db;

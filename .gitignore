@@ -52,6 +52,10 @@ swordcli/logs/
 # Nested repo with its own remote (freellmapi) - tracked there, not here
 /GET_API/
 
+# OpenBot is a third-party project directory — not part of SwordCLI
+# It was incorrectly tracked as a git submodule without .gitmodules
+OpenBot/
+
 # Nested duplicate of this repo that lives at character-flow/ — see docs/hygiene_phase5.md
 # (inner .git/ was removed 2026-10-03 so tooling resolves the root repo; keep the
 #  stray third-generation copy excluded)

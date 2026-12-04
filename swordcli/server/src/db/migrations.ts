@@ -2206,6 +2206,11 @@ function ensureUnifiedKey(db: Database.Database) {
   if (!existing) {
     const key = `sword-${crypto.randomBytes(24).toString('hex')}`;
     db.prepare("INSERT INTO settings (key, value) VALUES ('unified_api_key', ?)").run(key);
-    console.log(`\n  Your Sword token: ${key}\n`);
+    // Only print the token in production — not in tests (NODE_ENV=test or in-memory DB).
+    // Test DBs mint a new token every run; printing it pollutes CI logs with token-shaped
+    // strings that look like credential leaks.
+    if (process.env.NODE_ENV !== 'test' && process.env.VITEST !== 'true') {
+      console.log(`\n  Your Sword token: ${key}\n`);
+    }
   }
 }
