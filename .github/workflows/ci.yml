@@ -60,7 +60,7 @@ jobs:
         run: |
           (
             cd swordcli/server
-            NODE_ENV=production ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef npm start
+            NODE_ENV=production ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef node dist/index.js
           ) > /tmp/sword-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
