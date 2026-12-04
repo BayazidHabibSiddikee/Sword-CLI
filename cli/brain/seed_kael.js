@@ -3,9 +3,10 @@
  * seed_kael.js — Seed Kael Vector ML knowledge base.
  */
 import { RagEngine } from './rag.js';
+import { fileURLToPath } from 'node:url';
 import Database from 'better-sqlite3';
 
-const DB_PATH = new URL('../data/kael_knowledge.db', import.meta.url).pathname;
+const DB_PATH = fileURLToPath(new URL('../data/kael_knowledge.db', import.meta.url));
 const rag = new RagEngine(DB_PATH);
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
