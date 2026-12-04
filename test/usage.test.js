@@ -57,13 +57,13 @@ test('usage.jsonl is created 0600 and re-hardened on every append', async t => {
   const tracker = createUsageTracker({ cwd });
   await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
   const file = join(cwd, '.sword', 'usage.jsonl');
-  assert.equal((await stat(file)).mode & 0o777, 0o600, 'usage.jsonl must be owner-only');
+  if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600, 'usage.jsonl must be owner-only');
 
   // appendFile's mode is ignored for an existing file, so a loosened one created
   // by an earlier build must be repaired rather than trusted.
   await chmod(file, 0o644);
   await tracker.recordTurn({ model: 'm', promptTokens: 1, completionTokens: 1 });
-  assert.equal((await stat(file)).mode & 0o777, 0o600, 'mode must be re-applied on append');
+  if (process.platform !== 'win32') assert.equal((await stat(file)).mode & 0o777, 0o600, 'mode must be re-applied on append');
 });
 
 test('the tracker accumulates per-turn and per-session totals', async t => {
