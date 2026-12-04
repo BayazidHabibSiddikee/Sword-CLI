@@ -15,7 +15,7 @@ Use the browser to prepare and administer the environment agents will use:
 - Manage skills, projects, and platform settings.
 - Inspect the platform's available configuration and persisted resources.
 
-The web workbench is not intended to be the primary place for interactive agent execution.
+The web workbench should be the control plane, not the primary place for interactive agent execution. The current web Workbench page still includes a tool-enabled chat surface; aligning that page with the control-plane role is also part of the release-preparation work.
 
 ### TUI — operational workspace
 
@@ -31,7 +31,9 @@ The TUI is the operator-facing execution surface. The web workbench prepares the
 
 ## Shared platform
 
-Both interfaces connect to the local Sword services and persisted configuration. A typical local installation exposes:
+The target is one platform with shared configuration and services. The current repository still has separate stores in some areas: for example, the web MCP editor writes the companion server's `data/agent-mcp.json`, while the root TUI reads project-level `.sword/mcp.json` or user-level `~/.config/sword/mcp.json`. Provider credentials and knowledge also have distinct persistence paths. Do not assume every web setting is already consumed by the root TUI; bridging and verifying these paths is part of the complete-platform release gate.
+
+A typical local installation exposes:
 
 | Service | Default port | Responsibility |
 |---|---:|---|
@@ -62,6 +64,7 @@ This release target is a complete platform preview, not a claim that every roadm
 - The current Working Team implementation includes specialist profiles, resource-aware scheduling, persistent goal/job records, and planning/status commands.
 - Independent background worker execution, per-worker Git worktree isolation, live agent-to-agent progress synchronization, integration review, and controlled merge workflows remain roadmap work.
 - Tool availability depends on local dependencies and configured credentials. Use `sword doctor` and the relevant status commands before relying on a tool.
-- The web workbench and TUI share platform configuration, but their feature coverage is not necessarily identical for every subsystem.
+- Cross-interface configuration synchronization is incomplete. MCP configuration is one verified example of separate stores; providers, knowledge, skills, and agent profiles require a domain-by-domain audit.
+- The web Workbench currently exposes an agent chat/tool surface even though the intended primary execution interface is the TUI. This UI responsibility needs to be aligned before calling the release fully coherent.
 
 See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) and the [master roadmap](../plan.md) for verified gaps and planned work.
