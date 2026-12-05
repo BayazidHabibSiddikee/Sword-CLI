@@ -1,76 +1,67 @@
 # Code of Conduct
 
-## Our Pledge
+## Our purpose
+
+SwordCLI is built to help engineers, developers, makers, researchers, students, system administrators, and ethical hackers understand technology and build useful things. We want this to be a place where people can ask difficult questions, share experiments, challenge technical assumptions, learn from mistakes, and collaborate on practical tools.
+
+We welcome curiosity, rigorous debate, responsible experimentation, and constructive security research. The phrase "hacker" in this community means a curious, resourceful person who explores how systems work and uses that knowledge constructively. Harassment, intimidation, malicious activity, and unauthorized access are not forms of contribution.
+
+## Our pledge
 
 We as members, contributors, and leaders pledge to make participation in our community a harassment-free experience for everyone, regardless of age, body size, visible or invisible disability, ethnicity, sex characteristics, gender identity and expression, level of experience, education, socio-economic status, nationality, personal appearance, race, religion, or sexual identity and orientation.
 
 We pledge to act and interact in ways that contribute to an open, welcoming, diverse, inclusive, and healthy community.
 
-## Our Standards
+## Our standards
 
-Examples of behavior that contributes to a positive environment for our community include:
+Examples of behavior that contributes to a positive environment include:
 
-- Demonstrating empathy and kindness toward other people
-- Being respectful of differing opinions, viewpoints, and experiences
-- Giving and gracefully accepting constructive feedback
-- Accepting responsibility and apologizing to those affected by our mistakes, and learning from the experience
-- Focusing on what is best not just for us as individuals, but for the overall community
+- Demonstrating empathy, patience, and kindness toward other people.
+- Respecting differing opinions, viewpoints, backgrounds, and levels of experience.
+- Giving and gracefully accepting constructive technical feedback.
+- Explaining complex topics without belittling beginners.
+- Sharing knowledge, documenting experiments, and crediting other people's work.
+- Disagreeing with ideas and evidence without attacking the person presenting them.
+- Taking responsibility for mistakes and helping repair their impact.
+- Practicing responsible disclosure and testing only systems you own or are explicitly authorized to assess.
 
 Examples of unacceptable behavior include:
 
-- The use of sexualized language or imagery, and sexual attention or advances of any kind
-- Trolling, insulting or derogatory comments, and personal or political attacks
-- Public or private harassment
-- Publishing others' private information, such as a physical or email address, without their explicit permission
-- Other conduct which could reasonably be considered inappropriate in a professional setting
-
-## Enforcement Responsibilities
-
-Community leaders are responsible for clarifying and enforcing our standards of acceptable behavior and will take appropriate and fair corrective action in response to any behavior that they deem inappropriate, threatening, offensive, or harmful.
-
-Community leaders have the right and responsibility to remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned with this Code of Conduct, and will communicate reasons for moderation decisions when appropriate.
+- Sexualized language or imagery, and sexual attention or advances of any kind.
+- Trolling, insults, derogatory comments, personal attacks, or targeted humiliation.
+- Harassment, threats, intimidation, or deliberate disruption.
+- Publishing another person's private information without explicit permission.
+- Plagiarism, knowingly misrepresenting another person's work, or maliciously sabotaging contributions.
+- Promoting or carrying out unauthorized access, credential theft, malware deployment, or attacks against real systems through community spaces.
+- Other conduct that would reasonably be considered inappropriate in a professional technical community.
 
 ## Scope
 
-This Code of Conduct applies within all community spaces, and also applies when an individual is officially representing the community in public spaces. Examples of representing our community include using an official e-mail address, posting via an official social media account, or acting as an appointed representative at an online or offline event.
+This Code of Conduct applies in all project spaces, including issues, pull requests, discussions, code reviews, documentation, project communication channels, and events where someone is officially representing SwordCLI.
 
-## Enforcement
+It also applies when an individual is representing the project in public spaces, for example through an official account or as an appointed representative.
 
-Instances of abusive, harassing, or otherwise unacceptable behavior may be reported to the community leaders responsible for enforcement at [CONTACT_EMAIL]. All complaints will be reviewed and investigated promptly and fairly.
+## Enforcement responsibilities
 
-All community leaders are obligated to respect the privacy and security of the reporter of any incident.
+Project maintainers are responsible for clarifying and enforcing these standards. They may remove, edit, or reject comments, commits, code, wiki edits, issues, and other contributions that are not aligned with this Code of Conduct. Moderation decisions should be fair, proportionate, and explained when appropriate.
 
-## Enforcement Guidelines
+## Reporting
 
-Community leaders will follow these Community Impact Guidelines in determining the consequences for any action they deem in violation of this Code of Conduct:
+Report abusive, harassing, or otherwise unacceptable behavior privately to the project maintainer through the [maintainer's GitHub profile](https://github.com/BayazidHabibSiddikee) or GitHub's private reporting options where available. Please include relevant links or context, but do not publish sensitive personal information or credentials in a public issue.
 
-### 1. Correction
+Reports will be reviewed as promptly and fairly as possible. The privacy and safety of the reporter will be respected.
 
-**Community Impact**: Use of inappropriate language or other behavior deemed unprofessional or unwelcome in the community.
+## Enforcement guidelines
 
-**Consequence**: A private, written warning from community leaders, providing clarity around the nature of the violation and an explanation of why it was inappropriate. A public apology may be requested.
+Maintainers may take any action they consider appropriate to stop unacceptable behavior. Depending on severity and context, responses may include:
 
-### 2. Warning
+1. **Correction:** a private request to stop the behavior and a clear explanation of the issue.
+2. **Warning:** a formal warning that continued behavior may result in a temporary or permanent restriction.
+3. **Temporary restriction:** a temporary ban from project spaces or interactions.
+4. **Permanent restriction:** a permanent ban from project spaces for serious or repeated violations.
 
-**Community Impact**: A violation through a single incident or series of actions.
-
-**Consequence**: A warning with consequences for continued behavior. No interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, for a specified period of time. This includes avoiding interactions in community spaces as well as external channels like social media. Violating these terms may lead to a temporary or permanent ban.
-
-### 3. Temporary Ban
-
-**Community Impact**: A serious violation of community standards, including sustained inappropriate behavior.
-
-**Consequence**: A temporary ban from any sort of interaction or public communication with the community for a specified period of time. No public or private interaction with the people involved, including unsolicited interaction with those enforcing the Code of Conduct, is allowed during this period. Violating the terms of the ban may lead to a permanent ban.
-
-### 4. Permanent Ban
-
-**Community Impact**: Demonstrating a pattern of violation of community standards, including sustained inappropriate behavior, harassment of an individual, or aggression toward or disparagement of classes of individuals.
-
-**Consequence**: A permanent ban from any sort of public interaction within the community.
+Maintainers may skip steps when the severity of an incident warrants immediate action. People affected by an incident should not be required to engage directly with the person responsible.
 
 ## Attribution
 
-This Code of Conduct is adapted from the [Contributor Covenant][homepage], version 2.1, available at [https://www.contributor-covenant.org/version/2/1/code_of_conduct.html][v2.1].
-
-[homepage]: https://www.contributor-covenant.org
-[v2.1]: https://www.contributor-covenant.org/version/2/1/code_of_conduct.html
+This Code of Conduct is adapted from the [Contributor Covenant](https://www.contributor-covenant.org/version/2/1/code_of_conduct.html), version 2.1.
