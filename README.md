@@ -6,21 +6,21 @@ A local-first AI command center for builders, researchers, students, makers, and
 
 SwordCLI is an extensible terminal-based AI agent and companion platform designed to help technical people think, build, investigate, automate, and learn. It brings AI models, engineering workflows, coding tools, knowledge retrieval, and agent integrations into one workspace that you control.
 
-The project exists to make capable AI assistance more useful to people who work close to real systems: software developers, mechatronics and electronics engineers, robotics builders, researchers, students, makers, system administrators, and security practitioners. Whether you are debugging a program, exploring an unfamiliar codebase, designing an embedded project, automating a repetitive task, documenting an experiment, or conducting an authorized security assessment, SwordCLI aims to give you a practical technical co-pilot.
+The project exists to make capable AI assistance more useful to people who work close to real systems: software developers, mechatronics and electronics engineers, robotics builders, researchers, students, makers, system administrators, and security practitioners.
 
 SwordCLI is built for **engineers and hackers** in the constructive sense: curious people who take systems apart to understand them, improve them, and build something better. Security and penetration-testing features are intended only for systems you own or are explicitly authorized to assess.
 
-## Project status — testing preview
+## Release status — Linux preview
 
-SwordCLI is under active development. It is not yet presented as a stable production release.
+SwordCLI is available as a **preview release for Linux**. The Linux source-install workflow and production companion build pass on the current main branch. Expect breaking changes while the project remains in preview.
 
-| Platform | Status | Notes |
-|---|---|---|
-| **Linux** | Testing preview | Main development and test environment |
-| **Windows** | Testing | Compatibility work and validation in progress |
-| **macOS** | Experimental | Additional platform validation required |
+This is not yet a stable 1.0 release. Please review the release notes and limitations before relying on it for important work.
 
-Expect breaking changes while the project is in preview. Please review the current issues and release notes before relying on it for important work.
+| Platform | Release status |
+|---|---|
+| **Linux** | Preview release; Ubuntu CI verified |
+| Windows | Not included in this release |
+| macOS | Not included in this release |
 
 ## What SwordCLI is for
 
@@ -31,7 +31,7 @@ Expect breaking changes while the project is in preview. Please review the curre
 - **Agentic workflows:** connect tools and MCP servers, delegate bounded tasks, and keep work organized from the terminal.
 - **Local-first control:** use compatible model providers and keep the companion service bound to localhost by default.
 
-SwordCLI is a general technical workspace, not a replacement for engineering judgment, professional review, laboratory safety procedures, or explicit authorization for security testing.
+SwordCLI is a technical workspace, not a replacement for engineering judgment, professional review, laboratory safety procedures, or explicit authorization for security testing.
 
 ## Key features
 
@@ -44,12 +44,13 @@ SwordCLI is a general technical workspace, not a replacement for engineering jud
 
 ## Requirements
 
+- Linux
 - **Node.js 22+** (`>=22`)
-- **Git**
+- **Git** and npm
 
 ## Installation
 
-### Linux / macOS (preview)
+Run the Linux installer:
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/main/scripts/install.sh)
@@ -61,12 +62,6 @@ Installer management commands:
 ~/.sword-cli/scripts/install.sh --doctor
 ~/.sword-cli/scripts/install.sh --update
 ~/.sword-cli/scripts/install.sh --uninstall
-```
-
-### Windows (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/main/scripts/install.ps1 | iex
 ```
 
 ### Manual setup
@@ -84,7 +79,7 @@ npm link
 ## Quick start
 
 ```bash
-# Start the companion API and Web UI on localhost
+# Start the local companion API and Web UI
 ./sword.mjs up
 
 # Start the interactive CLI
@@ -92,7 +87,13 @@ sword
 sword tui
 ```
 
-The companion service is intended for local use. Do not expose it to a public network until the relevant authentication and deployment hardening work is complete.
+The companion service is intended for local use. Keep it bound to localhost; do not expose it to a public network.
+
+## Remote access status
+
+Account and device authentication foundations are present, but **remote shared sessions are not part of this release**. Remote `/api/sword` and `/api/agent` requests remain fail-closed until explicit session ownership and sharing, synchronized events, tool approvals, and workspace allowlists are implemented and tested.
+
+Do not interpret device pairing or account login as enabling remote agent execution.
 
 ## Configuration
 
@@ -104,10 +105,21 @@ Set variables in `.env` or your environment:
 
 Never commit API keys, access tokens, passwords, private keys, or other credentials.
 
+## Development and validation
+
+```bash
+npm test
+npm run test:coverage
+npm run build --prefix swordcli/server
+npm test --prefix swordcli
+npm run build --prefix swordcli/client
+```
+
 ## Community and project documents
 
 - [Contributing guide](CONTRIBUTING.md) — development setup, bug reports, tests, and pull requests.
 - [Code of Conduct](CODE_OF_CONDUCT.md) — expectations for a safe, respectful technical community.
+- [Linux preview release notes](docs/release-linux-preview.md)
 - [MIT License](LICENSE) — permissions and conditions for using this software.
 - [Issue tracker](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues) — bugs and feature requests.
 - [Discussions](https://github.com/BayazidHabibSiddikee/Sword-CLI/discussions) — questions and project ideas.
