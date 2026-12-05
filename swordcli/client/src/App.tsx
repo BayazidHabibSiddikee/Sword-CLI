@@ -10,6 +10,7 @@ import { CommandPalette } from '@/components/command-palette'
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
 import AgentConfigPage  from '@/pages/AgentConfigPage'
+import AgentArchitecturePage from '@/pages/AgentArchitecturePage'
 import MissionsPage     from '@/pages/MissionsPage'
 import SecurityLabPage  from '@/pages/SecurityLabPage'
 import EngineeringLabPage from '@/pages/EngineeringLabPage'
@@ -121,6 +122,7 @@ function Shell() {
               <Route path="/"            element={<Navigate to="/workbench" replace />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
               <Route path="/agents"      element={<AgentConfigPage />} />
+              <Route path="/architecture" element={<AgentArchitecturePage />} />
               <Route path="/missions"    element={<MissionsPage />} />
               <Route path="/security"    element={<SecurityLabPage />} />
               <Route path="/engineering" element={<EngineeringLabPage />} />
