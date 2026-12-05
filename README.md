@@ -1,6 +1,8 @@
 # SwordCLI
 
-**A local-first AI command center for engineers, builders, and ethical hackers.**
+**Built for hackers and engineers. Open to everyone.**
+
+A local-first AI command center for builders, researchers, students, makers, and curious people who want to understand and improve technology.
 
 SwordCLI is an extensible terminal-based AI agent and companion platform designed to help technical people think, build, investigate, automate, and learn. It brings AI models, engineering workflows, coding tools, knowledge retrieval, and agent integrations into one workspace that you control.
 
