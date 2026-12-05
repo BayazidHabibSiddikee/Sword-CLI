@@ -93,28 +93,36 @@ test('the prompt survives turns, idle time and a single Ctrl+C; only Ctrl+D ends
   t.after(() => repl.stop());
 
   await repl.wait(/sword> /);
+  const firstStatusAt = repl.text.length;
   repl.send('/status\n');
-  await repl.wait(/mode:/);
+  await repl.wait(/mode:/, 20000, firstStatusAt);
+  // /status can inspect a large workspace; wait until it returns to the prompt.
+  await repl.wait(/sword> /, 20000, firstStatusAt);
 
   // A completed turn must not end the session.
+  const turnAt = repl.text.length;
   repl.send('hi\n');
-  await repl.wait(/there/);
-  await repl.wait(/sword> /);
+  await repl.wait(/there/, 20000, turnAt);
+  await repl.wait(/sword> /, 20000, turnAt);
 
   // Sitting at the prompt without typing must not end the session either.
   await new Promise(resolve => setTimeout(resolve, 1500));
   assert.equal(repl.exited, false, `CLI exited while idle:\n${repl.text.slice(-2000)}`);
 
   // One Ctrl+C warns instead of exiting; the prompt keeps working.
+  const interruptAt = repl.text.length;
   repl.send('\x03');
-  await repl.wait(/Ctrl\+C again/);
+  await repl.wait(/Ctrl\+C again/, 20000, interruptAt);
   assert.equal(repl.exited, false, 'a single Ctrl+C must not end the session');
+  const secondStatusAt = repl.text.length;
   repl.send('/status\n');
-  await repl.wait(/mode:[\s\S]*mode:/);
+  await repl.wait(/mode:/, 20000, secondStatusAt);
+  await repl.wait(/sword> /, 20000, secondStatusAt);
 
   // Ctrl+D is an explicit request: the session ends cleanly.
+  const closeAt = repl.text.length;
   repl.send('\x04');
-  await repl.wait(/Session closed by Ctrl\+D/);
+  await repl.wait(/Session closed by Ctrl\+D/, 20000, closeAt);
   await new Promise(resolve => setTimeout(resolve, 250));
   assert.equal(repl.exited, true, 'Ctrl+D must end the session');
   assert.equal(repl.exit, 0, 'Ctrl+D must exit with status 0');
@@ -128,10 +136,14 @@ test('a command that throws is reported without ending the session', { skip: has
   await repl.wait(/sword> /);
   // /provider with a missing argument used to throw out of the command loop and
   // take the whole CLI with it; now it prints usage and keeps the prompt.
+  const providerAt = repl.text.length;
   repl.send('/provider add only-a-name\n');
-  await repl.wait(/Usage: \/provider/);
+  await repl.wait(/Usage: \/provider/, 20000, providerAt);
+  await repl.wait(/sword> /, 20000, providerAt);
+  const teamAt = repl.text.length;
   repl.send('/team\n');
-  await repl.wait(/Team mode is now/);
+  await repl.wait(/Team mode is now/, 20000, teamAt);
+  await repl.wait(/sword> /, 20000, teamAt);
   assert.equal(repl.exited, false);
   repl.send('\x04');
   await repl.wait(/Session closed by Ctrl\+D/);
