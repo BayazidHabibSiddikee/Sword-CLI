@@ -102,6 +102,7 @@ Never commit API keys, access tokens, passwords, private keys, or other credenti
 
 - [Contributing guide](CONTRIBUTING.md) — development setup, bug reports, tests, and pull requests.
 - [Code of Conduct](CODE_OF_CONDUCT.md) — expectations for a safe, respectful technical community.
+- [Linux preview release notes](docs/release-linux-preview.md) — included scope, limitations, and install instructions.
 - [MIT License](LICENSE) — permissions and conditions for using this software.
 - [Issue tracker](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues) — bugs and feature requests.
 - [Discussions](https://github.com/BayazidHabibSiddikee/Sword-CLI/discussions) — questions and project ideas.
