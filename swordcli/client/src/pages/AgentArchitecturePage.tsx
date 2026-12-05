@@ -70,7 +70,7 @@ export default function AgentArchitecturePage() {
             type="button"
             aria-pressed={isPersonas}
             onClick={() => setMode('personas')}
-            className={\`rounded-md px-3 py-2 text-xs font-medium transition-colors \${isPersonas ? 'bg-[var(--signal)] text-slate-950 shadow-sm' : 'text-muted-foreground hover:text-foreground'}\`}
+            className={`rounded-md px-3 py-2 text-xs font-medium transition-colors \${isPersonas ? 'bg-[var(--signal)] text-slate-950 shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
             Thinking personas
           </button>
@@ -78,7 +78,7 @@ export default function AgentArchitecturePage() {
             type="button"
             aria-pressed={!isPersonas}
             onClick={() => setMode('specialists')}
-            className={\`rounded-md px-3 py-2 text-xs font-medium transition-colors \${!isPersonas ? 'bg-[var(--signal)] text-slate-950 shadow-sm' : 'text-muted-foreground hover:text-foreground'}\`}
+            className={`rounded-md px-3 py-2 text-xs font-medium transition-colors \${!isPersonas ? 'bg-[var(--signal)] text-slate-950 shadow-sm' : 'text-muted-foreground hover:text-foreground'}`}
           >
             Execution specialists
           </button>
