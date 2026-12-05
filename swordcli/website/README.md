@@ -12,3 +12,4 @@ This directory contains the public SwordCLI product website and support page.
 Create a Git-connected Vercel project from this repository with the root directory set to `swordcli/website`. No build step is required; this is a static HTML/CSS/JS site.
 
 The React companion dashboard is a separate local-first application in `swordcli/client` and is not this static site.
+The product website publishes the 15 thinking personas and 16 execution specialists. The React companion UI exposes the same catalog at `/architecture`.
