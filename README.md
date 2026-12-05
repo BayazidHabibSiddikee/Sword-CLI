@@ -12,13 +12,13 @@ SwordCLI is built for **engineers and hackers** in the constructive sense: curio
 
 ## Project status — testing preview
 
-SwordCLI is under active development. It is not yet presented as a stable production release.
+SwordCLI is under active development. This is a Linux-first public testing preview, not a stable production release. Breaking changes may occur.
 
 | Platform | Status | Notes |
 |---|---|---|
-| **Linux** | Testing preview | Main development and test environment |
-| **Windows** | Testing | Compatibility work and validation in progress |
-| **macOS** | Experimental | Additional platform validation required |
+| **Linux** | Public testing preview | Current supported release target; Node.js 22+ required |
+| Windows | Planned | Not included in this preview |
+| macOS | Planned | Not included in this preview |
 
 Expect breaking changes while the project is in preview. Please review the current issues and release notes before relying on it for important work.
 
@@ -49,7 +49,7 @@ SwordCLI is a general technical workspace, not a replacement for engineering jud
 
 ## Installation
 
-### Linux / macOS (preview)
+### Linux (preview)
 
 ```bash
 bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/main/scripts/install.sh)
@@ -61,12 +61,6 @@ Installer management commands:
 ~/.sword-cli/scripts/install.sh --doctor
 ~/.sword-cli/scripts/install.sh --update
 ~/.sword-cli/scripts/install.sh --uninstall
-```
-
-### Windows (PowerShell)
-
-```powershell
-irm https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/main/scripts/install.ps1 | iex
 ```
 
 ### Manual setup
@@ -92,7 +86,7 @@ sword
 sword tui
 ```
 
-The companion service is intended for local use. Do not expose it to a public network until the relevant authentication and deployment hardening work is complete.
+The companion service is intended for local use. Keep it bound to localhost; do not expose it to a public network. Remote session sharing and remote agent execution are not part of this preview.
 
 ## Configuration
 
