@@ -13,14 +13,14 @@ function draw() {
   const cols = process.stderr.columns;
   if (!rows || !cols) return;
   
-  const spinner = isThinking ? chalk.cyan(frames[frame % frames.length]) + ' ' : '';
+  const spinner = isThinking ? chalk.hex('#60A5FA')(frames[frame % frames.length]) + ' ' : '';
   const text = ` ${spinner}${currentText} `;
   // pad to full width
   const visibleLength = text.replace(/\x1B\[\d+m/g, '').length;
   const padded = text + ' '.repeat(Math.max(0, cols - visibleLength));
   
   // Save cursor, go to bottom line, print, restore
-  process.stderr.write(`\x1b7\x1b[${rows};1H\x1b[2K\x1b[44m\x1b[37m${padded}\x1b[0m\x1b8`);
+  process.stderr.write(`\x1b7\x1b[${rows};1H\x1b[2K${chalk.bgHex('#101B2E').hex('#F8FAFC')(padded)}\x1b[0m\x1b8`);
 }
 
 export function initBottomBar() {
