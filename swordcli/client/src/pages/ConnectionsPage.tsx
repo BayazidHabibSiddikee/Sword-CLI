@@ -78,6 +78,33 @@ export default function ConnectionsPage() {
   const [drafts, setDrafts] = useState<Record<string, string>>({})
   const [note, setNote] = useState<Record<string, string>>({})
 
+  // MCP Connectors state
+  const [mcpName, setMcpName] = useState('')
+  const [mcpCommand, setMcpCommand] = useState('')
+  const [mcpArgs, setMcpArgs] = useState('')
+
+  const mcpServers = useQuery({
+    queryKey: ['mcp-servers'],
+    queryFn: () => fetch('/api/mcp').then(r => r.json()) as Promise<{ servers: Array<{ name: string; command: string; args: string[] }> }>,
+  })
+
+  const addMcp = useMutation({
+    mutationFn: () => fetch('/api/mcp', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: mcpName, command: mcpCommand, args: mcpArgs }),
+    }).then(r => { if (!r.ok) throw new Error('Failed to add MCP server'); return r.json() }),
+    onSuccess: () => {
+      setMcpName(''); setMcpCommand(''); setMcpArgs('')
+      qc.invalidateQueries({ queryKey: ['mcp-servers'] })
+    },
+  })
+
+  const removeMcp = useMutation({
+    mutationFn: (name: string) => fetch(`/api/mcp/${encodeURIComponent(name)}`, { method: 'DELETE' }).then(r => r.json()),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['mcp-servers'] }),
+  })
+
   const spec = PLATFORMS.find(p => p.value === platform)!
   const meta = PLATFORM_META[platform]
 
@@ -300,6 +327,55 @@ export default function ConnectionsPage() {
           })}
         </section>
       </div>
+
+      {/* MCP Connectors */}
+      <section className="mt-8 rounded-lg border border-border/80 bg-card p-5 space-y-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-sm font-semibold">MCP Connectors</h2>
+            <p className="text-xs text-muted-foreground">Attach external Model Context Protocol (MCP) servers to Sword-CLI.</p>
+          </div>
+          <Badge variant="outline" className="font-mono text-xs">{mcpServers.data?.servers?.length ?? 0} active</Badge>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1">
+            <Label className="text-xs font-mono">Name</Label>
+            <Input value={mcpName} onChange={e => setMcpName(e.target.value)} placeholder="sqlite" className="font-mono text-sm" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs font-mono">Command</Label>
+            <Input value={mcpCommand} onChange={e => setMcpCommand(e.target.value)} placeholder="npx" className="font-mono text-sm" />
+          </div>
+          <div className="space-y-1">
+            <Label className="text-xs font-mono">Args (space-separated)</Label>
+            <Input value={mcpArgs} onChange={e => setMcpArgs(e.target.value)} placeholder="-y @modelcontextprotocol/server-sqlite" className="font-mono text-sm" />
+          </div>
+        </div>
+
+        <Button
+          size="sm"
+          disabled={!mcpName.trim() || !mcpCommand.trim() || addMcp.isPending}
+          onClick={() => addMcp.mutate()}
+        >
+          <Plus className="h-3.5 w-3.5 mr-1.5" />
+          Add MCP Connector
+        </Button>
+
+        <div className="space-y-2 pt-2">
+          {(mcpServers.data?.servers ?? []).map(srv => (
+            <div key={srv.name} className="flex items-center justify-between rounded border border-border/60 px-3 py-2 text-xs font-mono">
+              <div>
+                <span className="font-semibold text-foreground">{srv.name}</span>
+                <span className="ml-2 text-muted-foreground">{srv.command} {srv.args.join(' ')}</span>
+              </div>
+              <Button variant="ghost" size="sm" onClick={() => removeMcp.mutate(srv.name)}>
+                <Trash2 className="h-3.5 w-3.5 text-destructive" />
+              </Button>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   )
 }
