@@ -13,3 +13,5 @@ Create a Git-connected Vercel project from this repository with the root directo
 
 The React companion dashboard is a separate local-first application in `swordcli/client` and is not this static site.
 The product website publishes the 15 thinking personas and 16 execution specialists. The React companion UI exposes the same catalog at `/architecture`.
+
+Support contact: `support@swordhall.tech`. Security reports: `security@swordhall.tech`. These are inbound Cloudflare Email Routing aliases.
