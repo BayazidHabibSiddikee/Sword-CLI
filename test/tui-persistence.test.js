@@ -59,7 +59,7 @@ class Repl {
 
   resolveAll() {
     for (const waiter of [...this.waiters]) {
-      if (waiter.token.test(this.text) || this.exited) {
+      if (waiter.token.test(this.text.slice(waiter.from)) || this.exited) {
         this.waiters.delete(waiter);
         clearTimeout(waiter.timer);
         waiter.resolve(this.exited);
@@ -68,10 +68,10 @@ class Repl {
   }
 
   /** Wait until `token` shows up, or fail if the CLI dies first. */
-  wait(token, ms = 20000) {
-    if (token.test(this.text)) return Promise.resolve(false);
+  wait(token, ms = 20000, from = 0) {
+    if (token.test(this.text.slice(from))) return Promise.resolve(false);
     return new Promise((resolve, reject) => {
-      const waiter = { token, resolve, timer: null };
+      const waiter = { token, from, resolve, timer: null };
       waiter.timer = setTimeout(() => {
         this.waiters.delete(waiter);
         reject(new Error(`timed out waiting for ${token} — output so far:\n${this.text.slice(-2000)}`));
@@ -116,7 +116,7 @@ test('the prompt survives turns, idle time and a single Ctrl+C; only Ctrl+D ends
   repl.send('\x04');
   await repl.wait(/Session closed by Ctrl\+D/);
   await new Promise(resolve => setTimeout(resolve, 250));
-  console.log(repl.text); assert.equal(repl.exited, true, 'Ctrl+D must end the session');
+  assert.equal(repl.exited, true, 'Ctrl+D must end the session');
   assert.equal(repl.exit, 0, 'Ctrl+D must exit with status 0');
 });
 
