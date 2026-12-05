@@ -1,4 +1,4 @@
-name: Platform Compatibility
+name: Linux Preview Validation
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,18 +13,10 @@ on:
 
 jobs:
   source-platform:
-    name: Source install (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, windows-2022, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: Linux source install
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Enable long Git paths on Windows
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: git config --global core.longpaths true
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
