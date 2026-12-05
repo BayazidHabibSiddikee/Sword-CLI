@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://swordcli.swordhall.tech/sitemap.xml
