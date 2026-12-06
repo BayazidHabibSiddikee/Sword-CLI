@@ -1,4 +1,4 @@
-name: Linux Preview Validation
+name: Cross-platform Runtime Validation
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +12,25 @@ on:
   workflow_dispatch:
 
 jobs:
+  node-runtime:
+    name: Node runtime tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install root dependencies
+        run: npm ci
+      - name: Run root test suite
+        run: npm test
+
   source-platform:
     name: Linux source install
     runs-on: ubuntu-latest
