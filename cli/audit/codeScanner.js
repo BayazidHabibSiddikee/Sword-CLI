@@ -25,7 +25,7 @@ const RULES = [
   {
     id: 'SWORD001', title: 'Possible hardcoded credential', severity: 'high',
     category: 'secrets', confidence: 'medium',
-    regex: /(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|password|passwd|secret)\s*[:=]\s*(['"])([^'"\n]{12,})\1/i,
+    regex: /(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|password|passwd|secret)\\s*[:=]\\s*(?:(['"])([^'"\\n]{12,})\\1|([A-Za-z0-9_\\-\\/+=]{16,}))/i,
     remediation: 'Move the credential to a secret manager or environment variable, rotate it if real, and remove it from repository history.'
   },
   {
@@ -89,9 +89,9 @@ const PLACEHOLDER_SECRET = /^(?:your[_ -]?.*|changeme|change[_ -]?me|example|dum
 function safeEvidence(line, rule) {
   let output = line.trim().slice(0, 240);
   if (rule.id === 'SWORD001') {
-    output = output.replace(rule.regex, (match, quote) => {
-      const key = match.split(/[:=]/, 1)[0];
-      return key + '=\'[REDACTED]\'';
+    output = output.replace(rule.regex, match => {
+      const key = match.split(/[:=]/, 1)[0].trim();
+      return key + '=[REDACTED]';
     });
   }
   if (rule.id === 'SWORD002') output = '[private key marker redacted]';
