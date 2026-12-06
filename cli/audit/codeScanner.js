@@ -119,7 +119,13 @@ export async function scanCodebase(rootPath, {
   let visitedFiles = 0;
 
   async function walk(directory) {
-    const entries = await readdir(directory, { withFileTypes: true });
+    let entries;
+    try {
+      entries = await readdir(directory, { withFileTypes: true });
+    } catch {
+      skipped.unreadable++;
+      return;
+    }
     entries.sort((a, b) => a.name.localeCompare(b.name));
     for (const entry of entries) {
       if (scannedFiles >= maxFiles) { skipped.limit++; return; }
@@ -143,7 +149,7 @@ export async function scanCodebase(rootPath, {
           for (const rule of RULES) {
             const match = line.match(rule.regex);
             if (!match) continue;
-            if (rule.id === 'SWORD001' && PLACEHOLDER_SECRET.test(String(match[2] ?? '').trim())) continue;
+            if (rule.id === 'SWORD001' && PLACEHOLDER_SECRET.test(String(match[2] ?? match[3] ?? '').trim())) continue;
             const evidence = safeEvidence(line, rule);
             const fingerprint = createHash('sha256')
               .update([rel, rule.id, index + 1, evidence].join(':'))
