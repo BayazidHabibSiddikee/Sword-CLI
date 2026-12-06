@@ -3,7 +3,7 @@
  * runtime_harvest.js <config.json>
  *
  * Reference template — not a turnkey product. Adjust config.json and the in-script logic for the target site before running:
- *   cookies/localStorage, neutralize fields, stubs structure, loginUrlPattern, apiPattern
+ *   local-only stubs, loginUrlPattern, routes, and API discovery filters
  *
  * Drives a headless browser through an authorized SPA to inventory routes and
  * API request shapes. Synthetic cookies/storage and response stubs are local-mock
@@ -17,12 +17,11 @@
  *   "chromium": "/usr/bin/chromium",            // or env CHROMIUM
  *   "cookies":   [{"name":"auth","value":"b64json:{\"id\":1,\"username\":\"admin\"}"}],
  *   "localStorage": {"token":"x","isLogin":"1"},
- *   "neutralize": { "fields":["response_code","code","errno","ret"], "success":0,
- *                   "flags":{"success":true,"message":"ok"} },
+ *   "neutralize": { "fields":[], "success":0, "flags":{} },
  *   "forward": false,                           // default: offline API mocks; live forwarding must be explicit
  *   "loginUrlPattern": "/login",               // navigations matching this are suppressed as a fallback
  *   "stubs": [ {"match":"permission|menu|role", "body": { ...full-feature menu... }} ],
- *   "routes": ["/dashboard","/device", ...],   // from routes.txt or the forged menu
+ *   "routes": ["/dashboard","/device", ...],   // from routes.txt or locally stubbed menu
  *   "apiPattern": "/api/|/rest/|/graphql",      // what counts as an API call to record
  *   "proxy": "http://127.0.0.1:8080",           // optional; also HTTP_PROXY / HTTPS_PROXY
  *   "waitUntil": "domcontentloaded",            // prefer over networkidle2 for large SPAs
@@ -42,10 +41,15 @@ function loadCfg(p) {
   c.baseUrl || (() => { throw new Error("config.baseUrl required"); })();
   c.chromium = c.chromium || process.env.CHROMIUM || '/usr/bin/chromium';
   c.neutralize = c.neutralize || { fields: [], success: 0, flags: {} };
+  c.neutralize.fields = Array.isArray(c.neutralize.fields) ? c.neutralize.fields : [];
+  c.neutralize.flags = c.neutralize.flags || {};
+  c.cookies = Array.isArray(c.cookies) ? c.cookies : [];
+  c.stubs = Array.isArray(c.stubs) ? c.stubs : [];
+  c.localStorage = c.localStorage && typeof c.localStorage === 'object' ? c.localStorage : {};
   c.forward = c.forward === true;
 
   const base = new URL(c.baseUrl);
-  const hostname = base.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  const hostname = base.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   const octets = hostname.split('.').map(Number);
   const loopback = hostname === 'localhost' || hostname === '::1' ||
     (octets.length === 4 && octets.every(value => Number.isInteger(value) && value >= 0 && value <= 255) && octets[0] === 127);
