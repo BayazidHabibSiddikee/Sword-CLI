@@ -46,7 +46,13 @@ install_nodesource_node22() {
   setup_script="$(mktemp)"
 
   info "Installing Node.js 22 or newer..."
-  if ! curl -fsSL https://deb.nodesource.com/setup_22.x -o "$setup_script"; then
+  local setup_url=""
+  case "$manager" in
+    apt) setup_url="https://deb.nodesource.com/setup_22.x" ;;
+    dnf) setup_url="https://rpm.nodesource.com/setup_22.x" ;;
+  esac
+
+  if ! curl -fsSL "$setup_url" -o "$setup_script"; then
     rm -f "$setup_script"
     err "Could not download the Node.js 22 repository setup."
     return 1
@@ -93,7 +99,7 @@ install_system_prereqs() {
         run_as_root apt-get update
         run_as_root apt-get install -y git python3 build-essential curl ca-certificates
       fi
-      if ! node_is_22_plus; then
+      if ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
         install_nodesource_node22 "$manager"
       fi
       ;;
