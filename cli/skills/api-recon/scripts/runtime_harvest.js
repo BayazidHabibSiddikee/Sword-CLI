@@ -276,7 +276,12 @@ function neutralize(txt, n) {
     }
     if (!cfg.apiPattern.test(u)) return req.continue();
 
-    const entry = { m, u: u.replace(origin, '').split('?')[0], full: redactUrl(u), b: redactSensitive(req.postData() || '').slice(0, 400) };
+    const requestHeaders = req.headers();
+    const entry = {
+      m, u: u.replace(origin, '').split('?')[0], full: redactUrl(u),
+      h: redactHeaders(requestHeaders),
+      b: redactSensitive(req.postData() || '').slice(0, 400)
+    };
     rec.push(entry);
 
     // explicit stubs (menu / permission forgery) win
@@ -293,7 +298,9 @@ function neutralize(txt, n) {
     }
     // forward real request, then rewrite the unauthorized code field
     try {
-      const headers = redactHeaders(req.headers());
+      // Forward the original legitimate request headers. Only the report copy
+      // above is redacted; redacting here would silently break authenticated calls.
+      const headers = { ...requestHeaders };
       if (cfg.cookies) headers.cookie = cfg.cookies.map(c => `${c.name}=${cookieValue(c.value)}`).join('; ');
       const r = await fetch(u, { method: m, headers, body: (m !== 'GET' && m !== 'HEAD') ? req.postData() : undefined });
       const t = await r.text();
