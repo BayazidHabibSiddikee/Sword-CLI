@@ -138,7 +138,7 @@ export function buildWindowsSandboxConfig({ mappings, inputFolder, outputFolder 
 
 /** PowerShell 5.1 guest launcher. Command and arguments arrive as JSON, not code. */
 export function buildWindowsSandboxGuestScript() {
-  return String.raw\`$ErrorActionPreference = 'Stop'
+  return String.raw`$ErrorActionPreference = 'Stop'
 $inputFile = 'C:\SwordSandbox\Control\Input\request.json'
 $outputDir = 'C:\SwordSandbox\Control\Output'
 $stdoutFile = Join-Path $outputDir 'stdout.txt'
@@ -203,7 +203,7 @@ try {
   } catch { }
   try { Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\shutdown.exe') -ArgumentList '/s /t 0 /f' -WindowStyle Hidden } catch { }
 }
-\`;
+`;
 }
 
 function truncate(value) {
