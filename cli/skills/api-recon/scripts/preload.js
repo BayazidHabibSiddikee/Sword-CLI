@@ -161,7 +161,7 @@
       send(data) {
         if (this.readyState !== OfflineWebSocket.OPEN) throw new DOMException('WebSocket is not open', 'InvalidStateError');
         window.__API_RECON_BLOCKED_STREAMS__.push({
-          type: 'websocket-send', url: this.url, data: redactBody(data),
+          type: 'websocket-send', url: this.url, payloadBytes: String(data == null ? '' : data).length,
         });
       }
       close(code = 1000, reason = '') {
