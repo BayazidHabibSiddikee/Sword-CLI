@@ -98,7 +98,7 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
+export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null, skillLoader = _loadSkill }) {
   // Windows temp/home paths can contain valid 8.3 aliases (for example RUNNER~1).
   // Resolve the actual directory once so every later scope check and filesystem
   // operation uses the same canonical root instead of rejecting a valid alias.
@@ -444,7 +444,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
       const skillName = text(args.skill_name, 'skill_name');
       // Disallow paths and other suspicious characters to prevent accidental file reads.
       if (/[/\\:\*\?\<\>\|]/.test(skillName)) throw new Error('skill_name must be a plain identifier (no path separators or special characters)');
-      const result = await _loadSkill(skillName);
+      const result = await skillLoader(skillName);
       if (!result) return { loaded: false, name: skillName };
       const truncated = result.content.length > TOOL_OUTPUT_CHARS;
       return { loaded: true, name: result.name, source: result.source, size: result.size, content: truncated ? truncateMiddle(result.content) : result.content, truncated };
