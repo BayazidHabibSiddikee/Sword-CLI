@@ -122,7 +122,13 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 
 ## Platform notes
 
-- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The companion agent shell uses Windows PowerShell syntax (not Bash); the CLI `run_command` tool still launches executable + argument arrays without shell parsing. The current command sandbox has no Windows backend, so `run_command` is not OS-sandboxed on Windows; review commands carefully and rely on the normal approval boundary.
+- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The companion agent shell uses Windows PowerShell syntax (not Bash); the CLI `run_command` tool accepts an executable plus argument array without evaluating a user command string through a shell. When Windows Sandbox is installed and enabled, `run_command` launches inside a disposable Windows VM with networking, clipboard, printer, audio and video redirection disabled. The project folder is the writable workspace mapping; edits to that folder persist on the host. Executable tool folders are read-only mappings, and the host user profile is not mounted.
+- **Windows command sandbox prerequisites:** Windows Sandbox is supported on Windows 10/11 Pro, Enterprise and Education editions; Windows Home is not supported. Hardware virtualization must be enabled, and Microsoft lists 4 GB RAM, two CPU cores and 1 GB free disk as minimums. Enable the optional feature from an elevated PowerShell prompt, then restart:
+  ```powershell
+  Enable-WindowsOptionalFeature -FeatureName "Containers-DisposableClientVM" -All -Online
+  ```
+  See Microsoft's [Windows Sandbox installation requirements](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-install) and [configuration reference](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file).
+- **Windows fallback:** automatic detection uses Windows Sandbox when `WindowsSandbox.exe` is present. If it is not installed/enabled, the result explicitly reports `sandbox: none` and the command runs unsandboxed under the normal approval boundary. Set `$env:SWORDCLI_SANDBOX = 'windows-sandbox'` to require the VM backend; when it is unavailable or fails to launch, the command is refused rather than retried unsandboxed. Windows Sandbox mapped-folder writes persist on the host, so only run commands you approve and remember that the project directory is intentionally exposed writable to the guest.
 - **macOS:** serial discovery uses `/dev/cu.*` and `/dev/tty.*`; port diagnostics use the platform `stty -f` form. The optional Seatbelt `sandbox-exec` backend is best-effort and may be unavailable on newer macOS releases.
 - **Linux:** serial discovery supports ttyUSB/ttyACM/ttyS and `/dev/serial/by-id`; udev metadata is available when `udevadm` is installed.
 - Optional engineering tools (ROS 2, KiCad, FreeCAD, ESP tooling, browser automation, etc.) still depend on vendor-supported OS and architecture builds. A successful Node test run does not mean those tools are installed.
@@ -148,6 +154,7 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 | `OPENAI_MODEL` | auto | Pin a specific model |
 | `SWORD_MODEL` | — | Same as `--model` for all sessions |
 | `SWORD_PERSONA` | — | Default persona (same as `--persona`) |
+| `SWORDCLI_SANDBOX` | `auto` | Sandbox backend: `windows-sandbox` on supported Windows, `bwrap`/`firejail` on Linux, `sandbox-exec` on macOS, or explicit `none` |
 | `SWORD_WEB_PORT` | 3553 | Compatibility alias for the companion API + web port |
 | `SWORD_API_PORT` | 3101 | sword-server port |
 | `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port |
