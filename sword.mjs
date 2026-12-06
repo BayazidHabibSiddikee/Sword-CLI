@@ -383,7 +383,8 @@ OPTIONS
 SUBCOMMANDS
   sword doctor                 Diagnose local stack; prints exact fix steps
   sword up / down / status     Start/stop/check the local backend stack
-  sword tui                    Character Flow multi-agent TUI
+  sword tui                    Launch the main agent TUI (same as sword)
+  sword character-flow         Launch the legacy Character Flow TUI
   sword lab [status]           Engineering Lab: check installed tools
   sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
