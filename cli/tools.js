@@ -1,6 +1,6 @@
 import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
 import { statSync, existsSync } from 'node:fs';
-import { resolve, relative, sep, join, dirname, isAbsolute, delimiter, extname } from 'node:path';
+import { resolve, relative, sep, join, dirname, basename, isAbsolute, delimiter, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
@@ -144,11 +144,32 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     // On macOS, /tmp is a symlink to /private/tmp. Resolve both sides so the
     // canonical comparison never fails on symlinked system temp directories.
     const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
-    const canonicalRoot = await realpath(root).catch(() => root);
-    const canonicalFull = await realpath(full).catch(() => full);
-    // Confirm the resolved full path is still inside the resolved root
+    const canonicalRoot = await realpath(root);
+
+    // Resolve the nearest existing ancestor and append any missing suffix.
+    // This keeps new-file writes working when the workspace is reached through
+    // a system symlink (for example /tmp -> /private/tmp on macOS).
+    async function realpathWithMissing(target) {
+      const suffix = [];
+      let cursor = target;
+      while (true) {
+        try {
+          const canonical = await realpath(cursor);
+          return resolve(canonical, ...suffix.reverse());
+        } catch (error) {
+          if (error.code !== 'ENOENT') throw error;
+          const parent = dirname(cursor);
+          if (parent === cursor) throw error;
+          suffix.push(basename(cursor));
+          cursor = parent;
+        }
+      }
+    }
+    const canonicalFull = await realpathWithMissing(full);
     const canonicalRel = relative(canonicalRoot, canonicalFull);
-    if (comparable(canonicalRel).startsWith('..')) throw new Error('Path outside project');
+    if (comparable(canonicalRel) === '..' || comparable(canonicalRel).startsWith('..' + sep) || isAbsolute(canonicalRel)) {
+      throw new Error('Path outside project');
+    }
     let current = root;
     for (const part of rel.split(sep).filter(Boolean)) {
       if (blocked(part)) throw new Error('Protected path');
