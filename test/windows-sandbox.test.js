@@ -76,15 +76,15 @@ test('Windows Sandbox config disables network and host peripheral redirection', 
     inputFolder: 'C:\\Temp\\input',
     outputFolder: 'C:\\Temp\\output',
   });
-  assert.match(config, /<Networking>Disable<\\/Networking>/);
-  assert.match(config, /<ClipboardRedirection>Disable<\\/ClipboardRedirection>/);
-  assert.match(config, /<PrinterRedirection>Disable<\\/PrinterRedirection>/);
-  assert.match(config, /<AudioInput>Disable<\\/AudioInput>/);
-  assert.match(config, /<VideoInput>Disable<\\/VideoInput>/);
-  assert.match(config, /C:\\Project&amp;Workspace/);
-  assert.match(config, /<HostFolder>C:\\Program Files\\nodejs<\\/HostFolder>\\s*<SandboxFolder>C:\\SwordSandbox\\Tools\\tool-0<\\/SandboxFolder>\\s*<ReadOnly>true<\\/ReadOnly>/);
-  assert.match(config, /<HostFolder>C:\\Temp\\input<\\/HostFolder>\\s*<SandboxFolder>C:\\SwordSandbox\\Control\\Input<\\/SandboxFolder>\\s*<ReadOnly>true<\\/ReadOnly>/);
-  assert.match(config, /<HostFolder>C:\\Temp\\output<\\/HostFolder>\\s*<SandboxFolder>C:\\SwordSandbox\\Control\\Output<\\/SandboxFolder>\\s*<ReadOnly>false<\\/ReadOnly>/);
+  assert.ok(config.includes('<Networking>Disable</Networking>'));
+  assert.ok(config.includes('<ClipboardRedirection>Disable</ClipboardRedirection>'));
+  assert.ok(config.includes('<PrinterRedirection>Disable</PrinterRedirection>'));
+  assert.ok(config.includes('<AudioInput>Disable</AudioInput>'));
+  assert.ok(config.includes('<VideoInput>Disable</VideoInput>'));
+  assert.ok(config.includes('C:\\Project&amp;Workspace'));
+  assert.ok(config.includes('<HostFolder>C:\\Program Files\\nodejs</HostFolder>\n      <SandboxFolder>C:\\SwordSandbox\\Tools\\tool-0</SandboxFolder>\n      <ReadOnly>true</ReadOnly>'));
+  assert.ok(config.includes('<HostFolder>C:\\Temp\\input</HostFolder>\n      <SandboxFolder>C:\\SwordSandbox\\Control\\Input</SandboxFolder>\n      <ReadOnly>true</ReadOnly>'));
+  assert.ok(config.includes('<HostFolder>C:\\Temp\\output</HostFolder>\n      <SandboxFolder>C:\\SwordSandbox\\Control\\Output</SandboxFolder>\n      <ReadOnly>false</ReadOnly>'));
 });
 
 test('guest script launches an executable with argument data, not a shell command string', () => {
