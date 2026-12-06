@@ -51,7 +51,7 @@ test('/undo rolls back modified and newly-created files', async t => {
   assert.ok(undo.ok);
   const fs = await import('node:fs');
   const content = await fs.promises.readFile(join(cwd, 'a.txt'), 'utf8');
-  assert.equal(content, 'alpha\n');
+  assert.equal(content.replace(/\r\n/g, '\n'), 'alpha\n');
   assert.ok(!existsSync(join(cwd, 'new.txt')), 'new file must be removed');
   assert.equal(tools.checkpoint.pending, false, 'snapshot consumed');
 });
