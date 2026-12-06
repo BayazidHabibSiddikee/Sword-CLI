@@ -32,16 +32,24 @@ check_prereqs() {
 }
 
 install_deps() {
-  info "Installing root CLI dependencies..."
-  npm install --prefix "$INSTALL_DIR"
+  # The companion server and client are npm workspaces. Installing either
+  # package directly makes npm look for the private @swordcli/shared package
+  # on the public registry, which fails with E404. Install from the workspace
+  # root so npm links shared/server/client locally.
+  info "Installing companion platform workspace dependencies..."
+  (
+    cd "$INSTALL_DIR/swordcli"
+    npm install
+  )
+
   if [ -d "$INSTALL_DIR/swordcli/server" ]; then
-    info "Installing companion server dependencies..."
-    npm install --prefix "$INSTALL_DIR/swordcli/server"
+    info "Building companion server..."
+    npm run build --prefix "$INSTALL_DIR/swordcli" --workspace=server
   fi
+
   if [ -d "$INSTALL_DIR/swordcli/client" ]; then
-    info "Installing & building companion Web UI..."
-    npm install --prefix "$INSTALL_DIR/swordcli/client"
-    npm run build --prefix "$INSTALL_DIR/swordcli/client"
+    info "Building companion Web UI..."
+    npm run build --prefix "$INSTALL_DIR/swordcli" --workspace=client
   fi
 }
 
