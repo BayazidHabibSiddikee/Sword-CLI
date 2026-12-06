@@ -47,10 +47,13 @@ function toolRootFor(executable) {
 }
 
 export function normalizeWindowsCommand({ command, args = [], commandPath, nodeExecutable = process.execPath, exists = existsSync }) {
-  if (/^(npm|npx)(\.cmd)?$/i.test(command) && /\.cmd$/i.test(commandPath)) {
-    const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-    const npmCli = win32.join(win32.dirname(commandPath), 'node_modules', 'npm', 'bin', cliName);
-    if (exists(npmCli)) return { executable: nodeExecutable, args: [npmCli, ...args] };
+  if (/^(npm|npx)(\.cmd)?$/i.test(command)) {
+    if (/\.js$/i.test(commandPath)) return { executable: nodeExecutable, args: [commandPath, ...args] };
+    if (/\.cmd$/i.test(commandPath)) {
+      const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
+      const npmCli = win32.join(win32.dirname(commandPath), 'node_modules', 'npm', 'bin', cliName);
+      if (exists(npmCli)) return { executable: nodeExecutable, args: [npmCli, ...args] };
+    }
   }
   return { executable: commandPath, args: [...args] };
 }
