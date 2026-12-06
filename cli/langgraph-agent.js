@@ -15,9 +15,9 @@
 // instead of this LangGraph graph. This file stays so the web server (server.js)
 // and any future LangGraph-native paths keep a real implementation to build on.
 
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const _require = require;
+import { StateGraph, MessagesAnnotation, MemorySaver, START, END } from '@langchain/langgraph';
+import { ChatOpenAI } from '@langchain/openai';
+import { HumanMessage, SystemMessage, AIMessage, ToolMessage } from '@langchain/core/messages';
 const DEFAULT_OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'http://localhost:3001/v1').replace(/\/+$/, '').replace(/\/v1$/, '');
 const DEFAULT_OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 
