@@ -13,7 +13,7 @@ import { existsSync, readFileSync } from 'node:fs';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
 const isMacOS = process.platform === 'darwin';
-const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function mockProvider(t) {
   const server = createServer(async (req, res) => {
