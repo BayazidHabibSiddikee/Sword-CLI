@@ -5,7 +5,9 @@ description: Invoke this skill when collecting a website's API endpoints.
 
 # API Recon (frontend API reconnaissance)
 
-Under an **authorized** engagement, discover as completely as possible: **backend APIs** (paths, methods, parameters, response bodies), **frontend routes**, and **UI feature trigger points** (tabs, modals, table actions, etc.).
+> **Authentication boundary:** Use synthetic identities and mock responses only in an isolated local browser fixture with upstream forwarding disabled. Never forge or reuse real session tokens, set fabricated identity cookies on a live target, or use mocks to access protected backend APIs. Live requests must use legitimate authorization and remain within the written scope.
+
+Under an **authorized** engagement, and using local-only authentication mocks for UI rendering, discover as completely as possible: **backend APIs** (paths, methods, parameters, response bodies), **frontend routes**, and **UI feature trigger points** (tabs, modals, table actions, etc.).
 
 ---
 
@@ -18,7 +20,7 @@ This skill **only performs API / parameter-surface reconnaissance**; it is not t
 | Scope | Allowed | Prohibited |
 |---|---|---|
 | **Target** | Enumerate paths, methods, parameters, routes, UI trigger points | SQLi/XSS/privilege-escalation/brute-force/fuzz vulnerabilities, modified-packet attacks, destructive operations |
-| **Auth** | Hook + stub/mock to bypass the **client-side** login gate | Asking the user for or guessing credentials; attempting real login form submissions |
+| **Auth** | Use synthetic response fixtures to test UI rendering inside an isolated local browser harness | Forging JWTs/cookies, impersonating real users, extracting production keys, sending fabricated auth material to a target API, or submitting login forms |
 | **Runtime** | Hook endpoints without credentials and use mock responses to get the SPA into its post-login shell | Flows that require a real backend session to continue |
 
 ### Credential-free dynamic analysis (Phase 3 default)
