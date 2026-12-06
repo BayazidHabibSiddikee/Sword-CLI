@@ -6,7 +6,7 @@
 // because the workspace mapping is writable.
 
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, readFile, rm, stat, lstat, open } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, rm, stat, lstat, open } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
