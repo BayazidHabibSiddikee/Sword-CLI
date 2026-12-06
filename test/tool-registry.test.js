@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   listTools, getTool, listToolNames, registerTool, checkAvailability,
-  RISK_LEVELS, CAPABILITIES,
+  RISK_LEVELS, CAPABILITIES, detectRegisteredToolCapabilities,
 } from '../cli/tool-registry.js';
 import { BUILTIN_TOOL_NAMES } from '../cli/mcpConfig.js';
 
@@ -124,6 +124,26 @@ test('checkAvailability treats optional dependencies as non-blocking', async () 
   // No non-optional dependencies, so available must be true regardless of chromium.
   assert.equal(result.available, true);
   assert.deepEqual(result.missing, []);
+});
+
+
+test('registered capability report is filtered and identifies unsupported tools', async () => {
+  const report = await detectRegisteredToolCapabilities({
+    categories: ['system'],
+    platform: 'darwin',
+    probeExecutable: async () => null,
+  });
+  assert.equal(report.platform, 'macos');
+  assert.ok(report.tools.length > 0);
+  assert.ok(report.tools.every(tool => tool.category === 'system'));
+  assert.ok(report.tools.every(tool => ['available', 'missing-dependency', 'unsupported-platform'].includes(tool.status)));
+});
+
+test('checkAvailability uses executable discovery and preserves optional dependencies', async () => {
+  const result = await checkAvailability('web_search');
+  assert.equal(result.available, true);
+  assert.deepEqual(result.missing, []);
+  assert.equal(result.status, 'available');
 });
 
 // ── Consistency with execution invariants ─────────────────────────────────────
