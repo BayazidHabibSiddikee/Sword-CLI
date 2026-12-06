@@ -6,7 +6,7 @@
 // because the workspace mapping is writable.
 
 import { spawn } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, rm, stat, lstat, open } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -18,6 +18,7 @@ const GUEST_INPUT = GUEST_ROOT + '\\Control\\Input';
 const GUEST_OUTPUT = GUEST_ROOT + '\\Control\\Output';
 const GUEST_TOOLS = GUEST_ROOT + '\\Tools';
 const OUTPUT_LIMIT = 48_000;
+const OUTPUT_MAX_BYTES = OUTPUT_LIMIT * 4;
 const STARTUP_GRACE_MS = 60_000;
 
 const xml = value => String(value)
@@ -236,6 +237,29 @@ function truncate(value) {
   return { value: text.slice(0, OUTPUT_LIMIT), truncated: text.length > OUTPUT_LIMIT };
 }
 
+/** Read only regular, non-link guest outputs and cap bytes before allocating. */
+async function readSandboxOutput(folder, name) {
+  const path = join(folder, name);
+  let info;
+  try { info = await lstat(path); } catch { return { text: '', truncated: false, rejected: false }; }
+  if (!info.isFile() || info.isSymbolicLink()) {
+    return { text: '', truncated: false, rejected: true };
+  }
+  const length = Math.min(info.size, OUTPUT_MAX_BYTES);
+  const file = await open(path, 'r');
+  try {
+    const buffer = Buffer.alloc(length);
+    const { bytesRead } = await file.read(buffer, 0, length, 0);
+    return {
+      text: buffer.subarray(0, bytesRead).toString('utf8'),
+      truncated: info.size > OUTPUT_MAX_BYTES,
+      rejected: false,
+    };
+  } finally {
+    await file.close();
+  }
+}
+
 function taskkill(pid) {
   const killer = spawn('taskkill.exe', ['/PID', String(pid), '/T', '/F'], {
     stdio: 'ignore', windowsHide: true,
@@ -314,16 +338,21 @@ async function runWindowsSandboxLocked({
         finish(null, { exitCode, terminationSignal, timedOut }));
     });
 
-    const [resultRaw, stdoutRaw, stderrRaw] = await Promise.all([
-      readFile(join(outputFolder, 'result.json'), 'utf8').catch(() => ''),
-      readFile(join(outputFolder, 'stdout.txt'), 'utf8').catch(() => ''),
-      readFile(join(outputFolder, 'stderr.txt'), 'utf8').catch(() => ''),
+    const [resultOutput, stdoutOutput, stderrOutput] = await Promise.all([
+      readSandboxOutput(outputFolder, 'result.json'),
+      readSandboxOutput(outputFolder, 'stdout.txt'),
+      readSandboxOutput(outputFolder, 'stderr.txt'),
     ]);
     let guestResult = null;
-    try { guestResult = resultRaw ? JSON.parse(resultRaw.replace(/^\uFEFF/, '')) : null; }
+    try { guestResult = resultOutput.text ? JSON.parse(resultOutput.text.replace(/^\uFEFF/, '')) : null; }
     catch { /* incomplete guest output */ }
-    const stdout = truncate(stdoutRaw);
-    const stderr = truncate(stderrRaw || guestResult?.error || '');
+    const stdout = truncate(stdoutOutput.text);
+    const stderr = truncate(stderrOutput.text || guestResult?.error || '');
+    stdout.truncated ||= stdoutOutput.truncated;
+    stderr.truncated ||= stderrOutput.truncated;
+    if (resultOutput.rejected || stdoutOutput.rejected || stderrOutput.rejected) {
+      if (!stderr.value) stderr.value = 'Windows Sandbox returned a non-regular output file; host read was rejected.';
+    }
     const timedOut = Boolean(launch.timedOut || guestResult?.timedOut);
     if (timedOut && !stderr.value) stderr.value = '[timeout ' + (Math.max(1000, Number(timeout) || 30_000) / 1000) + 's]';
     if (!guestResult && !timedOut && !signal?.aborted && !stderr.value) {
