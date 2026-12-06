@@ -9,8 +9,8 @@ test('discoverSkills returns an array and absolute paths regardless of host envi
   const skills = await ext.discoverSkills();
   assert.ok(Array.isArray(skills));
   for (const s of skills) {
-    assert.ok(typeof s.name === 'string' && s.name.length > 0, \`name on \${s.source}\`);
-    assert.ok(typeof s.desc === 'string', \`desc on \${s.name}\`);
+    assert.ok(typeof s.name === 'string' && s.name.length > 0, `name on ${s.source}`);
+    assert.ok(typeof s.desc === 'string', `desc on ${s.name}`);
     assert.ok(isAbsolute(s.fullPath), 'fullPath must be absolute on every platform');
   }
 });
@@ -23,7 +23,7 @@ test('discoverSkills scans explicit roots and deduplicates names deterministical
   await mkdir(join(first, 'alpha'), { recursive: true });
   await mkdir(join(second, 'alpha'), { recursive: true });
   await mkdir(join(second, 'beta'), { recursive: true });
-  const manifest = name => \`---\\nname: \${name}\\ndescription: Fixture skill.\\n---\\nBody.\\n\`;
+  const manifest = name => ['---', `name: ${name}`, 'description: Fixture skill.', '---', 'Body.', ''].join('\n');
   await writeFile(join(first, 'alpha', 'SKILL.md'), manifest('alpha'));
   await writeFile(join(second, 'alpha', 'SKILL.md'), manifest('alpha'));
   await writeFile(join(second, 'beta', 'SKILL.md'), manifest('beta'));
@@ -82,23 +82,16 @@ test('injected SKILL.md files are rejected by looksInjected', async t => {
 
 test('symlinked skill directories are skipped', async t => {
   const cwd = await mkdtemp(join(tmpdir(), 'ext-sym-test-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const roots = join(cwd, '.claude', 'skills');
   const realDir = join(cwd, 'real');
-  const linkDir = join(cwd, 'link');
+  const linkDir = join(roots, 'linked');
+  await mkdir(roots, { recursive: true });
   await mkdir(realDir, { recursive: true });
-  await symlink(realDir, linkDir);
   await writeFile(join(realDir, 'SKILL.md'), '---\nname: symtest\n---\nbody\n');
-  const origHome = process.env.HOME;
-  process.env.HOME = cwd;
-  try {
-    ext.invalidateSkillCache();
-    // ~/.claude/skills will not exist here, but we verify the function handles missing dirs gracefully.
-    const skills = await ext.discoverSkills();
-    // Should not crash; the real skill dir is just not under any expected path.
-    assert.ok(Array.isArray(skills));
-  } finally {
-    process.env.HOME = origHome;
-    await rm(cwd, { recursive: true, force: true });
-  }
+  await symlink(realDir, linkDir, process.platform === 'win32' ? 'junction' : 'dir');
+  const skills = await ext.discoverSkills({ dirs: [roots] });
+  assert.ok(!skills.some(s => s.name === 'symtest'), 'symlinked skill directories must not be traversed');
 });
 
 test('oversized SKILL.md files are skipped silently', async t => {
