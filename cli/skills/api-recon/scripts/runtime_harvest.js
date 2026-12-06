@@ -15,6 +15,7 @@
  * {
  *   "baseUrl": "https://target/",
  *   "chromium": "/usr/bin/chromium",            // or env CHROMIUM
+ *   "noSandbox": false,                         // opt in only inside a disposable isolated VM
  *   "cookies":   [],
  *   "localStorage": {},
  *   "neutralize": { "fields":[], "success":0, "flags":{} },
@@ -118,7 +119,13 @@ function neutralize(txt, n) {
     process.env.HTTP_PROXY = cfg.proxy;
     process.env.HTTPS_PROXY = cfg.proxy;
   }
-  const launchArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
+  // Keep Chromium's site-isolation sandbox enabled for untrusted target pages.
+  // Disabling it is an explicit escape hatch for disposable isolated VMs only.
+  const launchArgs = ['--disable-dev-shm-usage'];
+  if (cfg.noSandbox === true) {
+    console.warn('[!] Chromium sandbox disabled by config.noSandbox=true; use only in a disposable isolated VM.');
+    launchArgs.push('--no-sandbox');
+  }
   if (cfg.proxy) launchArgs.push(`--proxy-server=${cfg.proxy}`);
   const browser = await puppeteer.launch({
     executablePath: cfg.chromium, headless: cfg.headless ? 'new' : false,
