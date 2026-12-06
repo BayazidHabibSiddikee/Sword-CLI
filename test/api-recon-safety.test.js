@@ -48,7 +48,7 @@ test('API recon redacts plain-text, structured, header, and URL credentials', ()
     'Cookie: sid=session-secret; csrf=csrf-secret',
     'password=plain-password-secret',
     'token="quoted-token-secret"',
-  ].join('\\n');
+  ].join('\n');
   const safePlain = redactSensitive(plain);
   for (const secret of ['bearer-secret-123', 'session-secret', 'csrf-secret', 'plain-password-secret', 'quoted-token-secret']) {
     assert.ok(!safePlain.includes(secret), `plain-text secret leaked: ${secret}`);
