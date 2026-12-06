@@ -37,7 +37,7 @@ function parseWindowsPorts(stdout) {
     const parsed = JSON.parse(stdout);
     const entries = Array.isArray(parsed) ? parsed : [parsed];
     return entries
-      .filter(item => typeof item?.DeviceID === 'string' && /^COM\\d+$/i.test(item.DeviceID))
+      .filter(item => typeof item?.DeviceID === 'string' && /^COM\d+$/i.test(item.DeviceID))
       .map(item => ({
         path: item.DeviceID,
         name: item.Name ?? item.Description ?? item.DeviceID,
@@ -63,8 +63,8 @@ export async function discoverPorts({
 
   const ports = [];
   const patterns = platform === 'darwin'
-    ? [/^cu\\..+$/, /^tty\\..+$/]
-    : [/^ttyUSB\\d+$/, /^ttyACM\\d+$/, /^ttyS\\d+$/, /^rfcomm\\d+$/];
+    ? [/^cu\..+$/, /^tty\..+$/]
+    : [/^ttyUSB\d+$/, /^ttyACM\d+$/, /^ttyS\d+$/, /^rfcomm\d+$/];
 
   try {
     for (const entry of readdir('/dev')) {
@@ -110,7 +110,7 @@ export async function run(action, args = {}, opts = {}) {
     const ports = await discoverPorts({ platform, powershell });
     return labResult({
       adapter: 'serial', action,
-      spawnResult: { available: true, exitCode: 0, stdout: ports.map(port => port.path).join('\\n'), stderr: '', durationMs: Date.now() - start },
+      spawnResult: { available: true, exitCode: 0, stdout: ports.map(port => port.path).join('\n'), stderr: '', durationMs: Date.now() - start },
       payload: { platform, ports, count: ports.length },
     });
   }
@@ -120,7 +120,7 @@ export async function run(action, args = {}, opts = {}) {
     if (!port) return labResult({ adapter: 'serial', action, spawnResult: { available: true, exitCode: 1, stdout: '', stderr: '' }, error: 'port-info requires args.port (e.g. COM3 or /dev/ttyUSB0)' });
 
     if (platform === 'win32') {
-      if (!/^COM\\d+$/i.test(port)) return labResult({ adapter: 'serial', action, spawnResult: { available: true, exitCode: 1, stdout: '', stderr: '' }, error: 'Windows serial ports must use a COM name such as COM3' });
+      if (!/^COM\d+$/i.test(port)) return labResult({ adapter: 'serial', action, spawnResult: { available: true, exitCode: 1, stdout: '', stderr: '' }, error: 'Windows serial ports must use a COM name such as COM3' });
       const script = `Get-CimInstance Win32_SerialPort | Where-Object { $_.DeviceID -eq '${port}' } | Select-Object DeviceID, Name, Description, PNPDeviceID | ConvertTo-Json -Compress`;
       const r = await powershell(script);
       r.durationMs = Date.now() - start;
@@ -162,7 +162,7 @@ export async function run(action, args = {}, opts = {}) {
       '    print("pyserial is not installed (python -m pip install pyserial)", file=sys.stderr); sys.exit(1)',
       'except Exception as error:',
       '    print(str(error), file=sys.stderr); sys.exit(1)',
-    ].join('\\n');
+    ].join('\n');
     const r = await spawnTool(python, ['-c', script, port, String(baud)], { timeoutMs: 7000, signal: opts.signal });
     r.durationMs = Date.now() - start;
     return labResult({ adapter: 'serial', action, spawnResult: r, payload: { port, baud, line: r.stdout.trim() } });
