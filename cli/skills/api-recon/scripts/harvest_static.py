@@ -23,6 +23,10 @@ CTX = ssl.create_default_context()
 UA = "Mozilla/5.0 (spa-api-recon)"
 
 def fetch(url, binary=False):
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        print(f"[!] refusing non-HTTP(S) URL: {url}")
+        return "", 0
     try:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         with urllib.request.urlopen(req, context=CTX, timeout=25) as r:
