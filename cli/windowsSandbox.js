@@ -155,6 +155,12 @@ $stderrFile = Join-Path $outputDir 'stderr.txt'
 $resultFile = Join-Path $outputDir 'result.json'
 $result = @{ exitCode = $null; error = $null; timedOut = $false }
 
+function Add-Backslashes([System.Text.StringBuilder]$Builder, [int]$Count) {
+  for ($index = 0; $index -lt $Count; $index++) {
+    [void]$Builder.Append([char]92)
+  }
+}
+
 function Quote-WindowsArgument([string]$Value) {
   if ($Value.Length -gt 0 -and $Value -notmatch '[\s"]') { return $Value }
   $builder = New-Object System.Text.StringBuilder
@@ -163,16 +169,19 @@ function Quote-WindowsArgument([string]$Value) {
   foreach ($character in $Value.ToCharArray()) {
     if ($character -eq [char]92) { $slashes++; continue }
     if ($character -eq '"') {
-      if ($slashes -gt 0) { [void]$builder.Append(('\' * (2 * $slashes + 1))) }
-      else { [void]$builder.Append('\') }
+      Add-Backslashes -Builder $builder -Count ((2 * $slashes) + 1)
       [void]$builder.Append('"')
     } else {
-      if ($slashes -gt 0) { [void]$builder.Append(('\' * $slashes)) }
+      if ($slashes -gt 0) {
+        Add-Backslashes -Builder $builder -Count $slashes
+      }
       [void]$builder.Append($character)
     }
     $slashes = 0
   }
-  if ($slashes -gt 0) { [void]$builder.Append(('\' * (2 * $slashes))) }
+  if ($slashes -gt 0) {
+    Add-Backslashes -Builder $builder -Count (2 * $slashes)
+  }
   [void]$builder.Append('"')
   return $builder.ToString()
 }
