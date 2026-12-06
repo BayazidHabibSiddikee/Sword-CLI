@@ -1,5 +1,5 @@
 import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
-import { statSync, existsSync } from 'node:fs';
+import { statSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, sep, join, dirname, isAbsolute, delimiter, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
@@ -99,7 +99,10 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
 export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
-  const root = resolve(cwd);
+  // Windows temp/home paths can contain valid 8.3 aliases (for example RUNNER~1).
+  // Resolve the actual directory once so every later scope check and filesystem
+  // operation uses the same canonical root instead of rejecting a valid alias.
+  const root = realpathSync(resolve(cwd));
   const ragDbPath = ragDb;
   let snapshots = new Map();
   // Hold a live reference, not a copy: the approval prompt mutates `grants` as the
