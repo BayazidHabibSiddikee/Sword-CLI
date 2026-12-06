@@ -6,7 +6,8 @@ import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fetchWeb, fetchWebRendered } from './webFetch.js';
 import { loadSkill as _loadSkill } from './externalSkills.js';
-import { buildArgv, degrade as degradeSandbox, detect as detectSandbox } from './sandbox.js';
+import { buildArgv, degrade as degradeSandbox, detect as detectSandbox, windowsSandboxPath } from './sandbox.js';
+import { runWindowsSandbox } from './windowsSandbox.js';
 import { isMcpToolName, isMcpMutating, dispatchMcpCall, MCP_CONNECT_TIMEOUT_MS, MCP_CALL_TIMEOUT_MS } from './mcp/dispatch.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -1184,6 +1185,27 @@ async function runSandboxed(args, cwd, signal, timeout) {
     capability = { kind: 'none', reason: 'sandbox probe failed' };
   }
   const kind = capability?.kind ?? 'none';
+  if (kind === 'windows-sandbox') {
+    const commandPath = resolveCommandPath(args.command, cwd);
+    if (!commandPath) {
+      const error = new Error(`spawn ${args.command} ENOENT`);
+      error.code = 'ENOENT';
+      error.errno = -2;
+      error.syscall = 'spawn';
+      error.path = args.command;
+      throw error;
+    }
+    const result = await runWindowsSandbox({
+      command: args.command,
+      args: args.args,
+      commandPath,
+      cwd,
+      signal,
+      timeout,
+      sandboxExecutable: windowsSandboxPath(),
+    });
+    return { ...result, sandbox: 'windows-sandbox' };
+  }
   // `none` spawns the command directly: no wrapper, no retry, raw errors.
   if (kind === 'none') {
     const result = await commandRaw({ command: args.command, args: args.args }, cwd, signal, timeout);
