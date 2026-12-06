@@ -81,5 +81,8 @@ test('API recon harvesters reject non-HTTP URL schemes', () => {
   const runtime = read('../cli/skills/api-recon/scripts/runtime_harvest.js');
   const staticHarvester = read('../cli/skills/api-recon/scripts/harvest_static.py');
   assert.ok(runtime.includes("!['http:', 'https:'].includes(base.protocol)"));
+  assert.ok(runtime.includes("const launchArgs = ['--disable-dev-shm-usage']"));
+  assert.ok(runtime.includes('if (cfg.noSandbox === true)'));
+  assert.ok(!runtime.includes("const launchArgs = ['--no-sandbox'"));
   assert.ok(staticHarvester.includes('parsed.scheme not in ("http", "https")'));
 });
