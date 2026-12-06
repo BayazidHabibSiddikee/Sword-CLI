@@ -33,3 +33,23 @@ test('recent context retains entire tool groups and rejects oversized turns', ()
   assert.equal(messages.length, 6);
   assert.throws(() => recentContext(recent, 2), /too large/i);
 });
+
+test('remote shared sessions require a dedicated session token', t => {
+  const previous = process.env.SWORDCLI_SESSION_TOKEN;
+  delete process.env.SWORDCLI_SESSION_TOKEN;
+  t.after(() => {
+    if (previous === undefined) delete process.env.SWORDCLI_SESSION_TOKEN;
+    else process.env.SWORDCLI_SESSION_TOKEN = previous;
+  });
+
+  assert.throws(
+    () => createSharedClient({ url: 'https://backend.example/v1/chat/completions', key: 'provider-api-secret' }),
+    /SWORDCLI_SESSION_TOKEN/,
+  );
+
+  process.env.SWORDCLI_SESSION_TOKEN = 'dedicated-device-session-token';
+  assert.doesNotThrow(() => createSharedClient({
+    url: 'https://backend.example/v1/chat/completions',
+    key: 'provider-api-secret',
+  }));
+});

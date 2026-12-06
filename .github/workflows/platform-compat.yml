@@ -1,4 +1,7 @@
-name: Linux Preview Validation
+name: Platform Compatibility
+
+permissions:
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,11 +16,16 @@ on:
 
 jobs:
   source-platform:
-    name: Linux source install
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    name: Source install (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -26,19 +34,43 @@ jobs:
             package-lock.json
             sword-server/package-lock.json
             swordcli/package-lock.json
+
       - name: Validate Linux installer syntax
         run: bash -n scripts/install.sh
+
       - name: Install root dependencies
         run: npm ci
-      - name: Install minimal backend dependencies
+
+      - name: Install sword-server dependencies
         run: npm ci --prefix sword-server
+
       - name: Install companion workspace dependencies
         run: npm ci --prefix swordcli
+
+      # Optional media runtimes for integration tests — skip gracefully if unavailable
+      - name: Install media runtimes (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update -qq && sudo apt-get install -y ffmpeg espeak-ng
+
+      - name: Install media runtimes (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg espeak
+        continue-on-error: true
+
       - name: Root CLI tests
         run: npm test
+
+      - name: Root coverage
+        run: npm run test:coverage
+
       - name: Companion API tests
         run: npm test --prefix swordcli
+
+      - name: TypeScript type-check
+        run: cd swordcli/server && npx tsc --noEmit
+
       - name: Build production companion API and web client
         run: npm run build --prefix swordcli
-      - name: Production API + web smoke
+
+      - name: Production stack smoke test
         run: node scripts/smoke-platform.mjs

@@ -15,13 +15,15 @@ if (!fs.existsSync(srcDbPath)) {
   process.exit(1);
 }
 
-// Encryption key for freellmapi
-let srcEncKeyHex = 'c5e11218c48156f2e3d507528bfaf0ed4dd1072704554e7e5211831ffa5e333c';
 const srcEnvPath = path.resolve(path.dirname(srcDbPath), '../../.env');
-if (fs.existsSync(srcEnvPath)) {
-  const envContent = fs.readFileSync(srcEnvPath, 'utf8');
-  const m = envContent.match(/ENCRYPTION_KEY=([0-9a-fA-F]+)/);
-  if (m) srcEncKeyHex = m[1];
+if (!fs.existsSync(srcEnvPath)) {
+  throw new Error(`[sync] Encryption configuration not found: ${srcEnvPath}`);
+}
+const envContent = fs.readFileSync(srcEnvPath, 'utf8');
+const keyAssignments = [...envContent.matchAll(/^\s*ENCRYPTION_KEY\s*=\s*([^\r\n]*)$/gm)];
+const srcEncKeyHex = keyAssignments[0]?.[1].trim();
+if (keyAssignments.length !== 1 || !/^[0-9a-fA-F]{64}$/.test(srcEncKeyHex || '')) {
+  throw new Error(`[sync] ${srcEnvPath} must contain exactly one 64-character hexadecimal ENCRYPTION_KEY`);
 }
 const srcEncKey = Buffer.from(srcEncKeyHex, 'hex');
 
@@ -45,7 +47,8 @@ for (const row of rawKeys) {
       decrypted: val
     });
   } catch (err) {
-    console.error(`[sync] Failed to decrypt key for ${row.platform}:`, err.message);
+    srcDb.close();
+    throw new Error(`[sync] Failed to decrypt source API-key row ${row.id}`, { cause: err });
   }
 }
 console.log(`[sync] Successfully decrypted ${decryptedKeys.length} keys from source.`);

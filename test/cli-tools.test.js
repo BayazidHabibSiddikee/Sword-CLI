@@ -53,3 +53,16 @@ test('commands return exit code and reject invalid input', async t => {
   assert.match(result.stdout, /ok/);
   await assert.rejects(execute('run_command', { command: 'echo', args: 'bad' }));
 });
+
+test('new file writes work when the project root is reached through a symlink', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-symlink-root-'));
+  const alias = join(tmpdir(), 'flow-symlink-alias-' + process.pid + '-' + Date.now());
+  await symlink(cwd, alias, 'dir');
+  t.after(async () => {
+    await rm(alias, { force: true });
+    await rm(cwd, { recursive: true, force: true });
+  });
+  const execute = createTools({ cwd: alias, approve: async () => true, timeout: 1000 });
+  await execute('write_file', { path: 'nested/new.txt', content: 'created' });
+  assert.equal(await readFile(join(cwd, 'nested', 'new.txt'), 'utf8'), 'created');
+});

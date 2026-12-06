@@ -131,7 +131,10 @@ export function importFromFreeDb(freeDbPath, encryptionKeyHex) {
     return { imported: 0, reason: String(e?.message ?? e) };
   }
   try {
-    const encKeyHex = encryptionKeyHex || process.env.ENCRYPTION_KEY || 'c5e11218c48156f2e3d507528bfaf0ed4dd1072704554e7e5211831ffa5e333c';
+    const encKeyHex = encryptionKeyHex || process.env.ENCRYPTION_KEY;
+    if (!/^[0-9a-fA-F]{64}$/.test(encKeyHex || '')) {
+      return { imported: 0, total: 0, reason: 'ENCRYPTION_KEY must be configured as 64 hexadecimal characters' };
+    }
     const keyBuf = Buffer.from(encKeyHex, 'hex');
 
     const providerDefaults = {
@@ -149,18 +152,20 @@ export function importFromFreeDb(freeDbPath, encryptionKeyHex) {
 
     let imported = 0;
     const rows = src.prepare("SELECT * FROM api_keys").all();
-    const targetDb = getDb();
-
+    const decryptedRows = [];
     for (const row of rows) {
-      let decrypted = '';
       try {
         const decipher = crypto.createDecipheriv('aes-256-gcm', keyBuf, Buffer.from(row.iv, 'hex'));
         decipher.setAuthTag(Buffer.from(row.auth_tag, 'hex'));
-        decrypted = decipher.update(row.encrypted_key, 'hex', 'utf8') + decipher.final('utf8');
+        const decrypted = decipher.update(row.encrypted_key, 'hex', 'utf8') + decipher.final('utf8');
+        decryptedRows.push({ row, decrypted });
       } catch {
-        continue;
+        return { imported: 0, total: rows.length, reason: `failed to decrypt api_keys row ${row.id}` };
       }
+    }
+    const targetDb = getDb();
 
+    for (const { row, decrypted } of decryptedRows) {
       let pUrl = row.base_url;
       let pKey = decrypted;
       let pModel = '';

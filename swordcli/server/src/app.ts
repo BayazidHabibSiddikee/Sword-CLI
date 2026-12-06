@@ -19,7 +19,9 @@ import { ragRouter } from './routes/rag.js';
 import { channelsRouter } from './routes/channels.js';
 import mcpRouter from './routes/mcp.js';
 import { usageRouter } from './routes/usage.js';
+import { authRouter } from './routes/auth.js';
 import { createProxyRateLimiter } from './middleware/rateLimit.js';
+import { remoteApiAuth } from './middleware/auth.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -49,6 +51,9 @@ export function createApp() {
     },
   }));
   app.use(express.json({ limit: '10mb' }));
+
+  app.use('/api/auth', authRouter);
+  app.use('/api', remoteApiAuth);
 
   // ── API routes (minimal set) ───────────────────────────────────────────────
   app.use('/api/keys', keysRouter);
@@ -178,11 +183,41 @@ Your motto: Plus Ultra — beyond the page, beyond the self.`,
   // Delete document
   kbRouter.delete('/:filename', (req, res) => {
     try {
-      const filePath = path.join(KB_DIR, decodeURIComponent(req.params.filename));
-      if (!filePath.startsWith(KB_DIR)) return res.status(403).json({ error: 'Access denied' });
+      const filename = req.params.filename;
+      if (
+        !filename ||
+        filename === '.' ||
+        filename === '..' ||
+        path.basename(filename) !== filename ||
+        path.win32.basename(filename) !== filename
+      ) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const allowedDir = fs.realpathSync(KB_DIR);
+      const filePath = path.resolve(allowedDir, filename);
+      const relativePath = path.relative(allowedDir, filePath);
+      if (!relativePath || relativePath === '..' || relativePath.startsWith(`..${path.sep}`) || path.isAbsolute(relativePath)) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const stat = fs.lstatSync(filePath);
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
+      const realFilePath = fs.realpathSync(filePath);
+      const realRelativePath = path.relative(allowedDir, realFilePath);
+      if (!realRelativePath || realRelativePath === '..' || realRelativePath.startsWith(`..${path.sep}`) || path.isAbsolute(realRelativePath)) {
+        return res.status(403).json({ error: 'Access denied' });
+      }
+
       fs.unlinkSync(filePath);
       res.json({ status: 'deleted' });
     } catch (e) {
+      if ((e as NodeJS.ErrnoException).code === 'ENOENT') {
+        return res.status(404).json({ error: 'Document not found' });
+      }
       res.status(500).json({ error: (e as Error).message });
     }
   });
