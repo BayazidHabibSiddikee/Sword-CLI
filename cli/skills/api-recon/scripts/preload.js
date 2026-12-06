@@ -20,8 +20,8 @@
       flags: {},
     },
     stubs: [],
-    apiPattern: /\/(api|apis|v\d+|dev|internal|graphql)\//i,
-    apiFallbackRe: /^\/(api|apis|v\d+|dev|internal)\//i,
+    apiPattern: /\/(api|apis|v\d+|dev|internal|rest|service|services|gateway|graphql)(?:\/|[?#]|$)/i,
+    apiFallbackRe: /^\/(api|apis|v\d+|dev|internal|rest|service|services|gateway)(?:\/|[?#]|$)/i,
     // API discovery enhancements: fetch/XHR hooks, request-header and response recording
     recordDetail: true,           // record method/url/headers/body/response in detail
     respMax: 600,
@@ -68,7 +68,7 @@
     }
   }
 
-  const SECRET_FIELD_RE = /(?:^|[_-])(authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret)(?:$|[_-])/i;
+  const SECRET_FIELD_RE = /authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session/i;
   function redactBody(value) {
     if (value == null) return value;
     const text = String(value);
@@ -379,7 +379,7 @@
         Object.defineProperty(xhr, 'readyState', { configurable: true, get: function () { return 4; } });
         Object.defineProperty(xhr, 'status', { configurable: true, get: function () { return 200; } });
         Object.defineProperty(xhr, 'responseText', { configurable: true, get: function () { return bodyStr; } });
-        Object.defineProperty(xhr, 'response', { configurable: true, get: function () { return bodyStr; } });
+        Object.defineProperty(xhr, 'response', { configurable: true, get: function () { return xhr.responseType === 'json' ? offlineBody : bodyStr; } });
         xhr.onreadystatechange && xhr.onreadystatechange();
         xhr.onload && xhr.onload();
         xhr.onloadend && xhr.onloadend();
