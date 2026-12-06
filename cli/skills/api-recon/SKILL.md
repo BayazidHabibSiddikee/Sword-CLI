@@ -26,7 +26,7 @@ This skill **only performs API / parameter-surface reconnaissance**; it is not t
 ### Credential-free dynamic analysis (Phase 3 default)
 
 1. Use `preload.js` / `runtime_harvest.js` to **intercept and stub** bootstrap endpoints such as login, permissions, and menus;
-2. Return mock bodies for business query endpoints that are **structurally correct, carry a success business code, and may have empty data**;
+2. Return mock bodies for business query endpoints that are **structurally correct, carry a success business code, and may have empty data**; keep `forward` disabled whenever synthetic auth or identity fixtures are used;
 3. Keep the frontend rendering post-login pages even without a backend or under 401s, thereby triggering more XHR/fetch/WebSocket traffic;
 4. **Empty data, blank tables, and placeholder UI are all expected** — do not switch to real login or vulnerability testing over them.
 
@@ -292,7 +292,7 @@ Set `"runtimeMode": "depth" | "coverage" | "both"` in `config.json` (template in
 | L2 negative fix-up | All JSON responses | Not-logged-in code → success |
 | L3 fallback | `/api` etc. not matched by L1 | Empty success body to pry open the UI |
 
-- **depth**: fake auth + `forward` to patch business codes + `stubs`; iterate `routes` (hash/history); produce `runtime_api.json`
+- **depth**: use local mock auth + `stubs` with upstream forwarding disabled; iterate `routes` (hash/history); produce `runtime_api.json`. Use a legitimate session and live forwarding only when separately authorized and required.
 - **coverage**: inject `preload.js` at **document-start** (CDP `addScriptToEvaluateOnNewDocument` or a Userscript)
 
 Verify: `window.__API_RECON_PRELOAD__` exists; business paths do not fall back to `/login`.
