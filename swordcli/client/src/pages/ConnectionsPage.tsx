@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
+import { apiFetch } from '@/lib/api'
 import {
   PLATFORMS, deleteChannel, listChannels, saveChannel, sendChannel, verifyChannel,
   type ChannelConnection, type Platform,
@@ -85,15 +86,14 @@ export default function ConnectionsPage() {
 
   const mcpServers = useQuery({
     queryKey: ['mcp-servers'],
-    queryFn: () => fetch('/api/mcp').then(r => r.json()) as Promise<{ servers: Array<{ name: string; command: string; args: string[] }> }>,
+    queryFn: () => apiFetch<{ servers: Array<{ name: string; command: string; args: string[] }> }>('/api/mcp'),
   })
 
   const addMcp = useMutation({
-    mutationFn: () => fetch('/api/mcp', {
+    mutationFn: () => apiFetch('/api/mcp', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: mcpName, command: mcpCommand, args: mcpArgs }),
-    }).then(r => { if (!r.ok) throw new Error('Failed to add MCP server'); return r.json() }),
+    }),
     onSuccess: () => {
       setMcpName(''); setMcpCommand(''); setMcpArgs('')
       qc.invalidateQueries({ queryKey: ['mcp-servers'] })
@@ -101,7 +101,7 @@ export default function ConnectionsPage() {
   })
 
   const removeMcp = useMutation({
-    mutationFn: (name: string) => fetch(`/api/mcp/${encodeURIComponent(name)}`, { method: 'DELETE' }).then(r => r.json()),
+    mutationFn: (name: string) => apiFetch(`/api/mcp/${encodeURIComponent(name)}`, { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['mcp-servers'] }),
   })
 

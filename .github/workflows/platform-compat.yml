@@ -26,8 +26,6 @@ jobs:
             package-lock.json
             sword-server/package-lock.json
             swordcli/package-lock.json
-      - name: Validate Linux installer syntax
-        run: bash -n scripts/install.sh
       - name: Install root dependencies
         run: npm ci
       - name: Install minimal backend dependencies

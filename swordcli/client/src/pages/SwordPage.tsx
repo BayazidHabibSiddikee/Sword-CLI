@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Badge } from '@/components/ui/badge'
+import { getToken } from '@/lib/api'
 
 type SessionInfo = { id: string; title: string; workdir: string; mode: string; model: string | null; revision: number }
 type Session = SessionInfo & { messages: { role: string; content?: string | null | Record<string, unknown>[] }[] }
@@ -18,7 +19,7 @@ const BASE = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/api/sword`
 async function request<T>(key: string, path: string, signal: AbortSignal, method = 'GET', body?: unknown): Promise<T> {
   const response = await fetch(`${BASE}${path}`, {
     method, signal, cache: 'no-store', credentials: 'omit', redirect: 'error',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: `Bearer ${getToken() || key}`, 'Content-Type': 'application/json' },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   })
   const result = await response.json().catch(() => { throw new Error('Expected JSON from the Sword API. Check that the local backend is running.') }) as Envelope<T>
