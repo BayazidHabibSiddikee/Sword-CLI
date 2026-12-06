@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
-INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
-BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
+REPO_URL="\${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
+INSTALL_DIR="\${SWORD_HOME:-$HOME/.sword-cli}"
+BIN_DIR="\${SWORD_BIN_DIR:-$HOME/.local/bin}"
 WORKBENCH_URL="http://127.0.0.1:3553"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
@@ -31,26 +31,34 @@ check_prereqs() {
   fi
 }
 
+install_npm_project() {
+  local project_dir="$1"
+  local project_name="$2"
+
+  if [ ! -f "$project_dir/package.json" ]; then
+    err "$project_name package.json was not found at $project_dir"
+    return 1
+  fi
+  if [ ! -f "$project_dir/package-lock.json" ]; then
+    err "$project_name package-lock.json was not found at $project_dir"
+    return 1
+  fi
+
+  info "Installing $project_name dependencies..."
+  npm ci --prefix "$project_dir"
+}
+
 install_deps() {
-  # The companion server and client are npm workspaces. Installing either
-  # package directly makes npm look for the private @swordcli/shared package
-  # on the public registry, which fails with E404. Install from the workspace
-  # root so npm links shared/server/client locally.
-  info "Installing companion platform workspace dependencies..."
-  (
-    cd "$INSTALL_DIR/swordcli"
-    npm install
-  )
+  # The repository contains three independent npm projects. The companion
+  # server and client are workspaces and must be installed together from
+  # swordcli/ so private @swordcli/shared resolves locally instead of from
+  # the public npm registry (which fails with E404).
+  install_npm_project "$INSTALL_DIR" "root CLI"
+  install_npm_project "$INSTALL_DIR/sword-server" "minimal backend"
+  install_npm_project "$INSTALL_DIR/swordcli" "companion workspace"
 
-  if [ -d "$INSTALL_DIR/swordcli/server" ]; then
-    info "Building companion server..."
-    npm run build --prefix "$INSTALL_DIR/swordcli" --workspace=server
-  fi
-
-  if [ -d "$INSTALL_DIR/swordcli/client" ]; then
-    info "Building companion Web UI..."
-    npm run build --prefix "$INSTALL_DIR/swordcli" --workspace=client
-  fi
+  info "Building companion API and Web UI..."
+  npm run build --prefix "$INSTALL_DIR/swordcli"
 }
 
 register_bin() {
@@ -79,6 +87,7 @@ cmd_doctor() {
   info "Node.js: $(node -v) | npm: $(npm -v) | git: $(git --version)"
   [ -d "$INSTALL_DIR" ] && info "Install dir: $INSTALL_DIR (OK)" || warn "Install dir missing: $INSTALL_DIR"
   [ -x "$BIN_DIR/sword" ] && info "Binary: $BIN_DIR/sword (OK)" || warn "Binary missing: $BIN_DIR/sword"
+  [ -f "$INSTALL_DIR/swordcli/server/dist/index.js" ] && info "Companion API build: OK" || warn "Companion API not built"
   [ -f "$INSTALL_DIR/swordcli/client/dist/index.html" ] && info "Web UI build: OK" || warn "Web UI not built"
 }
 
@@ -124,7 +133,7 @@ cmd_install() {
   info "CLI / TUI:     sword | sword tui"
 }
 
-case "${1:-install}" in
+case "\${1:-install}" in
   --doctor|doctor)       cmd_doctor ;;
   --update|update)       cmd_update ;;
   --uninstall|uninstall) cmd_uninstall ;;
