@@ -127,6 +127,80 @@
     if (entry.responseBody) extractApiUrlsFromText(entry.responseBody);
   }
 
+  // WebSocket/EventSource do not pass through fetch/XHR interception. In the
+  // default offline mode, replace them with local-only shims so a SPA cannot
+  // open an unmocked live stream while the rest of the UI is being inspected.
+  window.__API_RECON_BLOCKED_STREAMS__ = window.__API_RECON_BLOCKED_STREAMS__ || [];
+  function streamEvent(target, type, detail) {
+    const event = new Event(type);
+    if (detail) Object.assign(event, detail);
+    target.dispatchEvent(event);
+    const handler = target['on' + type];
+    if (typeof handler === 'function') handler.call(target, event);
+  }
+
+  if (!CONFIG.forward && typeof window.WebSocket === 'function') {
+    class OfflineWebSocket extends EventTarget {
+      constructor(url, protocols) {
+        super();
+        this.url = redactUrl(url);
+        this.protocol = '';
+        this.extensions = '';
+        this.binaryType = 'blob';
+        this.bufferedAmount = 0;
+        this.readyState = OfflineWebSocket.CONNECTING;
+        this.onopen = this.onmessage = this.onerror = this.onclose = null;
+        window.__API_RECON_BLOCKED_STREAMS__.push({ type: 'websocket', url: this.url });
+        window.__API_RECON_LOG__.add('WS ' + new URL(String(url), location.href).pathname);
+        queueMicrotask(() => {
+          if (this.readyState !== OfflineWebSocket.CONNECTING) return;
+          this.readyState = OfflineWebSocket.OPEN;
+          streamEvent(this, 'open');
+        });
+      }
+      send(data) {
+        if (this.readyState !== OfflineWebSocket.OPEN) throw new DOMException('WebSocket is not open', 'InvalidStateError');
+        window.__API_RECON_BLOCKED_STREAMS__.push({
+          type: 'websocket-send', url: this.url, data: redactBody(data),
+        });
+      }
+      close(code = 1000, reason = '') {
+        if (this.readyState === OfflineWebSocket.CLOSED) return;
+        this.readyState = OfflineWebSocket.CLOSED;
+        streamEvent(this, 'close', { code, reason, wasClean: true });
+      }
+    }
+    OfflineWebSocket.CONNECTING = 0;
+    OfflineWebSocket.OPEN = 1;
+    OfflineWebSocket.CLOSING = 2;
+    OfflineWebSocket.CLOSED = 3;
+    window.WebSocket = OfflineWebSocket;
+  }
+
+  if (!CONFIG.forward && typeof window.EventSource === 'function') {
+    class OfflineEventSource extends EventTarget {
+      constructor(url, init) {
+        super();
+        this.url = redactUrl(url);
+        this.withCredentials = !!(init && init.withCredentials);
+        this.readyState = OfflineEventSource.CONNECTING;
+        this.onopen = this.onmessage = this.onerror = null;
+        window.__API_RECON_BLOCKED_STREAMS__.push({ type: 'eventsource', url: this.url });
+        window.__API_RECON_LOG__.add('SSE ' + new URL(String(url), location.href).pathname);
+        queueMicrotask(() => {
+          if (this.readyState !== OfflineEventSource.CONNECTING) return;
+          this.readyState = OfflineEventSource.OPEN;
+          streamEvent(this, 'open');
+        });
+      }
+      close() { this.readyState = OfflineEventSource.CLOSED; }
+    }
+    OfflineEventSource.CONNECTING = 0;
+    OfflineEventSource.OPEN = 1;
+    OfflineEventSource.CLOSED = 2;
+    window.EventSource = OfflineEventSource;
+  }
+
   function blocked(url) {
     return url && CONFIG.loginPathRe.test(String(url));
   }
