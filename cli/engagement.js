@@ -70,6 +70,11 @@ function ipInCidr(ip, cidr) {
 }
 
 /** Normalise a target string for scope matching (strip scheme, strip trailing dot/slash). */
+function isCidrTarget(value) {
+  const raw = String(value ?? '').trim();
+  return !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) && raw.includes('/');
+}
+
 function normaliseTarget(t) {
   const raw = String(t ?? '').trim();
   if (!raw) return '';
@@ -118,7 +123,7 @@ export function checkScope(engagement, target, technique = 'passive') {
 
   // Check exclusions first (deny overrides allow)
   for (const ex of engagement.excludes ?? []) {
-    const isCidrEntry = String(ex).includes('/');
+    const isCidrEntry = isCidrTarget(ex);
     if (isCidrEntry) {
       if (ipInCidr(norm, ex)) return { allowed: false, reason: `${target} falls within excluded range ${ex}` };
       continue;
@@ -131,7 +136,7 @@ export function checkScope(engagement, target, technique = 'passive') {
 
   // Check allowlist
   for (const t of engagement.targets ?? []) {
-    const isCidrEntry = String(t).includes('/');
+    const isCidrEntry = isCidrTarget(t);
     if (isCidrEntry) {
       if (ipInCidr(norm, t)) return { allowed: true, reason: `${target} is in scope (within CIDR ${t})` };
       continue;
