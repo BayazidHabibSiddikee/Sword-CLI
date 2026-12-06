@@ -121,6 +121,9 @@ export async function run(action, args = {}, opts = {}) {
       r.durationMs = Date.now() - start;
       let metadata = null;
       try { metadata = r.stdout.trim() ? JSON.parse(r.stdout) : null; } catch { /* malformed provider output */ }
+      if (!metadata) {
+        return labResult({ adapter: 'serial', action, spawnResult: r, payload: { port, metadata }, error: `Port ${port} does not exist` });
+      }
       return labResult({ adapter: 'serial', action, spawnResult: r, payload: { port, metadata } });
     }
 
