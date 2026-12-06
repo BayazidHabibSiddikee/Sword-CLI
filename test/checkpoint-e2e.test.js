@@ -103,14 +103,20 @@ test('denied approval leaves no checkpoint behind', async t => {
   assert.equal(asked, 1);
 });
 
-test('load_skill tool returns loaded:true when a known skill is requested', async t => {
-  const { discoverSkills } = await import('../cli/externalSkills.js');
-  const skills = await discoverSkills();
-  const targetSkill = skills[0]?.name || 'agent-transcript';
+test('load_skill tool returns validated content from its configured loader', async t => {
   const cwd = await fixture(t);
-  const tools = createTools({ cwd, approve: async () => true, timeout: 5000, ragDb: join(cwd, 'm.db'), checkpoint: { create: (l) => checkpoints.create(cwd, l), restore: (s) => checkpoints.restore(cwd, s) } });
+  const targetSkill = 'windows-fixture-skill';
+  const tools = createTools({
+    cwd, approve: async () => true, timeout: 5000, ragDb: join(cwd, 'm.db'),
+    checkpoint: { create: (l) => checkpoints.create(cwd, l), restore: (s) => checkpoints.restore(cwd, s) },
+    skillLoader: async name => name === targetSkill
+      ? { name, source: 'test-fixture', size: 25, content: 'A deterministic test skill.' }
+      : null,
+  });
   const result = await tools('load_skill', { skill_name: targetSkill });
   assert.equal(result.loaded, true);
+  assert.equal(result.name, targetSkill);
+  assert.equal(result.source, 'test-fixture');
   assert.ok(typeof result.content === 'string');
-  assert.ok(result.content.length > 0);
+  assert.equal(result.content, 'A deterministic test skill.');
 });
