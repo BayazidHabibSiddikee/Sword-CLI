@@ -5,6 +5,7 @@ REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.gi
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
 WORKBENCH_URL="http://127.0.0.1:3553"
+INITIAL_PATH="${PATH:-}"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m[sword]\033[0m %s\n" "$*"; }
@@ -60,7 +61,7 @@ install_system_prereqs() {
     *" arch "*|*" manjaro "*)
       run_as_root pacman -Syu --needed --noconfirm git python base-devel ca-certificates
       ;;
-    *" opensuse "*|*" sles "*)
+    *opensuse*|*suse*|*sles*)
       run_as_root zypper --non-interactive install git python3 make gcc gcc-c++ ca-certificates
       ;;
     *" alpine "*)
@@ -242,8 +243,8 @@ cmd_install() {
   info "Installation complete!"
   info "Workbench URL: $WORKBENCH_URL"
   info "CLI / TUI:     sword | sword tui"
-  if [[ ":${PATH:-}:" != *":$BIN_DIR:"* ]]; then
-    warn "Open a new terminal to use 'sword' directly; this installer cannot change its parent shell's PATH."
+  if [[ ":$INITIAL_PATH:" != *":$BIN_DIR:"* ]]; then
+    warn "PATH was saved in ~/.bashrc. The current parent terminal cannot inherit changes from this installer; use \"$BIN_DIR/sword\" now or open a new terminal to run \"sword\" directly."
   fi
 }
 
