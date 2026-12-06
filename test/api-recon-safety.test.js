@@ -13,11 +13,14 @@ test('runtime API harvester defaults to offline mode and keeps TLS verification 
   assert.match(runtime, /Synthetic cookie\/localStorage fixtures are allowed only for a loopback baseUrl/);
   assert.match(runtime, /Live forwarding cannot be combined with synthetic identity, response stubs, or response rewriting/);
   assert.doesNotMatch(runtime, /NODE_TLS_REJECT_UNAUTHORIZED\s*=\s*['"]0['"]/);
+  assert.doesNotMatch(runtime, /--ignore-certificate-errors/);
+  assert.match(runtime, /OfflineWebSocket/);
+  assert.match(runtime, /OfflineEventSource/);
   assert.match(staticHarvester, /ssl\.create_default_context\(\)/);
   assert.doesNotMatch(staticHarvester, /check_hostname\s*=\s*False|verify_mode\s*=\s*ssl\.CERT_NONE/);
 });
 
-test('browser preload blocks unmatched API calls when offline mode is selected', () => {
+test('browser preload blocks unmatched API calls and live streams when offline', () => {
   const preload = read('../cli/skills/api-recon/scripts/preload.js');
 
   assert.match(preload, /forward:\s*false/);
@@ -27,4 +30,6 @@ test('browser preload blocks unmatched API calls when offline mode is selected',
   assert.match(preload, /function redactHeaders\(/);
   assert.match(preload, /function redactBody\(/);
   assert.match(preload, /function redactUrl\(/);
+  assert.match(preload, /OfflineWebSocket/);
+  assert.match(preload, /OfflineEventSource/);
 });
