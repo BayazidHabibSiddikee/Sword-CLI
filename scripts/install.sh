@@ -189,16 +189,15 @@ install_npm_project() {
 }
 
 install_deps() {
-  # The repository contains three independent npm projects. The companion
-  # server and client are workspaces and must be installed together from
-  # swordcli/ so private @swordcli/shared resolves locally instead of from
-  # the public npm registry (which fails with E404).
-  install_npm_project "$INSTALL_DIR" "root CLI"
-  install_npm_project "$INSTALL_DIR/sword-server" "minimal backend"
-  install_npm_project "$INSTALL_DIR/swordcli" "companion workspace"
-
-  info "Building companion API and Web UI..."
-  npm run build --prefix "$INSTALL_DIR/swordcli"
+  local dependency_installer="$INSTALL_DIR/scripts/install-dependencies.sh"
+  if [ ! -x "$dependency_installer" ]; then
+    chmod +x "$dependency_installer" 2>/dev/null || true
+  fi
+  if [ ! -f "$dependency_installer" ]; then
+    err "Dependency installer is missing: $dependency_installer"
+    return 1
+  fi
+  bash "$dependency_installer" --npm-only
 }
 
 configure_bash_path() {
@@ -243,10 +242,38 @@ EOF
 }
 
 init_env() {
-  if [ ! -f "$INSTALL_DIR/.env" ] && [ -f "$INSTALL_DIR/swordcli/.env.example" ]; then
-    cp "$INSTALL_DIR/swordcli/.env.example" "$INSTALL_DIR/.env"
-    info "Created initial $INSTALL_DIR/.env"
+  local env_file="$INSTALL_DIR/.env"
+  if [ ! -f "$env_file" ] && [ -f "$INSTALL_DIR/swordcli/.env.example" ]; then
+    cp "$INSTALL_DIR/swordcli/.env.example" "$env_file"
+    info "Created initial $env_file"
   fi
+  if [ ! -f "$env_file" ]; then
+    touch "$env_file"
+  fi
+
+  # Generate a key only when it is absent or still the repository placeholder.
+  # Never rotate a valid existing key: encrypted provider credentials depend on it.
+  node --input-type=module - "$env_file" <<'NODE'
+import fs from 'node:fs';
+import crypto from 'node:crypto';
+const file = process.argv[2];
+let content = fs.readFileSync(file, 'utf8');
+const match = content.match(/^\\s*ENCRYPTION_KEY\\s*=\\s*(.*?)\\s*$/m);
+const current = match?.[1]?.replace(/^['"]|['"]$/g, '') ?? '';
+if (/^[a-fA-F0-9]{64}$/.test(current)) {
+  console.log('[sword] Existing encryption key preserved.');
+} else if (!current || current === 'your-64-char-hex-key-here') {
+  const key = crypto.randomBytes(32).toString('hex');
+  if (match) content = content.replace(match[0], 'ENCRYPTION_KEY=' + key);
+  else content += (content.endsWith('\\n') || !content ? '' : '\\n') + 'ENCRYPTION_KEY=' + key + '\\n';
+  fs.writeFileSync(file, content, { mode: 0o600 });
+  console.log('[sword] Generated a secure local encryption key.');
+} else {
+  console.error('[sword] Invalid ENCRYPTION_KEY in ' + file + '. It must be exactly 64 hexadecimal characters; existing value was not overwritten.');
+  process.exit(1);
+}
+NODE
+  chmod 600 "$env_file"
 }
 
 cmd_doctor() {
