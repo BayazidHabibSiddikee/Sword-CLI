@@ -3,7 +3,7 @@
  * Observational only: never installs, invokes, or grants permission to a tool.
  */
 import { access, constants } from 'node:fs/promises';
-import { delimiter, join } from 'node:path';
+import { join } from 'node:path';
 
 const PLATFORM_ALIASES = Object.freeze({ linux: 'linux', win32: 'windows', darwin: 'macos' });
 
@@ -22,6 +22,7 @@ export async function findExecutable(executable, { env = process.env, platform =
   const extensions = platform === 'win32'
     ? String(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
     : [''];
+  const pathDelimiter = platform === 'win32' ? ';' : ':';
   const candidates = [];
   if (hasSeparator) {
     candidates.push(executable);
@@ -29,7 +30,7 @@ export async function findExecutable(executable, { env = process.env, platform =
       candidates.push(...extensions.map(ext => executable + ext));
     }
   } else {
-    for (const directory of String(env.PATH ?? '').split(delimiter)) {
+    for (const directory of String(env.PATH ?? '').split(pathDelimiter)) {
       if (!directory) continue;
       candidates.push(join(directory, executable));
       if (platform === 'win32' && !extensions.some(ext => executable.toLowerCase().endsWith(ext.toLowerCase()))) {
@@ -87,7 +88,7 @@ export async function detectPlatformCapabilities({
     rawPlatform: platform,
     architecture: arch,
     node: process.versions.node,
-    pathSeparator: delimiter,
+    pathSeparator: platform === 'win32' ? ';' : ':',
     tools: toolResults,
     summary: {
       total: toolResults.length,
