@@ -4,6 +4,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const MAX_OUT = 20000;
+const SHELL_DESCRIPTION = process.platform === 'win32'
+  ? 'Run a PowerShell command in the workdir (Windows PowerShell; not Bash or cmd.exe). Use PowerShell syntax and Windows paths. 120s cap.'
+  : 'Run a POSIX /bin/sh command in the workdir. Use portable shell syntax. 120s cap.';
 
 export function containPath(workdir, p) {
   const wd = path.resolve(workdir);
@@ -23,7 +26,7 @@ export const toolDefs = [
     parameters: { type: 'object', properties: { path: { type: 'string' }, old_string: { type: 'string' }, new_string: { type: 'string' } }, required: ['path', 'old_string', 'new_string'], additionalProperties: false } } },
   { type: 'function', function: { name: 'search', description: 'Literal text search across workdir files (bounded).',
     parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } },
-  { type: 'function', function: { name: 'run_shell', description: 'Run a shell command in the workdir (120s cap).',
+  { type: 'function', function: { name: 'run_shell', description: SHELL_DESCRIPTION,
     parameters: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'], additionalProperties: false } } },
 ];
 
