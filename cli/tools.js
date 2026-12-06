@@ -1206,6 +1206,12 @@ async function runSandboxed(args, cwd, signal, timeout) {
     });
     return { ...result, sandbox: 'windows-sandbox' };
   }
+  // An explicitly requested backend must fail closed when unavailable. Never turn
+  // SWORDCLI_SANDBOX=windows-sandbox (or another forced backend) into raw execution.
+  const forcedSandbox = String(process.env.SWORDCLI_SANDBOX ?? 'auto').trim().toLowerCase();
+  if (kind === 'none' && forcedSandbox !== 'auto' && forcedSandbox !== 'none') {
+    throw new Error(`Requested sandbox backend ${forcedSandbox} is unavailable: ${capability?.reason ?? 'probe failed'}. Refusing to run this command unsandboxed.`);
+  }
   // `none` spawns the command directly: no wrapper, no retry, raw errors.
   if (kind === 'none') {
     const result = await commandRaw({ command: args.command, args: args.args }, cwd, signal, timeout);
