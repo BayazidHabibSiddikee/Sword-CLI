@@ -122,7 +122,7 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 
 ## Platform notes
 
-- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The current command sandbox has no Windows backend, so `run_command` is not OS-sandboxed on Windows; review commands carefully and rely on the normal approval boundary.
+- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The companion agent shell uses Windows PowerShell syntax (not Bash); the CLI `run_command` tool still launches executable + argument arrays without shell parsing. The current command sandbox has no Windows backend, so `run_command` is not OS-sandboxed on Windows; review commands carefully and rely on the normal approval boundary.
 - **macOS:** serial discovery uses `/dev/cu.*` and `/dev/tty.*`; port diagnostics use the platform `stty -f` form. The optional Seatbelt `sandbox-exec` backend is best-effort and may be unavailable on newer macOS releases.
 - **Linux:** serial discovery supports ttyUSB/ttyACM/ttyS and `/dev/serial/by-id`; udev metadata is available when `udevadm` is installed.
 - Optional engineering tools (ROS 2, KiCad, FreeCAD, ESP tooling, browser automation, etc.) still depend on vendor-supported OS and architecture builds. A successful Node test run does not mean those tools are installed.
