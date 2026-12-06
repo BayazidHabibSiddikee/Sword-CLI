@@ -5,8 +5,9 @@
  * Reference template — not a turnkey product. Adjust config.json and the in-script logic for the target site before running:
  *   local-only stubs, loginUrlPattern, routes, and API discovery filters
  *
- * Drives a headless browser through an authorized SPA to inventory routes and
- * API request shapes. Synthetic cookies/storage and response stubs are local-mock
+ * Drives an authorized SPA to inventory frontend routes and API request shapes.
+ * Synthetic identity and response fixtures are accepted only for a loopback baseUrl.
+ * Offline mode blocks matching API requests instead of forwarding unmatched calls.
  * features only; they are accepted only for loopback base URLs and never forwarded.
  *
  * Requires puppeteer-core + a system Chromium.  ( cd scripts && npm ci --ignore-scripts )
@@ -15,13 +16,13 @@
  * {
  *   "baseUrl": "https://target/",
  *   "chromium": "/usr/bin/chromium",            // or env CHROMIUM
- *   "cookies":   [{"name":"auth","value":"b64json:{\"id\":1,\"username\":\"admin\"}"}],
- *   "localStorage": {"token":"x","isLogin":"1"},
+ *   "cookies":   [],
+ *   "localStorage": {},
  *   "neutralize": { "fields":[], "success":0, "flags":{} },
  *   "forward": false,                           // default: offline API mocks; live forwarding must be explicit
  *   "loginUrlPattern": "/login",               // navigations matching this are suppressed as a fallback
  *   "stubs": [ {"match":"permission|menu|role", "body": { ...full-feature menu... }} ],
- *   "routes": ["/dashboard","/device", ...],   // from routes.txt or locally stubbed menu
+ *   "routes": ["/dashboard","/device", ...],   // from routes.txt or local mock navigation
  *   "apiPattern": "/api/|/rest/|/graphql",      // what counts as an API call to record
  *   "proxy": "http://127.0.0.1:8080",           // optional; also HTTP_PROXY / HTTPS_PROXY
  *   "waitUntil": "domcontentloaded",            // prefer over networkidle2 for large SPAs
@@ -49,6 +50,7 @@ function loadCfg(p) {
   c.forward = c.forward === true;
 
   const base = new URL(c.baseUrl);
+  if (base.username || base.password || base.search || base.hash) throw new Error('baseUrl must not include credentials, query, or fragment.');
   const hostname = base.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   const octets = hostname.split('.').map(Number);
   const loopback = hostname === 'localhost' || hostname === '::1' ||
@@ -100,6 +102,50 @@ function neutralize(txt, n) {
   return txt;
 }
 
+
+const SECRET_FIELD_RE = /authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session/i;
+
+function redactSensitive(value) {
+  if (value == null) return '';
+  const text = String(value);
+  try {
+    const parsed = JSON.parse(text);
+    const walk = item => {
+      if (Array.isArray(item)) return item.map(walk);
+      if (!item || typeof item !== 'object') return item;
+      const out = {};
+      for (const [key, child] of Object.entries(item)) {
+        out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : walk(child);
+      }
+      return out;
+    };
+    return JSON.stringify(walk(parsed));
+  } catch (e) {
+    const re = new RegExp('((?:authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session)\\\\s*[:=]\\\\s*)(?:"[^"]*"|\\\\x27[^\\\\x27]*\\\\x27|[^,}\\\\s&]+)', 'gi');
+    return text.replace(re, '$1"[REDACTED]"');
+  }
+}
+
+function redactHeaders(headers) {
+  const out = {};
+  for (const [key, value] of Object.entries(headers || {})) {
+    out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : value;
+  }
+  return out;
+}
+
+function redactUrl(raw) {
+  try {
+    const url = new URL(String(raw));
+    for (const key of [...url.searchParams.keys()]) {
+      if (SECRET_FIELD_RE.test(key)) url.searchParams.set(key, '[REDACTED]');
+    }
+    return url.href;
+  } catch {
+    return String(raw || '').replace(/([?&](?:token|secret|password|api[_-]?key|authorization)=)[^&]*/gi, '$1[REDACTED]');
+  }
+}
+
 (async () => {
   const cfg = loadCfg(process.argv[2] || 'config.json');
   const origin = new URL(cfg.baseUrl).origin;
@@ -113,7 +159,7 @@ function neutralize(txt, n) {
     process.env.HTTP_PROXY = cfg.proxy;
     process.env.HTTPS_PROXY = cfg.proxy;
   }
-  const launchArgs = ['--no-sandbox', '--disable-dev-shm-usage', '--ignore-certificate-errors'];
+  const launchArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
   if (cfg.proxy) launchArgs.push(`--proxy-server=${cfg.proxy}`);
   const browser = await puppeteer.launch({
     executablePath: cfg.chromium, headless: cfg.headless ? 'new' : false,
@@ -130,7 +176,7 @@ function neutralize(txt, n) {
       cdp.on('Network.webSocketCreated', e => { wsUrl[e.requestId] = e.url; });
       const onFrame = dir => e => {
         const p = e.response && e.response.payloadData;
-        if (p != null) ws.push({ url: (wsUrl[e.requestId] || '').replace(origin, ''), dir, data: String(p).slice(0, cfg.respMax) });
+        if (p != null) ws.push({ url: redactUrl(wsUrl[e.requestId] || ''), dir, data: redactSensitive(p).slice(0, cfg.respMax) });
       };
       cdp.on('Network.webSocketFrameSent', onFrame('send'));
       cdp.on('Network.webSocketFrameReceived', onFrame('recv'));
@@ -169,7 +215,7 @@ function neutralize(txt, n) {
     }
     if (!cfg.apiPattern.test(u)) return req.continue();
 
-    const entry = { m, u: u.replace(origin, '').split('?')[0], full: u, b: req.postData() ? req.postData().slice(0, 400) : null };
+    const entry = { m, u: u.replace(origin, '').split('?')[0], full: redactUrl(u), b: redactSensitive(req.postData() || '').slice(0, 400) };
     rec.push(entry);
 
     // explicit stubs (menu / permission forgery) win
@@ -186,11 +232,11 @@ function neutralize(txt, n) {
     }
     // forward real request, then rewrite the unauthorized code field
     try {
-      const headers = Object.assign({}, req.headers());
+      const headers = redactHeaders(req.headers());
       if (cfg.cookies) headers.cookie = cfg.cookies.map(c => `${c.name}=${cookieValue(c.value)}`).join('; ');
       const r = await fetch(u, { method: m, headers, body: (m !== 'GET' && m !== 'HEAD') ? req.postData() : undefined });
       const t = await r.text();
-      if (cfg.captureResponses) { entry.resp = t.slice(0, cfg.respMax); entry.ct = r.headers.get('content-type') || ''; }
+      if (cfg.captureResponses) { entry.resp = redactSensitive(t).slice(0, cfg.respMax); entry.ct = r.headers.get('content-type') || ''; }
       req.respond({ status: 200, contentType: 'application/json', body: neutralize(t, cfg.neutralize) });
     } catch (e) {
       req.respond({ status: 200, contentType: 'application/json', body: '{"response_code":0,"code":0,"data":{}}' });
