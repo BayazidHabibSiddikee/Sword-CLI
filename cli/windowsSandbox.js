@@ -9,7 +9,7 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, mkdir, writeFile, readFile, rm, stat } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, dirname } from 'node:path';
+import { join } from 'node:path';
 import { win32 } from 'node:path';
 
 const GUEST_ROOT = 'C:\\SwordSandbox';
@@ -42,13 +42,13 @@ function mapPath(hostPath, mappings) {
 function toolRootFor(executable) {
   const normalized = asWindowsPath(executable);
   const gitMatch = normalized.match(/^(.*\\Git)\\cmd\\git\.exe$/i);
-  return gitMatch ? gitMatch[1] : dirname(normalized);
+  return gitMatch ? gitMatch[1] : win32.dirname(normalized);
 }
 
 export function normalizeWindowsCommand({ command, args = [], commandPath, nodeExecutable = process.execPath, exists = existsSync }) {
   if (/^(npm|npx)(\.cmd)?$/i.test(command) && /\.cmd$/i.test(commandPath)) {
     const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-    const npmCli = win32.join(dirname(commandPath), 'node_modules', 'npm', 'bin', cliName);
+    const npmCli = win32.join(win32.dirname(commandPath), 'node_modules', 'npm', 'bin', cliName);
     if (exists(npmCli)) return { executable: nodeExecutable, args: [npmCli, ...args] };
   }
   return { executable: commandPath, args: [...args] };
