@@ -1294,6 +1294,9 @@ function resolveCommandPath(command, cwd, env = process.env) {
   // path only after verifying the CLI itself exists; commandRaw and the
   // Windows Sandbox planner then invoke that CLI through node.exe, shell-free.
   if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+    // npm sets npm_execpath to the exact CLI script even when npm.cmd is not
+    // present on PATH. Prefer this authoritative path for the current install.
+    if (!/^npx/i.test(command) && env.npm_execpath && existsSync(env.npm_execpath)) return env.npm_execpath;
     const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
     for (const dir of nodeToolDirs) {
       const cli = join(dir, 'node_modules', 'npm', 'bin', cliName);
@@ -1315,6 +1318,9 @@ function commandRaw(wrapped, cwd, signal, timeout) {
         const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
         const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
         if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
+      } else if (shim && /\\.js$/i.test(shim)) {
+        command = process.execPath;
+        args = [shim, ...args];
       }
     }
     const child = spawn(command, args, { cwd, shell: false, detached: process.platform !== 'win32',
