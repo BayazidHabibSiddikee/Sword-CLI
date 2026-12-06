@@ -16,7 +16,7 @@ async function main() {
     );
   }
 
-  const systemRoot = process.env.SystemRoot || 'C:\Windows';
+  const systemRoot = process.env.SystemRoot || 'C:\\Windows';
   const commandPath = join(systemRoot, 'System32', 'whoami.exe');
   const result = await runWindowsSandbox({
     command: 'whoami.exe',
