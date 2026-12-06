@@ -25,7 +25,7 @@ run_as_root() {
 
 missing_build_tools() {
   local tool
-  for tool in git python3 make cc c++; do
+  for tool in git python3 make cc c++ curl; do
     if ! command -v "$tool" >/dev/null 2>&1; then
       return 0
     fi
@@ -33,60 +33,110 @@ missing_build_tools() {
   return 1
 }
 
-install_system_prereqs() {
-  if ! missing_build_tools; then
-    info "Linux build prerequisites are already available."
-    return 0
+node_is_22_plus() {
+  command -v node >/dev/null 2>&1 || return 1
+  local major
+  major="$(node -p "process.versions.node.split('.')[0]" 2>/dev/null)" || return 1
+  [ "$major" -ge 22 ]
+}
+
+install_nodesource_node22() {
+  local manager="$1"
+  local setup_script
+  setup_script="$(mktemp)"
+
+  info "Installing Node.js 22 or newer..."
+  if ! curl -fsSL https://deb.nodesource.com/setup_22.x -o "$setup_script"; then
+    rm -f "$setup_script"
+    err "Could not download the Node.js 22 repository setup."
+    return 1
   fi
 
-  local distro="${ID:-unknown}"
-  local distro_like="${ID_LIKE:-}"
-  info "Installing missing Linux build prerequisites for ${distro}..."
+  if ! run_as_root bash "$setup_script"; then
+    rm -f "$setup_script"
+    return 1
+  fi
+  rm -f "$setup_script"
 
-  case " ${distro} ${distro_like} " in
-    *" debian "*|*" ubuntu "*)
-      run_as_root apt-get update
-      run_as_root apt-get install -y git python3 build-essential ca-certificates
-      ;;
-    *" fedora "*)
-      run_as_root dnf install -y git python3 make gcc gcc-c++ ca-certificates
-      ;;
-    *" rhel "*|*" centos "*|*" rocky "*|*" almalinux "*)
-      if command -v dnf >/dev/null 2>&1; then
-        run_as_root dnf install -y git python3 make gcc gcc-c++ ca-certificates
-      else
-        run_as_root yum install -y git python3 make gcc gcc-c++ ca-certificates
+  case "$manager" in
+    apt) run_as_root apt-get install -y nodejs ;;
+    dnf) run_as_root dnf install -y nodejs ;;
+  esac
+}
+
+install_system_prereqs() {
+  local distro="unknown"
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    distro="${PRETTY_NAME:-${ID:-unknown}}"
+  fi
+
+  local manager=""
+  if command -v apt-get >/dev/null 2>&1; then
+    manager="apt"
+  elif command -v dnf >/dev/null 2>&1; then
+    manager="dnf"
+  elif command -v pacman >/dev/null 2>&1; then
+    manager="pacman"
+  else
+    err "Unsupported Linux package manager. SwordCLI's installer supports apt, dnf, and pacman."
+    return 1
+  fi
+
+  info "Detected $distro using $manager."
+
+  case "$manager" in
+    apt)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools..."
+        run_as_root apt-get update
+        run_as_root apt-get install -y git python3 build-essential curl ca-certificates
+      fi
+      if ! node_is_22_plus; then
+        install_nodesource_node22 "$manager"
       fi
       ;;
-    *" arch "*|*" manjaro "*)
-      run_as_root pacman -Syu --needed --noconfirm git python base-devel ca-certificates
+    dnf)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools..."
+        run_as_root dnf install -y git python3 make gcc gcc-c++ curl ca-certificates
+      fi
+      if ! node_is_22_plus; then
+        install_nodesource_node22 "$manager"
+      fi
       ;;
-    *opensuse*|*suse*|*sles*)
-      run_as_root zypper --non-interactive install git python3 make gcc gcc-c++ ca-certificates
-      ;;
-    *" alpine "*)
-      run_as_root apk add --no-cache git python3 make g++ build-base ca-certificates
-      ;;
-    *)
-      err "Automatic prerequisite installation is not configured for '${distro}'."
-      err "Install Git, Python 3, make, a C compiler, and a C++ compiler, then rerun this command."
-      return 1
+    pacman)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools and Node.js..."
+        run_as_root pacman -Syu --needed --noconfirm git python base-devel curl ca-certificates nodejs npm
+      fi
       ;;
   esac
 
   local tool
-  for tool in git python3 make cc c++; do
+  for tool in git python3 make cc c++ curl; do
     if ! command -v "$tool" >/dev/null 2>&1; then
-      err "Required build tool '$tool' is still missing after package installation."
+      err "Required tool '$tool' is still missing after package installation."
       return 1
     fi
   done
-  info "Linux build prerequisites installed."
+
+  if ! node_is_22_plus; then
+    err "Node.js 22+ could not be installed automatically on this system."
+    return 1
+  fi
+  if ! command -v npm >/dev/null 2>&1; then
+    err "npm is still missing after Node.js installation."
+    return 1
+  fi
+
+  info "System ready: Node.js $(node -v), npm $(npm -v), native build tools installed."
 }
 
 check_runtime_prereqs() {
   if ! command -v node >/dev/null 2>&1; then
-    err "Node.js 22+ is required but not installed. Install Node.js 22 or newer, then rerun this command."
+    err "Node.js 22+ is required."
     return 1
   fi
 
@@ -98,7 +148,7 @@ check_runtime_prereqs() {
   fi
 
   if ! command -v npm >/dev/null 2>&1; then
-    err "npm is required but not installed. Install the npm package matching your Node.js installation."
+    err "npm is required."
     return 1
   fi
 }
@@ -109,10 +159,10 @@ check_prereqs() {
     install_system_prereqs
   else
     if missing_build_tools; then
-      warn "One or more native build prerequisites are missing (Git, Python 3, make, C/C++ compiler)."
+      warn "One or more native build prerequisites are missing."
     fi
+    check_runtime_prereqs
   fi
-  check_runtime_prereqs
 }
 
 install_npm_project() {
