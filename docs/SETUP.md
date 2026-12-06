@@ -123,7 +123,7 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 ## Platform notes
 
 - **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The companion agent shell uses Windows PowerShell syntax (not Bash); the CLI `run_command` tool accepts an executable plus argument array without evaluating a user command string through a shell. When Windows Sandbox is installed and enabled, `run_command` launches inside a disposable Windows VM with networking, clipboard, printer, audio and video redirection disabled. The project folder is the writable workspace mapping; edits to that folder persist on the host. A temporary result-only folder is also writable to return stdout/stderr. Executable tool folders and the guest launcher input are read-only mappings, and the host user profile is not mounted.
-- **Windows command sandbox prerequisites:** Windows Sandbox is supported on Windows 10/11 Pro, Enterprise and Education editions; Windows Home is not supported. Hardware virtualization must be enabled, and Microsoft lists 4 GB RAM, two CPU cores and 1 GB free disk as minimums. Enable the optional feature from an elevated PowerShell prompt, then restart:
+- **Windows command sandbox prerequisites:** Windows Sandbox is supported on Windows 10/11 Pro, Pro Education/SE, Enterprise and Education editions; Windows Home is not supported. Hardware virtualization must be enabled, and Microsoft lists 4 GB RAM, two CPU cores and 1 GB free disk as minimums. Enable the optional feature from an elevated PowerShell prompt, then restart:
   ```powershell
   Enable-WindowsOptionalFeature -FeatureName "Containers-DisposableClientVM" -All -Online
   ```
