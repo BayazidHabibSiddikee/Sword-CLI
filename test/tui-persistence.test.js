@@ -11,6 +11,10 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
+// GNU script (Linux): script -qec '<command>' /dev/null
+// BSD script (macOS): script -q /dev/null <command> [args...]
+// CI is always excluded; on macOS we use the BSD form.
+const isMacOS = process.platform === 'darwin';
 const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function provider(t) {
@@ -38,7 +42,12 @@ async function provider(t) {
 
 class Repl {
   constructor(base) {
-    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
+    // GNU script (Linux): script -qec '<cmd>' /dev/null
+    // BSD script (macOS): script -q /dev/null node flow.js
+    const scriptArgs = isMacOS
+      ? ['-q', '/dev/null', process.execPath, CLI]
+      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'];
+    this.child = spawn('script', scriptArgs, {
       env: { ...process.env, OPENAI_BASE_URL: base, OPENAI_API_KEY: 'fixture', OPENAI_MODEL: 'fixture' },
       stdio: ['pipe', 'pipe', 'pipe']
     });

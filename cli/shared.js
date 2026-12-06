@@ -1,11 +1,12 @@
 export function createSharedClient(provider) {
+  const sessionToken = process.env.SWORDCLI_SESSION_TOKEN || provider.key;
   const endpoint = new URL(provider.url);
   if (!['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) && endpoint.protocol !== 'https:') throw new Error('Remote backend requires HTTPS');
   const base = endpoint.pathname.endsWith('/api/sword') ? endpoint.href.replace(/\/+$/, '') : endpoint.href.replace(/\/v1\/chat\/completions$/, '/api/sword').replace(/\/+$/, '');
   async function call(method, route, body) {
     const response = await fetch(`${base}${route}`, {
       method, redirect: 'error', signal: AbortSignal.timeout(15000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     if (!response.ok) throw new Error(`Shared backend HTTP ${response.status}; for 409 reload the session before retrying; for 404 restart the updated backend`);

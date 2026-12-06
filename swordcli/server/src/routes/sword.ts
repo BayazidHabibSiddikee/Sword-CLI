@@ -6,6 +6,7 @@ import { z } from 'zod';
 import { getUnifiedApiKey } from '../db/index.js';
 import { sendOk, sendError } from '../lib/envelope.js';
 import { createProxyRateLimiter } from '../middleware/rateLimit.js';
+import { remoteAccessEnabled, resolvePrincipal } from '../middleware/auth.js';
 import { timingSafeStringEqual } from './proxy.js';
 import { runLlmTurn } from '../agent/llm.js';
 import type { AgentSessionRow } from '../agent/types.js';
@@ -40,6 +41,24 @@ function assertIdle(id: string): void {
 // Rate limiting also covers failed authentication attempts. This surface never runs tools.
 swordRouter.use(createProxyRateLimiter());
 swordRouter.use((req, res, next) => {
+  const principal = resolvePrincipal(req);
+  if (principal?.kind === 'device') {
+    sendError(res, 403, 'Device access requires an explicitly shared session.');
+    return;
+  }
+  if (principal) {
+    res.locals.authPrincipal = principal;
+    next();
+    return;
+  }
+  if (remoteAccessEnabled()) {
+    if (!res.locals.authPrincipal) {
+      sendError(res, 401, 'Authentication required');
+      return;
+    }
+    next();
+    return;
+  }
   const token = req.headers.authorization?.match(/^Bearer\s+(.+)$/i)?.[1].trim();
   if (!token || !timingSafeStringEqual(token, getUnifiedApiKey())) {
     sendError(res, 401, 'Invalid API key');
