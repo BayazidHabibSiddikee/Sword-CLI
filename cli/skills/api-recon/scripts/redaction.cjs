@@ -20,7 +20,7 @@ function redactSensitive(value) {
     };
     return JSON.stringify(walk(parsed));
   } catch {
-    const pattern = /((?:authorization|cookie)\\s*[:=]\\s*)[^\\r\\n,}]+|((?:token|secret|password|passwd|api[_-]?key|client[_-]?secret|session)\\s*[:=]\\s*)(?:"[^"]*"|'[^']*'|[^,}\\s&]+)/gi;
+    const pattern = /((?:authorization|cookie)\s*[:=]\s*)[^\r\n,}]+|((?:token|secret|password|passwd|api[_-]?key|client[_-]?secret|session)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,}\s&]+)/gi;
     return text.replace(pattern, (_match, headerPrefix, fieldPrefix) =>
       `${headerPrefix || fieldPrefix}"[REDACTED]"`
     );
