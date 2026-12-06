@@ -291,12 +291,12 @@ test('runTurn declares the sandbox mode on every run_command result', async () =
   }
 });
 test('runTurn keeps deny-overrides-allow and no checkpoint on a denied mixed turn', async () => {
-  const { mkdtemp, rm, writeFile, readFile } = await import('node:fs/promises');
+  const { mkdtemp, rm, writeFile, readFile, realpath } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const { join } = await import('node:path');
   const { runTurn } = await import('../cli/agent.js');
   const { createTools } = await import('../cli/tools.js');
-  const cwd = await mkdtemp(join(tmpdir(), 'flow-mixed-'));
+  const cwd = await realpath(await mkdtemp(join(tmpdir(), 'flow-mixed-')));
   try {
     await writeFile(join(cwd, 'a.txt'), 'alpha\n');
     let n = 0;
