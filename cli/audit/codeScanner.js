@@ -89,7 +89,7 @@ const PLACEHOLDER_SECRET = /^(?:your[_ -]?.*|changeme|change[_ -]?me|example|dum
 function safeEvidence(line, rule) {
   let output = line.trim().slice(0, 240);
   if (rule.id === 'SWORD001') {
-    output = output.replace(rule.regex, match => {
+    output = output.replace(new RegExp(rule.regex.source, 'gi'), match => {
       const key = match.split(/[:=]/, 1)[0].trim();
       return key + '=[REDACTED]';
     });
