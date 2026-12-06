@@ -70,7 +70,7 @@ export function assertRemoteBindSafety(host: string, env: NodeJS.ProcessEnv = pr
   if (loopback) return;
   if (env.SWORD_REMOTE_ACCESS !== '1') {
     throw new Error(
-      \`Refusing to bind the companion API to public/interface address "\${host}" while SWORD_REMOTE_ACCESS is disabled. \` +
+      'Refusing to bind the companion API to public/interface address "' + host + '" while SWORD_REMOTE_ACCESS is disabled. ' +
       'Keep HOST on loopback or explicitly enable the authenticated remote API with SWORD_REMOTE_ACCESS=1.',
     );
   }
