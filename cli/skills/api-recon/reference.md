@@ -289,7 +289,7 @@ grep -rhoaE '/api/[a-zA-Z0-9_./-]+' js | sort -u
 When the server validates sessions step by step and server-rendered menus cannot be safely mocked, do not attempt to defeat live authentication. Fall back to static discovery or a dedicated local fixture. Expected behavior:
 
 - **Static is enough for endpoint enumeration** — module paths are in the code
-- If authorization allows, run the same harness with a **real session**: `forward: true`, no neutralize needed, capturing real methods/params/responses
+- `forward: true` is a separate, explicit live-request mode. This template does not accept remote cookie/localStorage identity or synthetic response fixtures in that mode; use it only for in-scope endpoints that can be observed without injecting credentials. For authenticated testing, use the separately approved account workflow and browser tooling rather than placing session tokens in this config.
 
 ---
 
