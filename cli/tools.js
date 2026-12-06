@@ -1289,6 +1289,17 @@ function resolveCommandPath(command, cwd, env = process.env) {
       catch { /* not this candidate; keep looking */ }
     }
   }
+  // Some Node installations ship npm's JS CLI but omit the npm.cmd shim from
+  // PATH (common in service/CI environments). Return the conventional shim
+  // path only after verifying the CLI itself exists; commandRaw and the
+  // Windows Sandbox planner then invoke that CLI through node.exe, shell-free.
+  if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+    const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
+    for (const dir of nodeToolDirs) {
+      const cli = join(dir, 'node_modules', 'npm', 'bin', cliName);
+      if (existsSync(cli)) return join(dir, /^npx/i.test(command) ? 'npx.cmd' : 'npm.cmd');
+    }
+  }
   return null;
 }
 
