@@ -269,6 +269,8 @@ test('runTurn declares the sandbox mode on every run_command result', async () =
   const { createTools } = await import('../cli/tools.js');
   const { resetDetection } = await import('../cli/sandbox.js');
   const cwd = await mkdtemp(join(tmpdir(), 'flow-sandbox-'));
+  const previousSandbox = process.env.SWORDCLI_SANDBOX;
+  process.env.SWORDCLI_SANDBOX = 'none'; // This test verifies result metadata, not a host VM launch.
   try {
     resetDetection();
     const execute = createTools({ cwd, approve: async () => true });
@@ -287,6 +289,8 @@ test('runTurn declares the sandbox mode on every run_command result', async () =
     assert.ok(['bwrap', 'firejail', 'sandbox-exec', 'windows-sandbox', 'none'].includes(content.sandbox), `sandbox declared, got ${content.sandbox}`);
   } finally {
     resetDetection();
+    if (previousSandbox === undefined) delete process.env.SWORDCLI_SANDBOX;
+    else process.env.SWORDCLI_SANDBOX = previousSandbox;
     await rm(cwd, { recursive: true, force: true });
   }
 });
