@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-REPO_URL="\${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
-INSTALL_DIR="\${SWORD_HOME:-$HOME/.sword-cli}"
-BIN_DIR="\${SWORD_BIN_DIR:-$HOME/.local/bin}"
+REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
+INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
+BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
 WORKBENCH_URL="http://127.0.0.1:3553"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
@@ -133,7 +133,7 @@ cmd_install() {
   info "CLI / TUI:     sword | sword tui"
 }
 
-case "\${1:-install}" in
+case "${1:-install}" in
   --doctor|doctor)       cmd_doctor ;;
   --update|update)       cmd_update ;;
   --uninstall|uninstall) cmd_uninstall ;;
