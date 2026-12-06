@@ -82,8 +82,9 @@ test('unknown /command in interactive mode suggests the closest match', async ()
 test('--session resumes local history and RAG retrieval is injected into the system prompt', async t => {
   const { writeFile, mkdir, rm, realpath } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
-  const cwd = await realpath(join(tmpdir(), `flow-rag-session-${Date.now()}`));
-  await mkdir(cwd, { recursive: true });
+  const tempCwd = join(tmpdir(), `flow-rag-session-${Date.now()}`);
+  await mkdir(tempCwd, { recursive: true });
+  const cwd = await realpath(tempCwd);
   await mkdir(join(cwd, '.sword'), { recursive: true });
   const sessionName = 'test';
   const prior = [{ role: 'user', content: 'prior turn' }, { role: 'assistant', content: 'prior answer' }];
