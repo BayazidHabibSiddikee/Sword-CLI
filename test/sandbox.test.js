@@ -26,17 +26,23 @@ test('detection prefers bwrap and falls back to firejail', async () => {
   resetDetection();
 });
 
-test('detection refuses every backend on Windows and caches its answer', async () => {
+test('Windows detection selects Windows Sandbox when available and reports none otherwise', async () => {
   resetDetection();
-  const capability = await detect({ env: {}, platform: 'win32', probeImpl: async () => true });
-  assert.equal(capability.kind, 'none');
-  assert.match(capability.reason, /Windows/);
+  const available = await detect({ env: {}, platform: 'win32', probeImpl: async kind => kind === 'windows-sandbox' });
+  assert.equal(available.kind, 'windows-sandbox');
+  resetDetection();
+  const unavailable = await detect({ env: {}, platform: 'win32', probeImpl: async () => false });
+  assert.equal(unavailable.kind, 'none');
+  assert.match(unavailable.reason, /Windows Sandbox is not installed or enabled/);
+  resetDetection();
+  const forced = await detect({ env: { SWORDCLI_SANDBOX: 'windows-sandbox' }, platform: 'win32', probeImpl: async () => true });
+  assert.equal(forced.kind, 'windows-sandbox');
   resetDetection();
   let probes = 0;
   const probeImpl = async () => { probes++; return false; };
   await detect({ env: {}, platform: 'linux', probeImpl });
   await detect({ env: {}, platform: 'linux', probeImpl });
-  assert.equal(probes, 2, 'two binaries probed once; the third call is served from cache');
+  assert.equal(probes, 2, 'two Linux binaries probed once; the next call is served from cache');
   resetDetection();
 });
 
