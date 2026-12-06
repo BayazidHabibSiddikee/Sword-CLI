@@ -3,14 +3,20 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
 import { createServer } from 'node:http';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const npmArgs = ['run', '--silent', 'sword', '--'];
+const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
 async function sword(args, env = {}) {
-  const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
+  // Call npm's JS entry point directly on Windows. Spawning npm.cmd through a
+  // shell splits arguments containing spaces unless they are re-quoted manually.
+  const executable = process.platform === 'win32' ? process.execPath : 'npm';
+  const commandArgs = process.platform === 'win32' ? [npmCli, ...npmArgs, ...args] : [...npmArgs, ...args];
+  const child = spawn(executable, commandArgs, {
     cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
-    // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
-    shell: process.platform === 'win32'
+    shell: false
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
