@@ -90,6 +90,7 @@ function cookieValue(v) {
 }
 
 function neutralize(txt, n) {
+  if (!n || (!n.fields?.length && !Object.keys(n.flags || {}).length)) return txt;
   try {
     const j = JSON.parse(txt);
     if (j && typeof j === 'object') {
