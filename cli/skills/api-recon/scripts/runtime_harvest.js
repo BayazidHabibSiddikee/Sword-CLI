@@ -31,6 +31,7 @@
  */
 const fs = require('fs');
 const path = require('path');
+const { redactSensitive, redactHeaders, redactUrl } = require('./redaction.cjs');
 
 let puppeteer;
 try { puppeteer = require('puppeteer-core'); }
@@ -49,6 +50,7 @@ function loadCfg(p) {
   c.forward = c.forward === true;
 
   const base = new URL(c.baseUrl);
+  if (!['http:', 'https:'].includes(base.protocol)) throw new Error('baseUrl must use HTTP or HTTPS.');
   if (base.username || base.password || base.search || base.hash) throw new Error('baseUrl must not include credentials, query, or fragment.');
   const hostname = base.hostname.toLowerCase().replace(/^\[|\]$/g, '');
   const octets = hostname.split('.').map(Number);
@@ -102,49 +104,6 @@ function neutralize(txt, n) {
   return txt;
 }
 
-
-const SECRET_FIELD_RE = /authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session/i;
-
-function redactSensitive(value) {
-  if (value == null) return '';
-  const text = String(value);
-  try {
-    const parsed = JSON.parse(text);
-    const walk = item => {
-      if (Array.isArray(item)) return item.map(walk);
-      if (!item || typeof item !== 'object') return item;
-      const out = {};
-      for (const [key, child] of Object.entries(item)) {
-        out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : walk(child);
-      }
-      return out;
-    };
-    return JSON.stringify(walk(parsed));
-  } catch (e) {
-    const re = new RegExp('((?:authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session)\\\\s*[:=]\\\\s*)(?:"[^"]*"|\\\\x27[^\\\\x27]*\\\\x27|[^,}\\\\s&]+)', 'gi');
-    return text.replace(re, '$1"[REDACTED]"');
-  }
-}
-
-function redactHeaders(headers) {
-  const out = {};
-  for (const [key, value] of Object.entries(headers || {})) {
-    out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : value;
-  }
-  return out;
-}
-
-function redactUrl(raw) {
-  try {
-    const url = new URL(String(raw));
-    for (const key of [...url.searchParams.keys()]) {
-      if (SECRET_FIELD_RE.test(key)) url.searchParams.set(key, '[REDACTED]');
-    }
-    return url.href;
-  } catch {
-    return String(raw || '').replace(/([?&](?:token|secret|password|api[_-]?key|authorization)=)[^&]*/gi, '$1[REDACTED]');
-  }
-}
 
 (async () => {
   const cfg = loadCfg(process.argv[2] || 'config.json');
