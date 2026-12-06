@@ -3,7 +3,7 @@
  * Observational only: never installs, invokes, or grants permission to a tool.
  */
 import { access, constants } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, win32, posix } from 'node:path';
 
 const PLATFORM_ALIASES = Object.freeze({ linux: 'linux', win32: 'windows', darwin: 'macos' });
 
@@ -22,6 +22,7 @@ export async function findExecutable(executable, { env = process.env, platform =
   const extensions = platform === 'win32'
     ? String(env.PATHEXT ?? '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
     : [''];
+  const pathApi = platform === 'win32' ? win32 : posix;
   const pathDelimiter = platform === 'win32' ? ';' : ':';
   const candidates = [];
   if (hasSeparator) {
@@ -32,9 +33,9 @@ export async function findExecutable(executable, { env = process.env, platform =
   } else {
     for (const directory of String(env.PATH ?? '').split(pathDelimiter)) {
       if (!directory) continue;
-      candidates.push(join(directory, executable));
+      candidates.push(pathApi.join(directory, executable));
       if (platform === 'win32' && !extensions.some(ext => executable.toLowerCase().endsWith(ext.toLowerCase()))) {
-        candidates.push(...extensions.map(ext => join(directory, executable + ext)));
+        candidates.push(...extensions.map(ext => pathApi.join(directory, executable + ext)));
       }
     }
   }
