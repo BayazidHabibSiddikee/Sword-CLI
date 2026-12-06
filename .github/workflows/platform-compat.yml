@@ -68,6 +68,9 @@ jobs:
           try { [xml]$config = Get-Content (Join-Path $env:RUNNER_TEMP 'sword-sandbox.wsb') -Raw }
           catch { Write-Error "Generated .wsb config is invalid XML: $_"; exit 1 }
           if ($config.Configuration.Networking -ne 'Disable') { throw 'Windows Sandbox networking must be disabled.' }
+      - name: Check Windows Sandbox live smoke helper syntax
+        if: runner.os == 'Windows'
+        run: node --check scripts/validate-windows-sandbox.mjs
       - name: Run root test suite
         run: npm test
       - name: Run companion shell tests
