@@ -1,0 +1,9 @@
+{
+  "redirects": [
+    {
+      "source": "/support.html",
+      "destination": "https://swordhall.tech/support/?product=swordcli",
+      "permanent": true
+    }
+  ]
+}
