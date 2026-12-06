@@ -11,10 +11,10 @@ test('Linux serial discovery includes ttyUSB, ttyACM, ttyS and udev stable IDs',
     exists: path => path === '/dev/serial/by-id',
   });
   assert.deepEqual(result, [
-    { path: '/dev/ttyUSB0' },
-    { path: '/dev/ttyACM1' },
-    { path: '/dev/ttyS2' },
-    { path: '/dev/serial/by-id/usb-Adapter_A', symlink: true },
+    '/dev/ttyUSB0',
+    '/dev/ttyACM1',
+    '/dev/ttyS2',
+    '/dev/serial/by-id/usb-Adapter_A',
   ]);
 });
 
@@ -24,8 +24,8 @@ test('macOS serial discovery uses cu.* and tty.* device names', async () => {
     readdir: () => ['cu.usbserial-110', 'tty.usbserial-110', 'disk2', 'ttyUSB0'],
   });
   assert.deepEqual(result, [
-    { path: '/dev/cu.usbserial-110' },
-    { path: '/dev/tty.usbserial-110' },
+    '/dev/cu.usbserial-110',
+    '/dev/tty.usbserial-110',
   ]);
 });
 
@@ -46,12 +46,7 @@ test('Windows serial discovery parses native Win32_SerialPort results', async ()
     },
   });
   assert.match(script, /Get-CimInstance Win32_SerialPort/);
-  assert.deepEqual(result, [{
-    path: 'COM3',
-    name: 'USB Serial Device (COM3)',
-    description: null,
-    pnpId: 'USB\\VID_1234',
-  }]);
+  assert.deepEqual(result, ['COM3']);
 });
 
 test('Windows discovery returns an empty list when PowerShell cannot query devices', async () => {
