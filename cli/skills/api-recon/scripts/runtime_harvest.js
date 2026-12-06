@@ -167,6 +167,101 @@ function redactUrl(raw) {
   });
   const page = await browser.newPage();
 
+  if (!cfg.forward) {
+    await page.evaluateOnNewDocument(() => {
+      window.__API_RECON_BLOCKED_STREAMS__ = window.__API_RECON_BLOCKED_STREAMS__ || [];
+      const secretKey = /authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session/i;
+      const safeUrl = raw => {
+        try {
+          const url = new URL(String(raw), location.href);
+          for (const key of [...url.searchParams.keys()]) {
+            if (secretKey.test(key)) url.searchParams.set(key, '[REDACTED]');
+          }
+          return url.href;
+        } catch { return String(raw || '').replace(/([?&](?:token|secret|password|api[_-]?key|authorization)=)[^&]*/gi, '$1[REDACTED]'); }
+      };
+      const safeData = raw => {
+        const text = String(raw == null ? '' : raw);
+        try {
+          const walk = value => {
+            if (Array.isArray(value)) return value.map(walk);
+            if (!value || typeof value !== 'object') return value;
+            const out = {};
+            for (const [key, child] of Object.entries(value)) out[key] = secretKey.test(key) ? '[REDACTED]' : walk(child);
+            return out;
+          };
+          return JSON.stringify(walk(JSON.parse(text)));
+        } catch {
+          return text.replace(/((?:authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret|session)\s*[:=]\s*)(?:"[^"]*"|\x27[^\x27]*\x27|[^,}\s&]+)/gi, '$1"[REDACTED]"');
+        }
+      };
+      const emit = (target, type, detail) => {
+        const event = new Event(type);
+        if (detail) Object.assign(event, detail);
+        target.dispatchEvent(event);
+        if (typeof target['on' + type] === 'function') target['on' + type].call(target, event);
+      };
+
+      if (typeof window.WebSocket === 'function') {
+        class OfflineWebSocket extends EventTarget {
+          constructor(url) {
+            super();
+            this.url = safeUrl(url);
+            this.protocol = '';
+            this.extensions = '';
+            this.binaryType = 'blob';
+            this.bufferedAmount = 0;
+            this.readyState = OfflineWebSocket.CONNECTING;
+            this.onopen = this.onmessage = this.onerror = this.onclose = null;
+            window.__API_RECON_BLOCKED_STREAMS__.push({ type: 'websocket', url: this.url });
+            queueMicrotask(() => {
+              if (this.readyState !== OfflineWebSocket.CONNECTING) return;
+              this.readyState = OfflineWebSocket.OPEN;
+              emit(this, 'open');
+            });
+          }
+          send(data) {
+            if (this.readyState !== OfflineWebSocket.OPEN) throw new DOMException('WebSocket is not open', 'InvalidStateError');
+            window.__API_RECON_BLOCKED_STREAMS__.push({ type: 'websocket-send', url: this.url, data: safeData(data) });
+          }
+          close(code = 1000, reason = '') {
+            if (this.readyState === OfflineWebSocket.CLOSED) return;
+            this.readyState = OfflineWebSocket.CLOSED;
+            emit(this, 'close', { code, reason, wasClean: true });
+          }
+        }
+        OfflineWebSocket.CONNECTING = 0;
+        OfflineWebSocket.OPEN = 1;
+        OfflineWebSocket.CLOSING = 2;
+        OfflineWebSocket.CLOSED = 3;
+        window.WebSocket = OfflineWebSocket;
+      }
+
+      if (typeof window.EventSource === 'function') {
+        class OfflineEventSource extends EventTarget {
+          constructor(url, init) {
+            super();
+            this.url = safeUrl(url);
+            this.withCredentials = !!(init && init.withCredentials);
+            this.readyState = OfflineEventSource.CONNECTING;
+            this.onopen = this.onmessage = this.onerror = null;
+            window.__API_RECON_BLOCKED_STREAMS__.push({ type: 'eventsource', url: this.url });
+            queueMicrotask(() => {
+              if (this.readyState !== OfflineEventSource.CONNECTING) return;
+              this.readyState = OfflineEventSource.OPEN;
+              emit(this, 'open');
+            });
+          }
+          close() { this.readyState = OfflineEventSource.CLOSED; }
+        }
+        OfflineEventSource.CONNECTING = 0;
+        OfflineEventSource.OPEN = 1;
+        OfflineEventSource.CLOSED = 2;
+        window.EventSource = OfflineEventSource;
+      }
+    });
+  }
+
   // ---- WebSocket frame capture via CDP (fetch/XHR interception can't see WS) ----
   if (cfg.recordWs) {
     try {
