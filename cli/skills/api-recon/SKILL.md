@@ -302,6 +302,8 @@ cd recon && npm ci --ignore-scripts
 node runtime_harvest.js config.json
 ```
 
+Chromium's built-in sandbox stays enabled by default. Do not set `noSandbox: true` except inside a disposable, isolated VM; disabling it removes an important browser boundary while visiting target-controlled pages.
+
 ### 3b — Coverage dynamic enumeration (mandatory)
 
 1. Main nav/sidebar — click each item, wait 1–3s for the network
