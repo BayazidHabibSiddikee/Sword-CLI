@@ -25,7 +25,7 @@ import { PLACEHOLDER_MARK, isPlaceholder } from '../cli/historyArchive.js';
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
 const isMacOS = process.platform === 'darwin';
 const run = promisify(execFile);
-const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 const answer = content => ({ choices: [{ message: { role: 'assistant', content } }] });
 const NOTICE = '[Context limit reached — oldest turns dropped. Use /status to see the current budget.]';
 
