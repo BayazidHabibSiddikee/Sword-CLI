@@ -86,7 +86,7 @@ export async function execTool(name, args, workdir, signal) {
   } catch (e) { return { ok: false, text: String(e?.message ?? e).slice(0, 2000) }; }
 }
 
-function runShell(command, cwd, signal) {
+export function runShell(command, cwd, signal) {
   return new Promise((resolve) => {
     if (!command.trim()) { resolve({ ok: false, text: 'empty command' }); return; }
 
