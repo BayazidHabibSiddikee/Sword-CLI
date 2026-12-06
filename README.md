@@ -68,10 +68,10 @@ Installer management commands:
 ```bash
 git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
-npm install
-npm install --prefix swordcli/server
-npm install --prefix swordcli/client
-npm run build --prefix swordcli/client
+npm ci
+npm ci --prefix sword-server
+npm ci --prefix swordcli
+npm run build --prefix swordcli
 npm link
 ```
 

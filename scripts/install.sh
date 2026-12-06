@@ -31,18 +31,34 @@ check_prereqs() {
   fi
 }
 
+install_npm_project() {
+  local project_dir="$1"
+  local project_name="$2"
+
+  if [ ! -f "$project_dir/package.json" ]; then
+    err "$project_name package.json was not found at $project_dir"
+    return 1
+  fi
+  if [ ! -f "$project_dir/package-lock.json" ]; then
+    err "$project_name package-lock.json was not found at $project_dir"
+    return 1
+  fi
+
+  info "Installing $project_name dependencies..."
+  npm ci --prefix "$project_dir"
+}
+
 install_deps() {
-  info "Installing root CLI dependencies..."
-  npm install --prefix "$INSTALL_DIR"
-  if [ -d "$INSTALL_DIR/swordcli/server" ]; then
-    info "Installing companion server dependencies..."
-    npm install --prefix "$INSTALL_DIR/swordcli/server"
-  fi
-  if [ -d "$INSTALL_DIR/swordcli/client" ]; then
-    info "Installing & building companion Web UI..."
-    npm install --prefix "$INSTALL_DIR/swordcli/client"
-    npm run build --prefix "$INSTALL_DIR/swordcli/client"
-  fi
+  # The repository contains three independent npm projects. The companion
+  # server and client are workspaces and must be installed together from
+  # swordcli/ so private @swordcli/shared resolves locally instead of from
+  # the public npm registry (which fails with E404).
+  install_npm_project "$INSTALL_DIR" "root CLI"
+  install_npm_project "$INSTALL_DIR/sword-server" "minimal backend"
+  install_npm_project "$INSTALL_DIR/swordcli" "companion workspace"
+
+  info "Building companion API and Web UI..."
+  npm run build --prefix "$INSTALL_DIR/swordcli"
 }
 
 register_bin() {
@@ -71,6 +87,7 @@ cmd_doctor() {
   info "Node.js: $(node -v) | npm: $(npm -v) | git: $(git --version)"
   [ -d "$INSTALL_DIR" ] && info "Install dir: $INSTALL_DIR (OK)" || warn "Install dir missing: $INSTALL_DIR"
   [ -x "$BIN_DIR/sword" ] && info "Binary: $BIN_DIR/sword (OK)" || warn "Binary missing: $BIN_DIR/sword"
+  [ -f "$INSTALL_DIR/swordcli/server/dist/index.js" ] && info "Companion API build: OK" || warn "Companion API not built"
   [ -f "$INSTALL_DIR/swordcli/client/dist/index.html" ] && info "Web UI build: OK" || warn "Web UI not built"
 }
 
