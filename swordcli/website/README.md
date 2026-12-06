@@ -4,7 +4,8 @@ This directory contains the public SwordCLI product website and support page.
 
 - Production domain: https://swordcli.swordhall.tech
 - Product page: `index.html`
-- Support page: `support.html`
+- Central support portal: https://swordhall.tech/support/
+- Legacy `support.html` URL permanently redirects to the central portal.
 - Assets and styles are self-contained in this directory.
 
 ## Vercel
