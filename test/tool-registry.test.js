@@ -128,15 +128,26 @@ test('checkAvailability treats optional dependencies as non-blocking', async () 
 
 
 test('registered capability report is filtered and identifies unsupported tools', async () => {
+  registerTool({
+    name: 'test_windows_only_capability',
+    category: 'platform-test',
+    description: 'Test-only platform capability fixture.',
+    capabilities: ['read'],
+    risk: 'informational',
+    permissions: [],
+    dependencies: [],
+    timeoutMs: 1000,
+    platforms: ['windows'],
+  });
   const report = await detectRegisteredToolCapabilities({
-    categories: ['system'],
+    categories: ['platform-test'],
     platform: 'darwin',
     probeExecutable: async () => null,
   });
   assert.equal(report.platform, 'macos');
-  assert.ok(report.tools.length > 0);
-  assert.ok(report.tools.every(tool => tool.category === 'system'));
-  assert.ok(report.tools.every(tool => ['available', 'missing-dependency', 'unsupported-platform'].includes(tool.status)));
+  assert.equal(report.tools.length, 1);
+  assert.equal(report.tools[0].status, 'unsupported-platform');
+  assert.equal(report.tools[0].available, false);
 });
 
 test('checkAvailability uses executable discovery and preserves optional dependencies', async () => {
