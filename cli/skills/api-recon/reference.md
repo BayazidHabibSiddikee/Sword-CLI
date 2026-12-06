@@ -1,5 +1,8 @@
 # api-recon — reference manual
 
+> **Local-mock boundary:** This reference describes browser-side route discovery only. Use synthetic identities and response fixtures only in an isolated local harness with upstream forwarding disabled. Do not forge JWTs, impersonate real users, extract production signing/encryption keys, or send fabricated credentials to a target API. Confirm written authorization and scope before any network request; keep mutations and authentication workflows out of the reconnaissance run.
+
+
 Grep recipes, `config.json` templates, and troubleshooting. All greps run against the `js/` directory. For single-line bundles, run `js-beautify` or `sed 's/}/}\n/g'` first; a raw grep with a context window is usually enough.
 
 ## Script notes
@@ -39,10 +42,10 @@ Find the chain `isLogin = f(getUser())` → `getUser = decode(storage.read(KEY))
 | Plaintext string / `"1"` / token | `"value": "anything-truthy"` |
 | `JSON.parse(x)` | `"value": "json:{\"id\":1,\"username\":\"admin\"}"` |
 | `JSON.parse(atob(x))` | `"value": "b64json:{\"id\":1,\"username\":\"admin\"}"` |
-| JWT | An unsigned/`alg:none` JWT, or one signed with the key found in the bundle |
-| Encrypted (SM2/AES/RSA) | Find the hardcoded key; forgeable when the render gate only needs a decodable blob; otherwise fall back to static |
+| JWT | Do not forge, sign, or reuse JWTs from a real service. For UI-only route discovery, use a synthetic placeholder in a controlled local fixture and keep forwarding disabled. |
+| Encrypted (SM2/AES/RSA) | Do not extract or reuse production keys. Use static analysis and local stubbed responses; fall back to static discovery when the UI cannot be rendered safely. |
 
-→ write into `cookies` / `localStorage`.
+→ configure only the local browser fixture. Never inject fabricated identity/session values into a real target's cookies or storage, and never use them to access protected backend APIs.
 
 ### A2. Interceptor gate — "what triggers a redirect to /login?"
 
