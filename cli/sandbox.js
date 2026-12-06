@@ -1,28 +1,22 @@
-// Optional OS-level sandboxing for `run_command`.
+// Optional OS-level isolation for `run_command`.
 //
-// WHAT THIS GUARANTEES (when a capability is available):
-//   - the filesystem is read-only except for an explicit writable allowlist, which
-//     by default is exactly the project directory;
-//   - the network namespace is unshared and has no interfaces (bwrap `--unshare-all`
-//     without `--share-net`, firejail `--net=none`), so a command cannot exfiltrate;
-//   - PID namespace + `--die-with-parent`, so a killed turn cannot leave orphans;
-//   - /tmp is a fresh tmpfs, so a command cannot read or plant files there.
+// Linux/macOS backends use host OS sandbox primitives (bubblewrap, firejail or
+// Seatbelt) with platform-specific limitations.
 //
-// WHAT THIS DOES **NOT** GUARANTEE — read this before treating a sandboxed run as
-// untrusted-code execution:
-//   - `~/.ssh`, `~/.aws`, cloud credential files and the docker socket REMAIN READABLE.
-//     `--ro-bind / /` binds the whole root filesystem read-only, and read-only is not
-//     invisible. A sandboxed command can still exfiltrate those credentials over the
-//     inherited stdio pipes.
-//   - there is NO seccomp filter: syscalls, `ptrace`, and kernel surface are not
-//     restricted, only namespaces.
-//   - CPU/memory/PID limits are not enforced (bwrap shares the host cgroup).
-//   - when `kind === 'none'` NOTHING is enforced. That is not a weaker sandbox; it is
-//     the absence of one, and `describe()` says so in the notice shown to the user.
+// Windows uses the disposable Windows Sandbox VM when the optional Windows
+// feature is installed. Its .wsb configuration disables networking and host
+// peripheral redirection, enables Protected Client (AppContainer isolation),
+// maps the project workspace writable, maps executable tool directories and
+// launcher input read-only, and uses a narrow temporary output mapping.
 //
-// Degradation is bwrap -> firejail -> none, and a runtime ENOENT (probe said yes, exec
-// said no) downgrades ONCE and is reported through `sandboxDowngrade` — never silently
-// re-run an unsandboxed command as if it were sandboxed.
+// A writable mapped folder is still an explicit host exposure: changes to the
+// project workspace persist on the host. Review approved commands and the mapped
+// workspace boundary. When Windows Sandbox is absent, automatic detection reports
+// `kind: 'none'`; forcing `SWORDCLI_SANDBOX=windows-sandbox` fails closed.
+//
+// No backend is a perfect security boundary. Never represent the `none` mode as
+// sandboxed, and never silently retry an unsandboxed command after a forced
+// sandbox backend fails.
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
