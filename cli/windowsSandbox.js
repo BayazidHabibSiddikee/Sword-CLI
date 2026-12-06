@@ -91,6 +91,15 @@ export function buildWindowsSandboxPlan({
     }
     guestExecutable = mapPath(executable, [toolMapping]);
     toolDirectories.push(toolMapping.sandboxFolder);
+    if (/\\Git$/i.test(toolRoot)) {
+      toolDirectories.push(
+        win32.join(toolMapping.sandboxFolder, 'cmd'),
+        win32.join(toolMapping.sandboxFolder, 'mingw64', 'bin'),
+        win32.join(toolMapping.sandboxFolder, 'usr', 'bin'),
+      );
+    } else if (/\\Python\d+$/i.test(toolRoot)) {
+      toolDirectories.push(win32.join(toolMapping.sandboxFolder, 'Scripts'));
+    }
   }
 
   return {
