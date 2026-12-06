@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename, lstat, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, lstat, realpath, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
@@ -345,10 +345,36 @@ export async function loadSession(cwd, name) {
   } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
 }
 
+// Serialize same-session writes. Windows can transiently reject a second
+// rename over a destination just replaced by another concurrent writer.
+const sessionSaveQueues = new Map();
+
 export async function saveSession(cwd, name, messages) {
   const file = await sessionPath(cwd, name);
-  await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
-  const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(temp, JSON.stringify({ version: SESSION_VERSION, cwd, savedAt: new Date().toISOString(), messages }), { mode: 0o600 });
-  await rename(temp, file);
+  const previous = sessionSaveQueues.get(file) ?? Promise.resolve();
+  const current = previous.catch(() => {}).then(async () => {
+    await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
+    const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+    try {
+      await writeFile(temp, JSON.stringify({ version: SESSION_VERSION, cwd, savedAt: new Date().toISOString(), messages }), { mode: 0o600 });
+      try {
+        await rename(temp, file);
+      } catch (error) {
+        // Windows may report EPERM when replacing an existing destination.
+        // The per-file queue prevents competing writers while we replace it.
+        if (process.platform !== 'win32' || !['EPERM', 'EEXIST', 'ENOTEMPTY'].includes(error.code)) throw error;
+        await rm(file, { force: true });
+        await rename(temp, file);
+      }
+    } catch (error) {
+      await rm(temp, { force: true }).catch(() => {});
+      throw error;
+    }
+  });
+  sessionSaveQueues.set(file, current);
+  try {
+    await current;
+  } finally {
+    if (sessionSaveQueues.get(file) === current) sessionSaveQueues.delete(file);
+  }
 }
