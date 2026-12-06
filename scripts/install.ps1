@@ -18,17 +18,33 @@ function Test-Prereqs {
   if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw "npm is required." }
 }
 
+function Invoke-Native {
+  param(
+    [Parameter(Mandatory = $true)][string]$FilePath,
+    [Parameter(ValueFromRemainingArguments = $true)][string[]]$Arguments
+  )
+  & $FilePath @Arguments
+  if ($LASTEXITCODE -ne 0) {
+    throw "$FilePath failed with exit code $LASTEXITCODE."
+  }
+}
+
 function Install-Deps {
   Write-Host "[sword] Installing root CLI dependencies..."
-  npm install --prefix $InstallDir
-  if (Test-Path (Join-Path $InstallDir "swordcli\server")) {
-    Write-Host "[sword] Installing companion server dependencies..."
-    npm install --prefix (Join-Path $InstallDir "swordcli\server")
+  Invoke-Native npm ci --prefix $InstallDir
+
+  $workspace = Join-Path $InstallDir "swordcli"
+  if (Test-Path (Join-Path $workspace "package.json")) {
+    Write-Host "[sword] Installing companion workspaces (shared, server, client)..."
+    Invoke-Native npm ci --prefix $workspace
+    Write-Host "[sword] Building companion API and Web UI..."
+    Invoke-Native npm run build --prefix $workspace
   }
-  if (Test-Path (Join-Path $InstallDir "swordcli\client")) {
-    Write-Host "[sword] Installing & building companion Web UI..."
-    npm install --prefix (Join-Path $InstallDir "swordcli\client")
-    npm run build --prefix (Join-Path $InstallDir "swordcli\client")
+
+  $minimalServer = Join-Path $InstallDir "sword-server"
+  if (Test-Path (Join-Path $minimalServer "package.json")) {
+    Write-Host "[sword] Installing minimal backend dependencies..."
+    Invoke-Native npm ci --prefix $minimalServer
   }
 }
 

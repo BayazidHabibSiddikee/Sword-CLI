@@ -1,4 +1,4 @@
-name: Linux Preview Validation
+name: Cross-platform Runtime Validation
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -12,6 +12,70 @@ on:
   workflow_dispatch:
 
 jobs:
+  node-runtime:
+    name: Node runtime tests (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-2022]
+    timeout-minutes: 20
+    steps:
+      - name: Enable long Git paths on Windows
+        if: runner.os == 'Windows'
+        run: git config --global core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
+      - name: Select Visual Studio 2022 for native Node addons
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "npm_config_msvs_version=2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Install root dependencies
+        run: npm ci
+      - name: Install sword-server dependencies
+        run: npm ci --prefix sword-server
+      - name: Validate Windows installer PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/install.ps1', [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+      - name: Validate Windows Sandbox guest script and config
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { buildWindowsSandboxGuestScript, buildWindowsSandboxConfig } from './cli/windowsSandbox.js'; const temp = process.env.RUNNER_TEMP; writeFileSync(temp + '/sword-guest.ps1', buildWindowsSandboxGuestScript()); writeFileSync(temp + '/sword-sandbox.wsb', buildWindowsSandboxConfig({ mappings: [{ hostFolder: process.cwd(), sandboxFolder: 'C:\\SwordSandbox\\Workspace', readOnly: false }], inputFolder: temp + '/input', outputFolder: temp + '/output' }));"
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:RUNNER_TEMP 'sword-guest.ps1'), [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          try { [xml]$config = Get-Content (Join-Path $env:RUNNER_TEMP 'sword-sandbox.wsb') -Raw }
+          catch { Write-Error "Generated .wsb config is invalid XML: $_"; exit 1 }
+          if ($config.Configuration.Networking -ne 'Disable') { throw 'Windows Sandbox networking must be disabled.' }
+      - name: Check Windows Sandbox live smoke helper syntax
+        if: runner.os == 'Windows'
+        run: node --check scripts/validate-windows-sandbox.mjs
+      - name: Run root test suite
+        run: npm test
+      - name: Run companion shell tests
+        run: npm test --prefix sword-server
+
   source-platform:
     name: Linux source install
     runs-on: ubuntu-latest

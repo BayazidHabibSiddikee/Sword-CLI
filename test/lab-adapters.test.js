@@ -277,7 +277,8 @@ test('serial read-line without port returns error', async () => {
 });
 
 test('serial port-info for nonexistent port returns error', async () => {
-  const r = await runSerial('port-info', { port: '/dev/ttyDOESNOTEXIST99' });
+  const missingPort = process.platform === 'win32' ? 'COM9999' : '/dev/ttyDOESNOTEXIST99';
+  const r = await runSerial('port-info', { port: missingPort });
   assert.equal(r.ok, false);
   assert.match(r.error, /does not exist/);
 });

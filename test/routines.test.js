@@ -72,7 +72,7 @@ test('recordRun writes a 0600 record and stamps the definition', async t => {
   const { cwd } = await dirs(t);
   addRoutine({ cwd, name: 'r', prompt: 'p', global: false, cwdOverride: cwd });
   const one = recordRun({ cwd, name: 'r', prompt: 'p', status: 'ok', output: 'did it', toolCount: 2, durationMs: 1500 });
-  assert.match(one.file, /routines\/r\/000000\.json$/);
+  assert.ok(one.file.endsWith(join('routines', 'r', '000000.json')));
   const body = JSON.parse(await readFile(one.file, 'utf8'));
   assert.equal(body.output, 'did it');
   assert.equal(body.toolCount, 2);

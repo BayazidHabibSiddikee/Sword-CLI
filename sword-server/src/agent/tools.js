@@ -4,6 +4,9 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 
 const MAX_OUT = 20000;
+const SHELL_DESCRIPTION = process.platform === 'win32'
+  ? 'Run a PowerShell command in the workdir (Windows PowerShell; not Bash or cmd.exe). Use PowerShell syntax and Windows paths. 120s cap.'
+  : 'Run a POSIX /bin/sh command in the workdir. Use portable shell syntax. 120s cap.';
 
 export function containPath(workdir, p) {
   const wd = path.resolve(workdir);
@@ -23,7 +26,7 @@ export const toolDefs = [
     parameters: { type: 'object', properties: { path: { type: 'string' }, old_string: { type: 'string' }, new_string: { type: 'string' } }, required: ['path', 'old_string', 'new_string'], additionalProperties: false } } },
   { type: 'function', function: { name: 'search', description: 'Literal text search across workdir files (bounded).',
     parameters: { type: 'object', properties: { query: { type: 'string' } }, required: ['query'], additionalProperties: false } } },
-  { type: 'function', function: { name: 'run_shell', description: 'Run a shell command in the workdir (120s cap).',
+  { type: 'function', function: { name: 'run_shell', description: SHELL_DESCRIPTION,
     parameters: { type: 'object', properties: { command: { type: 'string' } }, required: ['command'], additionalProperties: false } } },
 ];
 
@@ -86,17 +89,42 @@ export async function execTool(name, args, workdir, signal) {
   } catch (e) { return { ok: false, text: String(e?.message ?? e).slice(0, 2000) }; }
 }
 
-function runShell(command, cwd, signal) {
+export function runShell(command, cwd, signal) {
   return new Promise((resolve) => {
     if (!command.trim()) { resolve({ ok: false, text: 'empty command' }); return; }
-    const child = spawn('/bin/sh', ['-c', command], { cwd, detached: process.platform !== 'win32' });
+
+    // Windows does not ship /bin/sh. Use the inbox Windows PowerShell host;
+    // PowerShell syntax is intentionally not treated as interchangeable with bash.
+    const windows = process.platform === 'win32';
+    const executable = windows ? (process.env.SystemRoot ? `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe` : 'powershell.exe') : '/bin/sh';
+    const args = windows
+      ? ['-NoLogo', '-NoProfile', '-NonInteractive', '-Command', command]
+      : ['-c', command];
+    const child = spawn(executable, args, { cwd, detached: !windows, windowsHide: true });
     let out = '';
+    let settled = false;
+    const finish = result => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', kill);
+      resolve(result);
+    };
     child.stdout?.on('data', d => { out = (out + d).slice(-MAX_OUT); });
     child.stderr?.on('data', d => { out = (out + d).slice(-MAX_OUT); });
-    const kill = () => { try { process.platform !== 'win32' && child.pid ? process.kill(-child.pid, 'SIGKILL') : child.kill('SIGKILL'); } catch {} };
+    const kill = () => {
+      if (windows && child.pid) {
+        // PowerShell may have spawned grandchildren; terminate its complete tree.
+        const killer = spawn('taskkill.exe', ['/PID', String(child.pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
+        killer.on('error', () => { try { child.kill(); } catch {} });
+      } else {
+        try { child.pid ? process.kill(-child.pid, 'SIGKILL') : child.kill('SIGKILL'); } catch {}
+      }
+    };
     const timer = setTimeout(() => { out += '\n[timeout 120s]'; kill(); }, 120000);
     signal?.addEventListener('abort', kill, { once: true });
-    child.on('error', e => { clearTimeout(timer); resolve({ ok: false, text: e.message }); });
-    child.on('close', code => { clearTimeout(timer); resolve({ ok: code === 0, text: `[exit ${code}]\n${out.slice(-MAX_OUT)}` }); });
+    if (signal?.aborted) kill();
+    child.on('error', e => finish({ ok: false, text: e.message }));
+    child.on('close', code => finish({ ok: code === 0, text: `[exit ${code}]\n${out.slice(-MAX_OUT)}` }));
   });
 }
