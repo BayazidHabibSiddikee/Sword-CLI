@@ -1269,9 +1269,16 @@ function resolveCommandPath(command, cwd, env = process.env) {
   const names = process.platform === 'win32' && !extname(command)
     ? [command, ...extensions.map(ext => command + ext.toLowerCase()), ...extensions.map(ext => command + ext.toUpperCase())]
     : [command];
-  const dirs = isAbsolute(command) || hasSeparator
+  const pathDirs = isAbsolute(command) || hasSeparator
     ? [isAbsolute(command) ? '' : cwd]
     : String(env.PATH ?? '').split(delimiter).filter(Boolean);
+  // setup-node and several Windows Node distributions place npm.cmd beside
+  // node.exe. Some CI/service PATHs omit that directory, so resolve the shim
+  // from the active Node installation as a deterministic fallback.
+  const nodeToolDirs = process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)
+    ? [dirname(process.execPath)]
+    : [];
+  const dirs = [...new Set([...pathDirs, ...nodeToolDirs])];
   for (const dir of dirs) {
     for (const name of names) {
       const candidate = dir ? join(dir, name) : name;
