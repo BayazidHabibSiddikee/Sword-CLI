@@ -8,7 +8,6 @@
  * Drives an authorized SPA to inventory frontend routes and API request shapes.
  * Synthetic identity and response fixtures are accepted only for a loopback baseUrl.
  * Offline mode blocks matching API requests instead of forwarding unmatched calls.
- * features only; they are accepted only for loopback base URLs and never forwarded.
  *
  * Requires puppeteer-core + a system Chromium.  ( cd scripts && npm ci --ignore-scripts )
  *
@@ -271,7 +270,7 @@ function redactUrl(raw) {
       cdp.on('Network.webSocketCreated', e => { wsUrl[e.requestId] = e.url; });
       const onFrame = dir => e => {
         const p = e.response && e.response.payloadData;
-        if (p != null) ws.push({ url: redactUrl(wsUrl[e.requestId] || ''), dir, data: redactSensitive(p).slice(0, cfg.respMax) });
+        if (p != null) ws.push({ url: redactUrl(wsUrl[e.requestId] || ''), dir, payloadBytes: Buffer.byteLength(String(p)) });
       };
       cdp.on('Network.webSocketFrameSent', onFrame('send'));
       cdp.on('Network.webSocketFrameReceived', onFrame('recv'));
