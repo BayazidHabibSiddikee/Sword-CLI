@@ -204,7 +204,7 @@ Edit the `CONFIG` object at the top of `scripts/preload.js`, or replace it befor
 const CONFIG = {
   loginPathRe: /\/(login|signin)(\/|$|\?)/i,
   mockTier: 'L1+L2',
-  forward: true,
+  forward: false,
   recordDetail: true,
   extractUrlsFromResponse: true,
   neutralizeVueRouter: true,
@@ -271,7 +271,7 @@ grep -rhoaE '/api/[a-zA-Z0-9_./-]+' js | sort -u
 | Sidebar has items but subpages blank | The tree misses intermediate nodes, or codes disagree with `userRouteAuth` |
 | Every API redirects to login | Interceptor gate → confirm `neutralize`; nested fields need extended walk logic |
 | Zero WS frames | Subscribes only after user interaction; lengthen `perRouteMs` |
-| Empty response bodies | Real responses exist only with `forward: true` |
+| Empty response bodies | Empty data is normal for offline local stubs; do not enable live forwarding to make a synthetic auth mock work |
 | Chromium missing | Install chromium or set `config.chromium` / `CHROMIUM` |
 | Many mocks but still bounces to login | Hooks too late or missing the `location.href` setter → document-start + preload |
 | Lists all empty | L3 empty arrays are normal; keep clicking tabs/settings/details |
