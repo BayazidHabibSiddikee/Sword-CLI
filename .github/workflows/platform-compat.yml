@@ -29,6 +29,15 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: actions/setup-python@v5
+        if: runner.os == 'Windows'
+        with:
+          python-version: '3.12'
+      - name: Select Visual Studio 2022 for native Node addons
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          "npm_config_msvs_version=2022" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
       - name: Install root dependencies
         run: npm ci
       - name: Install sword-server dependencies
