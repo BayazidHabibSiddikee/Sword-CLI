@@ -87,12 +87,15 @@ test('Windows Sandbox config disables network and host peripheral redirection', 
   assert.ok(config.includes('<HostFolder>C:\\Temp\\output</HostFolder>\n      <SandboxFolder>C:\\SwordSandbox\\Control\\Output</SandboxFolder>\n      <ReadOnly>false</ReadOnly>'));
 });
 
-test('guest script launches an executable with argument data, not a shell command string', () => {
+test('guest script launches an executable with argument data, enforces timeout and avoids shell evaluation', () => {
   const script = buildWindowsSandboxGuestScript();
-  assert.match(script, /ConvertFrom-Json/);
-  assert.match(script, /Quote-WindowsArgument/);
-  assert.match(script, /System\\.Diagnostics\\.Process/);
-  assert.match(script, /RedirectStandardOutput/);
-  assert.match(script, /RedirectStandardError/);
-  assert.doesNotMatch(script, /Invoke-Expression|cmd\\.exe\\s+\\/c/i);
+  assert.ok(script.includes('ConvertFrom-Json'));
+  assert.ok(script.includes('Quote-WindowsArgument'));
+  assert.ok(script.includes('System.Diagnostics.Process'));
+  assert.ok(script.includes('RedirectStandardOutput'));
+  assert.ok(script.includes('RedirectStandardError'));
+  assert.ok(script.includes('WaitForExit($timeoutMs)'));
+  assert.ok(script.includes('taskkill.exe'));
+  assert.ok(!script.includes('Invoke-Expression'));
+  assert.ok(!script.includes('cmd.exe /c'));
 });
