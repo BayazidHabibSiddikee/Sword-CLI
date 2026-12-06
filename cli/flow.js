@@ -37,7 +37,7 @@ import {
   approvePrompt, statusLine, markdownLite, closestCommand,
   banner, safe, thinkingIndicator, initBottomBar, setBottomBar, buildBarText, copyToTerminalClipboard
 } from './ui.js';
-import { FindingsStore, makeFinding } from './audit/findings.js';
+import { FindingsStore } from './audit/findings.js';
 import { exportJson } from './audit/export_json.js';
 import { exportSarif } from './audit/export_sarif.js';
 import { exportMarkdown } from './audit/export_markdown.js';
@@ -115,7 +115,7 @@ registerCommand(createCommand('audit-export', {
     }
     if (!findings.length) {
       console.error('\nNo findings recorded in this session yet.');
-      console.error('Record findings via /pentest, /recon, or /scan (authorized targets only).\n');
+      console.error('Starting a workflow does not create a finding; only verified evidence should be recorded.\n');
       return;
     }
     if (outfile) {
@@ -148,21 +148,7 @@ registerCommand(createCommand('pentest', {
       `Penetration test target: ${target}\n` +
       `  Requires: explicit written permission + defined scope (rules of engagement).\n` +
       `  Confirm you own this target or hold written authorization before proceeding.\n`);
-    const finding = makeFinding({
-      title: 'Authorized penetration test engagement initiated',
-      severity: 'info',
-      category: 'reconnaissance',
-      target,
-      description: 'Penetration test engagement started for authorized target. Record findings via /scan and /recon.',
-      evidence: 'User-initiated /pentest command',
-      remediation: 'Document all findings and remediate per scope.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No test was run and no finding was recorded. Create a security engagement with written authorization, explicit targets, exclusions, permitted techniques, and a time window before connecting an execution adapter.');
   },
 }));
 registerCommand(createCommand('recon', {
@@ -180,21 +166,7 @@ registerCommand(createCommand('recon', {
       `Reconnaissance target: ${target}\n` +
       `  Requires: explicit written permission + defined scope.\n` +
       `  Passive recon only unless explicit active-testing authorization is granted.\n`);
-    const finding = makeFinding({
-      title: 'Authorized reconnaissance initiated',
-      severity: 'low',
-      category: 'reconnaissance',
-      target,
-      description: 'Reconnaissance engagement started for authorized target.',
-      evidence: 'User-initiated /recon command',
-      remediation: 'Document discovered assets and attack surface.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No reconnaissance was run and no finding was recorded. Reconnaissance adapters must validate an active engagement before execution.');
   },
 }));
 registerCommand(createCommand('scan', {
@@ -212,21 +184,7 @@ registerCommand(createCommand('scan', {
       `Vulnerability scan target: ${target}\n` +
       `  Requires: explicit written permission + defined scope + rate limits.\n` +
       `  Scan only targets you own or are contracted to test.\n`);
-    const finding = makeFinding({
-      title: 'Authorized vulnerability scan initiated',
-      severity: 'medium',
-      category: 'vulnerability',
-      target,
-      description: 'Vulnerability scan engagement started for authorized target.',
-      evidence: 'User-initiated /scan command',
-      remediation: 'Record discovered vulnerabilities and remediate.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No vulnerability scan was run and no finding was recorded. Scanning is not implemented by this command yet; do not treat this as a completed assessment.');
   },
 }));
 
