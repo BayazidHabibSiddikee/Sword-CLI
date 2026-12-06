@@ -320,6 +320,7 @@
 
   function patchJsonBody(text) {
     if (!tier.includes('L2')) return text;
+    if (!CONFIG.neutralize.fields.length && !Object.keys(CONFIG.neutralize.flags || {}).length) return text;
     try {
       const j = JSON.parse(text);
       if (j && typeof j === 'object') {
