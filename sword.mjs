@@ -714,7 +714,7 @@ if (cmd === 'doctor') {
     await registerLabAdapters();
     const { detectRegisteredToolCapabilities } = await import('./cli/tool-registry.js');
     const report = await detectRegisteredToolCapabilities({
-      categories: ['system', 'security', 'embedded', 'electronics', 'robotics', 'knowledge'],
+      categories: ['system', 'development', 'security', 'embedded', 'electronics', 'robotics', 'knowledge', 'communication'],
     });
     console.log(`  Host: ${report.platform} / ${report.architecture} (Node ${report.node})`);
     console.log(`  Tools: ${report.summary.available}/${report.summary.total} available`);
