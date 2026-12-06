@@ -187,9 +187,9 @@ const NOTICES = {
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and there is no seccomp filter.',
   'sandbox-exec': 'Sandboxed (sandbox-exec): writes confined to the project directory, no network by default. '
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and no CPU or memory limit is enforced.',
-  'windows-sandbox': 'Sandboxed (Windows Sandbox VM): networking, clipboard, printers, audio and video redirection are disabled. '
-    + 'Only the project workspace is mounted writable; changes there persist on the host. Executable tool folders are read-only, '
-    + 'the host user profile is not mounted, and the command runs in a disposable Windows VM.',
+  'windows-sandbox': 'Sandboxed (Windows Sandbox VM): networking, clipboard, printers, audio and video redirection are disabled; Protected Client adds AppContainer isolation. '
+    + 'The project workspace is writable and changes there persist on the host; a temporary output-only folder returns stdout/stderr. '
+    + 'Executable tool folders and command input are read-only, and the host user profile is not mounted.',
   none: 'NOT SANDBOXED: the command runs with your full permissions and network access.'
 };
 
