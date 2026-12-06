@@ -1,4 +1,4 @@
-import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
+import { lstat, readFile, readdir, mkdir, writeFile, rename, rm } from 'node:fs/promises';
 import { statSync, existsSync, realpathSync } from 'node:fs';
 import { resolve, relative, sep, join, dirname, isAbsolute, delimiter, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -145,9 +145,12 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const full = resolve(root, input);
     const rel = relative(root, full);
     if (rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Path outside project');
-    const canonicalRoot = await realpath(root);
-    const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
-    if (comparable(canonicalRoot) !== comparable(root)) throw new Error('Project path must be canonical');
+    // `root` was resolved with realpathSync at construction. Re-resolving it
+    // asynchronously on every access can return a different 8.3/long-path spelling
+    // on Windows (for example RUNNER~1 vs the expanded profile name). Keep the
+    // canonical root stable and ensure it remains a real directory, not a link.
+    const rootInfo = await lstat(root);
+    if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Project root is no longer a safe directory');
     let current = root;
     for (const part of rel.split(sep).filter(Boolean)) {
       if (blocked(part)) throw new Error('Protected path');
