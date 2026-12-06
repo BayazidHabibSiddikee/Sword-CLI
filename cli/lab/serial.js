@@ -38,12 +38,7 @@ function parseWindowsPorts(stdout) {
     const entries = Array.isArray(parsed) ? parsed : [parsed];
     return entries
       .filter(item => typeof item?.DeviceID === 'string' && /^COM\d+$/i.test(item.DeviceID))
-      .map(item => ({
-        path: item.DeviceID,
-        name: item.Name ?? item.Description ?? item.DeviceID,
-        description: item.Description ?? null,
-        pnpId: item.PNPDeviceID ?? null,
-      }));
+      .map(item => item.DeviceID);
   } catch {
     return [];
   }
@@ -68,7 +63,7 @@ export async function discoverPorts({
 
   try {
     for (const entry of readdir('/dev')) {
-      if (patterns.some(pattern => pattern.test(entry))) ports.push({ path: `/dev/${entry}` });
+      if (patterns.some(pattern => pattern.test(entry))) ports.push(`/dev/${entry}`);
     }
   } catch { /* /dev is unavailable or inaccessible */ }
 
@@ -76,7 +71,7 @@ export async function discoverPorts({
   if (platform === 'linux' && exists('/dev/serial/by-id')) {
     try {
       for (const entry of readdir('/dev/serial/by-id')) {
-        ports.push({ path: `/dev/serial/by-id/${entry}`, symlink: true });
+        ports.push(`/dev/serial/by-id/${entry}`);
       }
     } catch { /* optional directory */ }
   }
@@ -110,7 +105,7 @@ export async function run(action, args = {}, opts = {}) {
     const ports = await discoverPorts({ platform, powershell });
     return labResult({
       adapter: 'serial', action,
-      spawnResult: { available: true, exitCode: 0, stdout: ports.map(port => port.path).join('\n'), stderr: '', durationMs: Date.now() - start },
+      spawnResult: { available: true, exitCode: 0, stdout: ports.join('\n'), stderr: '', durationMs: Date.now() - start },
       payload: { platform, ports, count: ports.length },
     });
   }
