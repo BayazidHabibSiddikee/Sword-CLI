@@ -227,3 +227,22 @@ test('checkScope rejects invalid engagement time-window dates', () => {
   assert.equal(result.allowed, false);
   assert.match(result.reason, /window start is invalid/);
 });
+
+
+test('checkScope does not treat a malformed CIDR as an exact host entry', () => {
+  const eng = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['10.0.0.0/24abc']
+  });
+  assert.equal(checkScope(eng, '10.0.0.0').allowed, false);
+  assert.equal(checkScope(eng, '10.0.0.1').allowed, false);
+});
+
+test('checkScope normalizes URL paths and ports to the scoped hostname', () => {
+  const eng = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['https://owned.example']
+  });
+  assert.equal(checkScope(eng, 'https://owned.example:8443/admin').allowed, true);
+  assert.equal(checkScope(eng, 'https://owned.example.attacker.test').allowed, false);
+});
