@@ -107,7 +107,7 @@ function scanDir(dirPath) {
       if (looksInjected(content)) continue;
       const meta = parseFrontmatter(content);
       if (!meta) continue;
-      const name = String(meta.name || rel.split('/').pop().replace(/\.md$/, '')).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      const name = String(meta.name || rel.split(/[\\/]/).pop().replace(/\.md$/, '')).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       if (!name) continue;
       entries.push({ name, desc: truncateDescription(String(meta.description || '')), source: dirPath, fullPath, size: st.size });
     }
@@ -126,12 +126,13 @@ export function invalidateSkillCache() {
 }
 
 /** Discover all skills and return a compact index sorted alphabetically. */
-export async function discoverSkills() {
+export async function discoverSkills({ dirs = SKILL_DIRS } = {}) {
+  const useCache = dirs === SKILL_DIRS;
   const now = Date.now();
-  if (_cache && now - _cacheTime < CACHE_TTL_MS) return _cache;
+  if (useCache && _cache && now - _cacheTime < CACHE_TTL_MS) return _cache;
   const seen = new Set();
   const out = [];
-  for (const dir of SKILL_DIRS) {
+  for (const dir of dirs) {
     if (!dir || !existsSync(dir)) continue;
     for (const entry of scanDir(dir)) {
       if (seen.has(entry.name)) continue;
@@ -140,8 +141,10 @@ export async function discoverSkills() {
     }
   }
   out.sort((a, b) => a.name.localeCompare(b.name));
-  _cache = out;
-  _cacheTime = now;
+  if (useCache) {
+    _cache = out;
+    _cacheTime = now;
+  }
   return out;
 }
 
