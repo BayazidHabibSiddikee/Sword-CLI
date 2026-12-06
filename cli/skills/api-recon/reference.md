@@ -35,17 +35,17 @@ grep -rhoaE '(Cookies?|cookie)\.(get|load)\("[^"]+"\)' js | sort -u
 grep -rhoaE '\batob\(|JSON\.parse\(|jwt|decode' js | head
 ```
 
-Find the chain `isLogin = f(getUser())` → `getUser = decode(storage.read(KEY))`, then pin down the **storage key**, **container** (Cookie vs localStorage), and **encoding**:
+Read the chain `isLogin = f(getUser())` → `getUser = decode(storage.read(KEY))` to understand the client-side gate and document its storage key/container. Do not extract, copy, or replay real tokens or cookies:
 
-| Encoding | How to forge it in config |
+| Frontend gate observation | Safe UI-only test method |
 |---|---|
-| Plaintext string / `"1"` / token | `"value": "anything-truthy"` |
-| `JSON.parse(x)` | `"value": "json:{\"id\":1,\"username\":\"admin\"}"` |
-| `JSON.parse(atob(x))` | `"value": "b64json:{\"id\":1,\"username\":\"admin\"}"` |
-| JWT | Do not forge, sign, or reuse JWTs from a real service. For UI-only route discovery, use a synthetic placeholder in a controlled local fixture and keep forwarding disabled. |
-| Encrypted (SM2/AES/RSA) | Do not extract or reuse production keys. Use static analysis and local stubbed responses; fall back to static discovery when the UI cannot be rendered safely. |
+| Plaintext state check | Document the client-side condition; do not copy or inject live identity/session values. |
+| JSON state check | Model only the response shape with synthetic local fixtures that are never forwarded upstream. |
+| Encoded state check | Keep examples synthetic and local; never impersonate a real account. |
+| JWT | Never forge, sign, copy, or replay JWTs. Prefer static analysis and local stub fixtures. |
+| Encrypted (SM2/AES/RSA) | Do not extract or reuse production keys. Use static analysis and local stubs; fall back to static discovery when necessary. |
 
-→ configure only the local browser fixture. Never inject fabricated identity/session values into a real target's cookies or storage, and never use them to access protected backend APIs.
+→ document the client-side condition only. Never write fabricated identity/session values into a live target's cookies or storage.
 
 ### A2. Interceptor gate — "what triggers a redirect to /login?"
 
@@ -56,11 +56,9 @@ grep -rhoaE '.{0,40}(not logged in|please log in again|login has expired|unautho
 grep -rhoaE '.{0,30}(location\.href|router\.(push|replace)|navigate)\([^)]*login[^)]*\)' js | head
 ```
 
-Pin down the **field name**, the **success value** (usually `0` or `200`), and the **failure value that triggers the redirect**. Verify with a junk session:
+Pin down the **field name**, the **success value** (usually `0` or `200`), and the **failure value that triggers the redirect**. Verify the UI fixture locally; do not send a junk session or fabricated cookie to the target:
 
-```bash
-curl -sk -X POST -H 'Cookie: <fakekey>=junk' https://target/api/<protected> -d '{}' -H 'Content-Type: application/json'
-```
+Do not send junk credentials or fabricated cookies to a protected endpoint. Inspect the interceptor statically, or test only a local mock with upstream forwarding disabled. For live requests, use a legitimately issued account and stay within the written authorization.
 
 → write into `neutralize.fields` + `neutralize.success`.
 
@@ -84,7 +82,7 @@ grep -rhoaE '([A-Z_][A-Z0-9_]*):\{name:"[^"]*",link:"/[^"]+"\}' js | head
 
 Read the consumer code to confirm how `getResultTree(tree, permissions)` filters and which field `v-if` / `hasAuth(code)` checks.
 
-**Manual forge** (small sites): build a permissive payload → `stubs`.
+**Local UI mock** (small sites): define a synthetic response shape in `stubs`, set `forward: false`, and record only which UI routes and requests are triggered.
 
 **Full permission-tree restoration** (large sites where the sidebar/submodules stay blank): see **section I**.
 
@@ -98,17 +96,15 @@ Read the consumer code to confirm how `getResultTree(tree, permissions)` filters
   "runtimeMode": "both",
   "chromium": "/usr/bin/chromium",
 
-  "cookies": [
-    { "name": "auth", "value": "b64json:{\"id\":1,\"username\":\"admin\",\"role\":\"admin\",\"func\":{},\"permissions\":[\"*\"]}" }
-  ],
-  "localStorage": { "token": "faketoken", "isLogin": "1" },
+  "cookies": [],
+  "localStorage": {},
 
   "neutralize": {
     "fields": ["response_code", "code", "errno", "ret", "status"],
     "success": 0,
     "flags": { "success": true, "message": "ok" }
   },
-  "forward": true,
+  "forward": false,
   "loginUrlPattern": "/login",
   "apiPattern": "/api/|/rest/|/graphql",
 
@@ -155,8 +151,8 @@ Read the consumer code to confirm how `getResultTree(tree, permissions)` filters
 
 Field notes:
 - `runtimeMode`: `depth` (Puppeteer), `coverage` (browser MCP), `both`
-- `cookies[].value` prefixes: `b64json:` → base64(JSON); `json:` → raw JSON; no prefix → literal
-- `forward: true` forwards real requests and rewrites the code fields; `false` means fully offline stubs
+- Any cookie/storage fixtures must be synthetic and local-only; do not copy real target credentials or tokens.
+- `forward: false` keeps the example offline and uses local stubs only. Never combine synthetic identity/session mocks with upstream forwarding.
 - `mockTier`: which tiers the preload enables in coverage mode, e.g. `L1+L2`, `L1+L2+L3`
 - `routes` comes from `routes.txt`; after forging menus the harness appends `<a href>` automatically
 - `captureResponses` / `recordWs` only take effect in depth mode
@@ -270,7 +266,7 @@ grep -rhoaE '/api/[a-zA-Z0-9_./-]+' js | sort -u
 | Few static APIs | Endpoint dialect mismatch → loosen the regex (section D) |
 | Chunk count ≪ manifest | CSS-only or undeployed chunks; 404s already retried |
 | runtime still shows the login page | Render gate is wrong → recheck A1: key name, container, encoding, domain |
-| Inside the shell but modules blank | Content gate → forge menus (A3); the `routes` paths may be wrong |
+| Inside the shell but modules blank | Use an offline stubbed menu payload only in the local mock fixture (A3); check whether `routes` paths are wrong |
 | Only bootstrap/locale per route | Incomplete permission codes → section I permission-tree restoration; check the `role_permissions` + `permissions/all` dual stub |
 | Sidebar has items but subpages blank | The tree misses intermediate nodes, or codes disagree with `userRouteAuth` |
 | Every API redirects to login | Interceptor gate → confirm `neutralize`; nested fields need extended walk logic |
@@ -290,7 +286,7 @@ grep -rhoaE '/api/[a-zA-Z0-9_./-]+' js | sort -u
 
 ## G. Hardened targets
 
-When the server validates sessions step by step (signed cookies that cannot be forged, server-rendered menus that cannot be stubbed), runtime gets stuck at the shell. Expected behavior:
+When the server validates sessions step by step and server-rendered menus cannot be safely mocked, do not attempt to defeat live authentication. Fall back to static discovery or a dedicated local fixture. Expected behavior:
 
 - **Static is enough for endpoint enumeration** — module paths are in the code
 - If authorization allows, run the same harness with a **real session**: `forward: true`, no neutralize needed, capturing real methods/params/responses
