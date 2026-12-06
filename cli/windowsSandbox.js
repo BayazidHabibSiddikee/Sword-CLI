@@ -153,7 +153,7 @@ $outputDir = 'C:\SwordSandbox\Control\Output'
 $stdoutFile = Join-Path $outputDir 'stdout.txt'
 $stderrFile = Join-Path $outputDir 'stderr.txt'
 $resultFile = Join-Path $outputDir 'result.json'
-$result = @{ exitCode = $null; error = $null }
+$result = @{ exitCode = $null; error = $null; timedOut = $false }
 
 function Quote-WindowsArgument([string]$Value) {
   if ($Value.Length -gt 0 -and $Value -notmatch '[\s"]') { return $Value }
@@ -195,8 +195,15 @@ try {
   if (-not $process.Start()) { throw 'The requested process did not start.' }
   $stdoutTask = $process.StandardOutput.ReadToEndAsync()
   $stderrTask = $process.StandardError.ReadToEndAsync()
-  $process.WaitForExit()
-  $result.exitCode = $process.ExitCode
+  $timeoutMs = [Math]::Max(1000, [int]$request.timeoutMs)
+  if (-not $process.WaitForExit($timeoutMs)) {
+    $result.timedOut = $true
+    $taskkill = Join-Path $env:SystemRoot 'System32\taskkill.exe'
+    Start-Process -FilePath $taskkill -ArgumentList @('/PID', [string]$process.Id, '/T', '/F') -Wait -WindowStyle Hidden | Out-Null
+    $process.WaitForExit()
+  } else {
+    $result.exitCode = $process.ExitCode
+  }
   $stdout = $stdoutTask.GetAwaiter().GetResult()
   $stderr = $stderrTask.GetAwaiter().GetResult()
   [System.IO.File]::WriteAllText($stdoutFile, $stdout, (New-Object System.Text.UTF8Encoding($false)))
@@ -255,6 +262,7 @@ async function runWindowsSandboxLocked({
     const request = {
       executable: plan.executable, args: plan.args, cwd: plan.cwd,
       workspace: plan.workspace, toolDirectories: plan.toolDirectories,
+      timeoutMs: Math.max(1000, Number(timeout) || 30_000),
     };
     await writeFile(join(inputFolder, 'request.json'), JSON.stringify(request), { encoding: 'utf8', flag: 'wx' });
     await writeFile(join(inputFolder, 'run.ps1'), buildWindowsSandboxGuestScript(), { encoding: 'utf8', flag: 'wx' });
@@ -307,16 +315,18 @@ async function runWindowsSandboxLocked({
     catch { /* incomplete guest output */ }
     const stdout = truncate(stdoutRaw);
     const stderr = truncate(stderrRaw || guestResult?.error || '');
-    if (!guestResult && !launch.timedOut && !signal?.aborted && !stderr.value) {
+    const timedOut = Boolean(launch.timedOut || guestResult?.timedOut);
+    if (timedOut && !stderr.value) stderr.value = '[timeout ' + (Math.max(1000, Number(timeout) || 30_000) / 1000) + 's]';
+    if (!guestResult && !timedOut && !signal?.aborted && !stderr.value) {
       stderr.value = 'Windows Sandbox closed without returning a command result (launcher exit ' +
         (launch.exitCode ?? 'unknown') + ').';
     }
     return {
       stdout: stdout.value,
       stderr: stderr.value,
-      exitCode: launch.timedOut || signal?.aborted ? null : guestResult?.exitCode ?? null,
+      exitCode: timedOut || signal?.aborted ? null : guestResult?.exitCode ?? null,
       signal: launch.terminationSignal ?? null,
-      timedOut: launch.timedOut,
+      timedOut,
       truncated: stdout.truncated || stderr.truncated,
       durationMs: Date.now() - startedAt,
       sandboxWorkspace: plan.workspace,
