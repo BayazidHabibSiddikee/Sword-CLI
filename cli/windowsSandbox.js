@@ -219,7 +219,7 @@ function taskkill(pid) {
 }
 
 /** A launch failure never triggers an unsandboxed retry. */
-export async function runWindowsSandbox({
+async function runWindowsSandboxLocked({
   command, args = [], commandPath, cwd, timeout = 30_000, signal,
   sandboxExecutable, spawnImpl = spawn,
 } = {}) {
@@ -315,5 +315,20 @@ export async function runWindowsSandbox({
     };
   } finally {
     await rm(hostTemp, { recursive: true, force: true }).catch(() => {});
+  }
+}
+
+// Windows Sandbox currently supports one active instance per host. Serialize
+// run_command launches inside this Node process instead of racing the VM service.
+let sandboxQueue = Promise.resolve();
+export async function runWindowsSandbox(options = {}) {
+  const previous = sandboxQueue;
+  let release;
+  sandboxQueue = new Promise(resolve => { release = resolve; });
+  await previous;
+  try {
+    return await runWindowsSandboxLocked(options);
+  } finally {
+    release();
   }
 }
