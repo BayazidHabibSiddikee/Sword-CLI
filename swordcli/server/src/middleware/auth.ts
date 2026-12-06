@@ -51,10 +51,6 @@ export const requireSessionAuth: RequestHandler = (req, res, next) => {
  * Refuse accidental public binds unless the remote authentication flow is
  * explicitly enabled and protected initial-owner setup is configured.
  */
-/**
- * Refuse accidental public binds unless the remote authentication flow is
- * explicitly enabled and protected initial-owner setup is configured.
- */
 export function assertRemoteBindSafety(host: string, env: NodeJS.ProcessEnv = process.env): void {
   const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
   const octets = normalized.split('.').map(Number);
