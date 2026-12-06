@@ -53,6 +53,21 @@ jobs:
             $errors | ForEach-Object { Write-Error $_ }
             exit 1
           }
+      - name: Validate Windows Sandbox guest script and config
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node --input-type=module -e "import { writeFileSync } from 'node:fs'; import { buildWindowsSandboxGuestScript, buildWindowsSandboxConfig } from './cli/windowsSandbox.js'; const temp = process.env.RUNNER_TEMP; writeFileSync(temp + '/sword-guest.ps1', buildWindowsSandboxGuestScript()); writeFileSync(temp + '/sword-sandbox.wsb', buildWindowsSandboxConfig({ mappings: [{ hostFolder: process.cwd(), sandboxFolder: 'C:\\SwordSandbox\\Workspace', readOnly: false }], inputFolder: temp + '/input', outputFolder: temp + '/output' }));"
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $env:RUNNER_TEMP 'sword-guest.ps1'), [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
+          try { [xml]$config = Get-Content (Join-Path $env:RUNNER_TEMP 'sword-sandbox.wsb') -Raw }
+          catch { Write-Error "Generated .wsb config is invalid XML: $_"; exit 1 }
+          if ($config.Configuration.Networking -ne 'Disable') { throw 'Windows Sandbox networking must be disabled.' }
       - name: Run root test suite
         run: npm test
       - name: Run companion shell tests
