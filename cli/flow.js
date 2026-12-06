@@ -38,6 +38,7 @@ import {
   banner, safe, thinkingIndicator, initBottomBar, setBottomBar, buildBarText, copyToTerminalClipboard
 } from './ui.js';
 import { FindingsStore } from './audit/findings.js';
+import { scanCodebase } from './audit/codeScanner.js';
 import { exportJson } from './audit/export_json.js';
 import { exportSarif } from './audit/export_sarif.js';
 import { exportMarkdown } from './audit/export_markdown.js';
@@ -187,6 +188,64 @@ registerCommand(createCommand('scan', {
     console.error('No vulnerability scan was run and no finding was recorded. Scanning is not implemented by this command yet; do not treat this as a completed assessment.');
   },
 }));
+
+registerCommand(createCommand('code-audit', {
+  description: 'Run a local, read-only source-code security audit',
+  handler: async (args = '') => {
+    const baseCwd = _replCtx?.cwd;
+    if (!baseCwd) {
+      console.error('Code audit is available after the SwordCLI session has initialized.');
+      return;
+    }
+    const tokens = String(args).match(/"[^"]*"|'[^']*'|\\S+/g) || [];
+    let outputName = null;
+    const targetParts = [];
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      if (token === '--out') {
+        outputName = tokens[++index] || null;
+      } else if (token.startsWith('--out=')) {
+        outputName = token.slice(6);
+      } else {
+        targetParts.push(token.replace(/^["']|["']$/g, ''));
+      }
+    }
+    const targetPath = targetParts.join(' ').trim() || '.';
+    try {
+      const report = await scanCodebase(resolve(baseCwd, targetPath));
+      console.log(chalk.bold('\nSwordCLI Local Code Audit'));
+      console.log(`  Files scanned: ${report.scannedFiles} / ${report.visitedFiles} candidate files`);
+      console.log(`  Findings: ${report.summary.findings}  |  Critical: ${report.summary.bySeverity.critical}  High: ${report.summary.bySeverity.high}  Medium: ${report.summary.bySeverity.medium}  Low: ${report.summary.bySeverity.low}`);
+      if (!report.findings.length) {
+        console.log(chalk.green('  No configured heuristic patterns matched.'));
+      } else {
+        for (const item of report.findings.slice(0, 60)) {
+          const severity = item.severity.toUpperCase().padEnd(8);
+          const line = `  [${severity}] ${item.id} ${item.file}:${item.line} — ${item.title}`;
+          console.log(item.severity === 'critical' || item.severity === 'high'
+            ? chalk.red(line)
+            : item.severity === 'medium' ? chalk.yellow(line) : chalk.gray(line));
+          console.log(`           ${item.evidence}`);
+        }
+        if (report.findings.length > 60) console.log(`  ... ${report.findings.length - 60} additional finding(s) omitted from terminal output.`);
+      }
+      if (outputName) {
+        const safeName = basename(outputName).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName || safeName === '.' || safeName === '..') throw new Error('Invalid report filename');
+        const directory = join(baseCwd, '.sword');
+        await mkdir(directory, { recursive: true, mode: 0o700 });
+        const reportPath = join(directory, safeName.endsWith('.json') ? safeName : safeName + '.json');
+        await writeFile(reportPath, JSON.stringify(report, null, 2), { mode: 0o600 });
+        console.log(chalk.green(`\n  Report saved: ${reportPath}`));
+      }
+      console.log(chalk.gray('\n  Heuristic review only. Verify findings manually; this is not a penetration test.'));
+      console.log(chalk.gray(`  Skipped: ${JSON.stringify(report.skipped)}\n`));
+    } catch (error) {
+      console.error(chalk.red(`Code audit failed: ${error instanceof Error ? error.message : String(error)}`));
+    }
+  },
+}));
+
 
 // ── RAG + Session singletons ───────────────────────────────────────────────────
 const __dirname = import.meta.dirname; // Node ≥20.6; safe in this project
