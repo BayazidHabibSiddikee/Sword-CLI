@@ -31,6 +31,8 @@ jobs:
           cache: npm
       - name: Install root dependencies
         run: npm ci
+      - name: Install sword-server dependencies
+        run: npm ci --prefix sword-server
       - name: Run root test suite
         run: npm test
 
