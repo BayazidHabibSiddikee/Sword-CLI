@@ -284,7 +284,7 @@ test('runTurn declares the sandbox mode on every run_command result', async () =
     });
     assert.equal(result.text, 'done');
     const content = JSON.parse(result.messages.find(m => m.tool_call_id === 's1').content);
-    assert.ok(['bwrap', 'firejail', 'sandbox-exec', 'none'].includes(content.sandbox), `sandbox declared, got ${content.sandbox}`);
+    assert.ok(['bwrap', 'firejail', 'sandbox-exec', 'windows-sandbox', 'none'].includes(content.sandbox), `sandbox declared, got ${content.sandbox}`);
   } finally {
     resetDetection();
     await rm(cwd, { recursive: true, force: true });
