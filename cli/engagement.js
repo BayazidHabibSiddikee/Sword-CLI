@@ -118,23 +118,27 @@ export function checkScope(engagement, target, technique = 'passive') {
 
   // Check exclusions first (deny overrides allow)
   for (const ex of engagement.excludes ?? []) {
-    const normEx = normaliseTarget(ex);
-    if (norm === normEx || norm.endsWith(`.${normEx}`)) {
-      return { allowed: false, reason: `${target} is explicitly excluded from this engagement` };
+    const isCidrEntry = String(ex).includes('/');
+    if (isCidrEntry) {
+      if (ipInCidr(norm, ex)) return { allowed: false, reason: `${target} falls within excluded range ${ex}` };
+      continue;
     }
-    if (ipInCidr(norm, ex)) {
-      return { allowed: false, reason: `${target} falls within excluded range ${ex}` };
+    const normEx = normaliseTarget(ex);
+    if (normEx && (norm === normEx || norm.endsWith(`.${normEx}`))) {
+      return { allowed: false, reason: `${target} is explicitly excluded from this engagement` };
     }
   }
 
   // Check allowlist
   for (const t of engagement.targets ?? []) {
-    const normT = normaliseTarget(t);
-    if (norm === normT || norm.endsWith(`.${normT}`)) {
-      return { allowed: true, reason: `${target} is in scope (matches ${t})` };
+    const isCidrEntry = String(t).includes('/');
+    if (isCidrEntry) {
+      if (ipInCidr(norm, t)) return { allowed: true, reason: `${target} is in scope (within CIDR ${t})` };
+      continue;
     }
-    if (ipInCidr(norm, t)) {
-      return { allowed: true, reason: `${target} is in scope (within CIDR ${t})` };
+    const normT = normaliseTarget(t);
+    if (normT && (norm === normT || norm.endsWith(`.${normT}`))) {
+      return { allowed: true, reason: `${target} is in scope (matches ${t})` };
     }
   }
 
