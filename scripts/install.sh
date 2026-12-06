@@ -258,14 +258,14 @@ import fs from 'node:fs';
 import crypto from 'node:crypto';
 const file = process.argv[2];
 let content = fs.readFileSync(file, 'utf8');
-const match = content.match(/^\\s*ENCRYPTION_KEY\\s*=\\s*(.*?)\\s*$/m);
+const match = content.match(/^\s*ENCRYPTION_KEY\s*=\s*(.*?)\s*$/m);
 const current = match?.[1]?.replace(/^['"]|['"]$/g, '') ?? '';
 if (/^[a-fA-F0-9]{64}$/.test(current)) {
   console.log('[sword] Existing encryption key preserved.');
 } else if (!current || current === 'your-64-char-hex-key-here') {
   const key = crypto.randomBytes(32).toString('hex');
   if (match) content = content.replace(match[0], 'ENCRYPTION_KEY=' + key);
-  else content += (content.endsWith('\\n') || !content ? '' : '\\n') + 'ENCRYPTION_KEY=' + key + '\\n';
+  else content += (content.endsWith('\n') || !content ? '' : '\n') + 'ENCRYPTION_KEY=' + key + '\n';
   fs.writeFileSync(file, content, { mode: 0o600 });
   console.log('[sword] Generated a secure local encryption key.');
 } else {
@@ -295,6 +295,7 @@ cmd_update() {
   info "Updating Sword-CLI (preserving .env and user data)..."
   git -C "$INSTALL_DIR" pull --ff-only
   install_deps
+  init_env
   register_bin
   info "Update complete. Workbench: $WORKBENCH_URL"
 }
