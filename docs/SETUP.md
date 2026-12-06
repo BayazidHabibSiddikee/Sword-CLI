@@ -33,7 +33,7 @@ npm ci --prefix swordcli
 
 ### Windows native build tools
 
-The current server dependency set includes native SQLite addons. On Windows, install **Visual Studio 2022 Build Tools** with the **Desktop development with C++** workload and a supported Python 3 release before running `npm ci` if npm reports a `node-gyp` / Visual Studio build error. The Windows CI job is pinned to the Windows Server 2022 image so it uses the stable Visual Studio 2022 toolchain rather than a preview compiler.
+The current server dependency set includes native SQLite addons. On Windows, install **Visual Studio 2022 Build Tools** with the **Desktop development with C++** workload and Python 3.12 before running `npm ci` if npm reports a `node-gyp` / Visual Studio build error. The Windows CI job is pinned to the Windows Server 2022 image so it uses the stable Visual Studio 2022 toolchain rather than a preview compiler.
 
 Run the PowerShell installer from an elevated or normal user PowerShell session (administrator rights are not required for a per-user install):
 
