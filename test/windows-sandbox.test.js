@@ -91,6 +91,8 @@ test('guest script launches an executable with argument data, enforces timeout a
   const script = buildWindowsSandboxGuestScript();
   assert.ok(script.includes('ConvertFrom-Json'));
   assert.ok(script.includes('Quote-WindowsArgument'));
+  assert.ok(script.includes('Add-Backslashes'));
+  assert.ok(script.includes("$Value -notmatch '[\\s\"]'"));
   assert.ok(script.includes('System.Diagnostics.Process'));
   assert.ok(script.includes('RedirectStandardOutput'));
   assert.ok(script.includes('RedirectStandardError'));
