@@ -712,25 +712,29 @@ if (cmd === 'doctor') {
   try {
     const { registerLabAdapters } = await import('./cli/lab/index.js');
     await registerLabAdapters();
-    const { checkCategoryAvailability } = await import('./cli/tool-registry.js');
-    // Check all categories that have declared executables
-    const missing = await checkCategoryAvailability([
-      'system', 'security', 'embedded', 'electronics', 'robotics', 'knowledge',
-    ]);
-    if (missing.length === 0) {
-      console.log(`${c.ok} All registered tool dependencies are available`);
-    } else {
-      for (const item of missing) {
-        console.log(`${c.info} ${item.name} (${item.category}): missing executables: ${item.missing.join(', ')}`);
-        const installs = {
-          rg: '  sudo apt install ripgrep',
-          'chromium-browser': '  sudo apt install chromium-browser',
-          uv: '  pip install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh',
-        };
-        for (const bin of item.missing) {
-          if (installs[bin]) fixes.push(installs[bin]);
-        }
+    const { detectRegisteredToolCapabilities } = await import('./cli/tool-registry.js');
+    const report = await detectRegisteredToolCapabilities({
+      categories: ['system', 'development', 'security', 'embedded', 'electronics', 'robotics', 'knowledge', 'communication'],
+    });
+    console.log(`  Host: ${report.platform} / ${report.architecture} (Node ${report.node})`);
+    console.log(`  Tools: ${report.summary.available}/${report.summary.total} available`);
+    for (const item of report.tools.filter(tool => !tool.available)) {
+      if (item.status === 'unsupported-platform') {
+        console.log(`${c.info} ${item.name} (${item.category}): not supported on ${report.platform}`);
+        continue;
       }
+      console.log(`${c.info} ${item.name} (${item.category}): missing executables: ${item.missing.join(', ')}`);
+      const installs = {
+        rg: '  sudo apt install ripgrep',
+        'chromium-browser': '  sudo apt install chromium-browser',
+        uv: '  pip install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh',
+      };
+      for (const bin of item.missing) {
+        if (installs[bin] && process.platform === 'linux') fixes.push(installs[bin]);
+      }
+    }
+    if (report.summary.unavailable === 0) {
+      console.log(`${c.ok} All registered tools are available on this host`);
     }
   } catch (e) {
     console.log(`${c.info} Tool registry check skipped: ${e.message}`);
