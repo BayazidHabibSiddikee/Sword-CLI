@@ -5,11 +5,9 @@
  * Reference template — not a turnkey product. Adjust config.json and the in-script logic for the target site before running:
  *   cookies/localStorage, neutralize fields, stubs structure, loginUrlPattern, apiPattern
  *
- * Drives a headless browser through an authorized SPA to capture the live API
- * surface (method + url + body) by defeating three client-side gates:
- *   1. render gate    -> inject fake auth state (cookies / localStorage)
- *   2. interceptor gate-> rewrite the "unauthorized" code field to success
- *   3. content gate   -> stub the menu/permission endpoint with a full-feature payload
+ * Drives a headless browser through an authorized SPA to inventory routes and
+ * API request shapes. Synthetic cookies/storage and response stubs are local-mock
+ * features only; they are accepted only for loopback base URLs and never forwarded.
  *
  * Requires puppeteer-core + a system Chromium.  ( cd scripts && npm ci --ignore-scripts )
  *
@@ -21,7 +19,7 @@
  *   "localStorage": {"token":"x","isLogin":"1"},
  *   "neutralize": { "fields":["response_code","code","errno","ret"], "success":0,
  *                   "flags":{"success":true,"message":"ok"} },
- *   "forward": true,                            // forward real req then rewrite code; false = offline stub
+ *   "forward": false,                           // default: offline API mocks; live forwarding must be explicit
  *   "loginUrlPattern": "/login",               // navigations matching this are suppressed as a fallback
  *   "stubs": [ {"match":"permission|menu|role", "body": { ...full-feature menu... }} ],
  *   "routes": ["/dashboard","/device", ...],   // from routes.txt or the forged menu
@@ -32,7 +30,6 @@
  *   "waitMs": 1200, "perRouteMs": 900, "headless": true
  * }
  */
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = '0';
 const fs = require('fs');
 const path = require('path');
 
@@ -44,8 +41,26 @@ function loadCfg(p) {
   const c = JSON.parse(fs.readFileSync(p, 'utf8'));
   c.baseUrl || (() => { throw new Error("config.baseUrl required"); })();
   c.chromium = c.chromium || process.env.CHROMIUM || '/usr/bin/chromium';
-  c.neutralize = c.neutralize || { fields: ['response_code', 'code', 'errno', 'ret', 'status'], success: 0, flags: { success: true } };
-  c.forward = c.forward !== false;
+  c.neutralize = c.neutralize || { fields: [], success: 0, flags: {} };
+  c.forward = c.forward === true;
+
+  const base = new URL(c.baseUrl);
+  const hostname = base.hostname.toLowerCase().replace(/^\\[|\\]$/g, '');
+  const octets = hostname.split('.').map(Number);
+  const loopback = hostname === 'localhost' || hostname === '::1' ||
+    (octets.length === 4 && octets.every(value => Number.isInteger(value) && value >= 0 && value <= 255) && octets[0] === 127);
+  const hasSyntheticIdentity = (Array.isArray(c.cookies) && c.cookies.length > 0) ||
+    Object.keys(c.localStorage || {}).length > 0;
+  const hasSyntheticResponses = (Array.isArray(c.stubs) && c.stubs.length > 0) ||
+    (Array.isArray(c.neutralize.fields) && c.neutralize.fields.length > 0) ||
+    Object.keys(c.neutralize.flags || {}).length > 0;
+
+  if (hasSyntheticIdentity && !loopback) {
+    throw new Error('Synthetic cookie/localStorage fixtures are allowed only for a loopback baseUrl.');
+  }
+  if (c.forward && (hasSyntheticIdentity || hasSyntheticResponses)) {
+    throw new Error('Live forwarding cannot be combined with synthetic identity, response stubs, or response rewriting. Use forward:false for local mocks.');
+  }
   c.apiPattern = new RegExp(c.apiPattern || '/api/|/rest/|/service/|/graphql|/gateway/');
   c.loginUrlPattern = c.loginUrlPattern || '/login';
   c.routes = c.routes || ['/'];
