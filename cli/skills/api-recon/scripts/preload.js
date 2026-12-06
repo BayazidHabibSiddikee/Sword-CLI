@@ -13,11 +13,11 @@
   const CONFIG = {
     loginPathRe: /\/(login|signin)(\/|$|\?)/i,
     mockTier: 'L1+L2',
-    forward: true,
+    forward: false,
     neutralize: {
-      fields: ['response_code', 'code', 'errno', 'ret', 'status'],
+      fields: [],
       success: 0,
-      flags: { success: true, message: 'ok' },
+      flags: {},
     },
     stubs: [],
     apiPattern: /\/(api|apis|v\d+|dev|internal|graphql)\//i,
@@ -68,9 +68,61 @@
     }
   }
 
+  const SECRET_FIELD_RE = /(?:^|[_-])(authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret)(?:$|[_-])/i;
+  function redactBody(value) {
+    if (value == null) return value;
+    const text = String(value);
+    try {
+      const parsed = JSON.parse(text);
+      const walk = (item) => {
+        if (Array.isArray(item)) return item.map(walk);
+        if (!item || typeof item !== 'object') return item;
+        const out = {};
+        for (const [key, child] of Object.entries(item)) {
+          out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : walk(child);
+        }
+        return out;
+      };
+      return JSON.stringify(walk(parsed));
+    } catch (e) {
+      return trunc(text.replace(/((?:authorization|cookie|token|secret|password|passwd|api[_-]?key|client[_-]?secret)\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^,}\s]+)/gi, '$1"[REDACTED]"'));
+    }
+  }
+
+  function redactHeaders(headers) {
+    const out = {};
+    try {
+      new Headers(headers || {}).forEach((value, key) => {
+        out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : value;
+      });
+      return out;
+    } catch (e) {
+      Object.keys(headers || {}).forEach(key => {
+        out[key] = SECRET_FIELD_RE.test(key) ? '[REDACTED]' : String(headers[key]);
+      });
+      return out;
+    }
+  }
+
+  function redactUrl(raw) {
+    try {
+      const u = new URL(String(raw), location.href);
+      for (const key of [...u.searchParams.keys()]) {
+        if (SECRET_FIELD_RE.test(key)) u.searchParams.set(key, '[REDACTED]');
+      }
+      return u.href;
+    } catch (e) {
+      return String(raw || '').replace(/([?&](?:token|secret|password|api[_-]?key|authorization)=)[^&]*/gi, '$1[REDACTED]');
+    }
+  }
+
   function recordApiDetail(entry) {
     recordApi(entry.url, entry.method);
     if (!CONFIG.recordDetail) return;
+    entry.url = redactUrl(entry.url);
+    entry.reqHeaders = redactHeaders(entry.reqHeaders);
+    entry.reqBody = redactBody(entry.reqBody);
+    entry.responseBody = redactBody(entry.responseBody);
     window.__API_RECON_DETAIL__.push(entry);
     if (entry.responseBody) extractApiUrlsFromText(entry.responseBody);
   }
@@ -244,6 +296,12 @@
     if (s.match && !s._re) s._re = new RegExp(s.match);
   });
 
+  CONFIG.neutralize.fields = Array.isArray(CONFIG.neutralize.fields) ? CONFIG.neutralize.fields : [];
+  CONFIG.neutralize.flags = CONFIG.neutralize.flags || {};
+  if (CONFIG.forward && (CONFIG.stubs.length > 0 || CONFIG.neutralize.fields.length > 0 || Object.keys(CONFIG.neutralize.flags).length > 0)) {
+    throw new Error('Live forwarding cannot be combined with synthetic API stubs or response rewriting. Keep forward:false for offline mocks.');
+  }
+
   // --- fetch Hook ---
   const rawFetch = window.fetch;
   window.fetch = async function (input, init) {
@@ -253,9 +311,11 @@
     const reqBody = init && init.body ? trunc(init.body) : null;
 
     const mock = matchMock(url);
-    if (mock && !CONFIG.forward) {
-      recordApiDetail({ method: method, url: url, reqHeaders: reqHeaders, reqBody: reqBody, status: 200, responseBody: JSON.stringify(mock), source: 'mock' });
-      return new Response(JSON.stringify(mock), {
+    if (CONFIG.apiPattern.test(String(url)) && !CONFIG.forward) {
+      const offlineBody = mock || fallbackBody(url);
+      const bodyText = JSON.stringify(offlineBody);
+      recordApiDetail({ method: method, url: url, reqHeaders: reqHeaders, reqBody: reqBody, status: 200, responseBody: bodyText, source: mock ? 'mock' : 'offline-mock' });
+      return new Response(bodyText, {
         status: 200,
         headers: { 'Content-Type': 'application/json' },
       });
@@ -311,15 +371,18 @@
     const method = (xhr.__apiReconMethod || 'GET').toUpperCase();
     const mock = matchMock(url);
 
-    if (mock && !CONFIG.forward) {
-      const bodyStr = JSON.stringify(mock);
-      recordApiDetail({ method: method, url: url, reqHeaders: xhr.__apiReconHeaders, reqBody: trunc(body), status: 200, responseBody: bodyStr, source: 'mock' });
+    if (CONFIG.apiPattern.test(String(url)) && !CONFIG.forward) {
+      const offlineBody = mock || fallbackBody(url);
+      const bodyStr = JSON.stringify(offlineBody);
+      recordApiDetail({ method: method, url: url, reqHeaders: xhr.__apiReconHeaders, reqBody: trunc(body), status: 200, responseBody: bodyStr, source: mock ? 'mock' : 'offline-mock' });
       setTimeout(function () {
         Object.defineProperty(xhr, 'readyState', { configurable: true, get: function () { return 4; } });
         Object.defineProperty(xhr, 'status', { configurable: true, get: function () { return 200; } });
         Object.defineProperty(xhr, 'responseText', { configurable: true, get: function () { return bodyStr; } });
+        Object.defineProperty(xhr, 'response', { configurable: true, get: function () { return bodyStr; } });
         xhr.onreadystatechange && xhr.onreadystatechange();
         xhr.onload && xhr.onload();
+        xhr.onloadend && xhr.onloadend();
       }, 0);
       return;
     }
