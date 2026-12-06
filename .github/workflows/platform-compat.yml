@@ -33,6 +33,17 @@ jobs:
         run: npm ci
       - name: Install sword-server dependencies
         run: npm ci --prefix sword-server
+      - name: Validate Windows installer PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens = $null
+          $errors = $null
+          [System.Management.Automation.Language.Parser]::ParseFile('scripts/install.ps1', [ref]$tokens, [ref]$errors) > $null
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_ }
+            exit 1
+          }
       - name: Run root test suite
         run: npm test
 
