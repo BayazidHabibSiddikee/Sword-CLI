@@ -1,6 +1,6 @@
 # SwordCLI — Setup Guide
 
-> Release target: complete source-based platform preview on Windows, macOS, and Linux with Node.js 22+. The Platform Compatibility workflow tests clean installs, test suites, production builds, and startup on all three operating systems. Do not treat the separate Electron desktop shell as a supported installer in this source release.
+> Release target: source-based platform preview on Windows, macOS, and Linux with Node.js 22+. The cross-platform workflow installs root dependencies and runs the root test suite on all three operating systems. The companion API/web production build and full-stack startup smoke currently run on Linux only; a passing root test matrix does not prove every optional integration is supported on every OS. The separate Electron desktop shell is not a supported installer in this source release.
 
 ## Requirements
 
@@ -106,6 +106,13 @@ sword --mode iot         # IoT: MQTT, BLE, serial, ESP32
 sword --mode sysadmin    # Linux admin: docker, kubectl, ansible
 sword --mode robotics    # ROS2, Gazebo, mechatronics
 ```
+
+## Platform notes
+
+- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The current command sandbox has no Windows backend, so `run_command` is not OS-sandboxed on Windows; review commands carefully and rely on the normal approval boundary.
+- **macOS:** serial discovery uses `/dev/cu.*` and `/dev/tty.*`; port diagnostics use the platform `stty -f` form. The optional Seatbelt `sandbox-exec` backend is best-effort and may be unavailable on newer macOS releases.
+- **Linux:** serial discovery supports ttyUSB/ttyACM/ttyS and `/dev/serial/by-id`; udev metadata is available when `udevadm` is installed.
+- Optional engineering tools (ROS 2, KiCad, FreeCAD, ESP tooling, browser automation, etc.) still depend on vendor-supported OS and architecture builds. A successful Node test run does not mean those tools are installed.
 
 ## 8. Troubleshooting
 
