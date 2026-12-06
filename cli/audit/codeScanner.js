@@ -25,7 +25,7 @@ const RULES = [
   {
     id: 'SWORD001', title: 'Possible hardcoded credential', severity: 'high',
     category: 'secrets', confidence: 'medium',
-    regex: /(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|password|passwd|secret)\\s*[:=]\\s*(?:(['"])([^'"\\n]{12,})\\1|([A-Za-z0-9_\\-\\/+=]{16,}))/i,
+    regex: /(?:api[_-]?key|client[_-]?secret|access[_-]?token|auth[_-]?token|password|passwd|secret)\s*[:=]\s*(?:(['"])([^'"\n]{12,})\1|([A-Za-z0-9_\-\/+=]{16,}))/i,
     remediation: 'Move the credential to a secret manager or environment variable, rotate it if real, and remove it from repository history.'
   },
   {
