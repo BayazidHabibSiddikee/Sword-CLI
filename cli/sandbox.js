@@ -26,6 +26,8 @@
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 
 const run = promisify(execFile);
 const PROBE_TIMEOUT = 1500;
@@ -35,6 +37,7 @@ export const CAPABILITIES = [
   { kind: 'bwrap', probe: 'bwrap', probeArgs: ['--version'], platforms: ['linux'] },
   { kind: 'firejail', probe: 'firejail', probeArgs: ['--version'], platforms: ['linux'] },
   { kind: 'sandbox-exec', probe: 'sandbox-exec', probeArgs: ['-h'], platforms: ['darwin'] },
+  { kind: 'windows-sandbox', probe: 'WindowsSandbox.exe', probeArgs: [], platforms: ['win32'] },
   { kind: 'none', probe: null, probeArgs: [] }
 ];
 
@@ -52,9 +55,14 @@ export function resetDetection() {
   downgradedFrom = null;
 }
 
-async function available(capability, probeImpl) {
+export function windowsSandboxPath(env = process.env) {
+  return join(env.SystemRoot || env.WINDIR || 'C:\\Windows', 'System32', 'WindowsSandbox.exe');
+}
+
+async function available(capability, probeImpl, env = process.env) {
   if (capability.kind === 'none') return true;
   if (typeof probeImpl === 'function') return Boolean(await probeImpl(capability.kind));
+  if (capability.kind === 'windows-sandbox') return existsSync(windowsSandboxPath(env));
   try {
     await run(capability.probe, capability.probeArgs, { timeout: PROBE_TIMEOUT, maxBuffer: 64 * 1024 });
     return true;
@@ -79,7 +87,6 @@ export async function detect({ env = process.env, platform = process.platform, p
   if (cache.has(key)) return cache.get(key);
   const base = { kind: 'none', reason: 'no sandbox available; run_command is unsandboxed' };
   const remember = value => (cache.set(key, value), value);
-  if (platform === 'win32') return remember({ kind: 'none', reason: 'Windows has no supported sandbox backend' });
   const chain = CAPABILITIES.filter(c => !c.platforms || c.platforms.includes(platform));
   if (forced !== 'auto') {
     const chosen = CAPABILITIES.find(c => c.kind === forced);
@@ -88,16 +95,21 @@ export async function detect({ env = process.env, platform = process.platform, p
     if (chosen.platforms && !chosen.platforms.includes(platform)) {
       return remember({ ...base, reason: `SWORDCLI_SANDBOX=${forced} is not supported on ${platform}` });
     }
-    if (await available(chosen, probeImpl)) return remember({ kind: chosen.kind, reason: `forced by SWORDCLI_SANDBOX=${forced}` });
+    if (await available(chosen, probeImpl, env)) return remember({ kind: chosen.kind, reason: `forced by SWORDCLI_SANDBOX=${forced}` });
     return remember({ ...base, reason: `SWORDCLI_SANDBOX=${forced} requested but ${chosen.probe} is not usable` });
   }
   for (const capability of chain) {
     if (!capability.probe) break;
-    if (await available(capability, probeImpl)) {
+    if (await available(capability, probeImpl, env)) {
       return remember({ kind: capability.kind, reason: `${capability.probe} available` });
     }
   }
-  return remember({ ...base, reason: platform === 'darwin' ? 'sandbox-exec is not installed' : 'neither bwrap nor firejail is installed' });
+  const reason = platform === 'darwin'
+    ? 'sandbox-exec is not installed'
+    : platform === 'win32'
+      ? 'Windows Sandbox is not installed or enabled; run_command is unsandboxed'
+      : 'neither bwrap nor firejail is installed';
+  return remember({ ...base, reason });
 }
 
 /**
@@ -145,6 +157,13 @@ export function buildArgv({ kind, cwd, command, args = [], network = 'deny', wri
     argv.push(command, ...args);
     return { command: 'firejail', args: argv, meta: { kind: 'firejail', sandboxed: true, network: allowNet ? 'allow' : 'none', writable: allow, cwd } };
   }
+  if (kind === 'windows-sandbox') {
+    return {
+      command,
+      args: [...args],
+      meta: { kind: 'windows-sandbox', sandboxed: true, network: 'none', writable: [cwd], cwd },
+    };
+  }
   if (kind === 'sandbox-exec') {
     // macOS seatbelt: deny everything by default, allow reads broadly and writes
     // only inside the allowlist. Paths are JSON-quoted so spaces survive.
@@ -168,6 +187,9 @@ const NOTICES = {
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and there is no seccomp filter.',
   'sandbox-exec': 'Sandboxed (sandbox-exec): writes confined to the project directory, no network by default. '
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and no CPU or memory limit is enforced.',
+  'windows-sandbox': 'Sandboxed (Windows Sandbox VM): networking, clipboard, printers, audio and video redirection are disabled. '
+    + 'Only the project workspace is mounted writable; changes there persist on the host. Executable tool folders are read-only, '
+    + 'the host user profile is not mounted, and the command runs in a disposable Windows VM.',
   none: 'NOT SANDBOXED: the command runs with your full permissions and network access.'
 };
 
@@ -175,7 +197,7 @@ const NOTICES = {
 export function describe(capability, { writable = [], network = 'deny' } = {}) {
   const kind = typeof capability === 'string' ? capability : capability?.kind ?? 'none';
   const allow = [...new Set([...(Array.isArray(writable) ? writable : [])].filter(Boolean))];
-  const sandboxed = kind === 'bwrap' || kind === 'firejail' || kind === 'sandbox-exec';
+  const sandboxed = kind === 'bwrap' || kind === 'firejail' || kind === 'sandbox-exec' || kind === 'windows-sandbox';
   return {
     mode: kind,
     network: kind === 'none' ? 'inherit' : (network === 'allow' ? 'allow' : 'none'),
