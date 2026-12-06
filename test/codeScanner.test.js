@@ -12,6 +12,7 @@ test('scanCodebase detects common source security patterns and redacts credentia
   try {
     writeFileSync(join(root, 'app.js'), [
       "const API_KEY = 'sk_live_very_secret_value_123';",
+      'ACCESS_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz123456',
       'const tls = { rejectUnauthorized: false };',
       'eval(userInput);',
       ''
@@ -22,7 +23,8 @@ test('scanCodebase detects common source security patterns and redacts credentia
     assert.ok(report.findings.some(item => item.id === 'SWORD003'));
     assert.ok(report.findings.some(item => item.id === 'SWORD004'));
     assert.ok(!JSON.stringify(report).includes('sk_live_very_secret_value_123'));
-    assert.ok(report.findings.some(item => item.evidence.includes('[REDACTED]')));
+    assert.ok(!JSON.stringify(report).includes('ghp_abcdefghijklmnopqrstuvwxyz123456'));
+    assert.ok(report.findings.filter(item => item.id === 'SWORD001').every(item => item.evidence.includes('[REDACTED]')));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
