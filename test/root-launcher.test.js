@@ -3,20 +3,14 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { createServer } from 'node:http';
 
-const root = fileURLToPath(new URL('../', import.meta.url)).replace(/[\\/]+$/, '');
-const npmArgs = ['run', '--silent', 'sword', '--'];
-const npmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+const root = fileURLToPath(new URL('../', import.meta.url));
 async function sword(args, env = {}) {
-  // Call npm's JS entry point directly on Windows. Spawning npm.cmd through a
-  // shell splits arguments containing spaces unless they are re-quoted manually.
-  const executable = process.platform === 'win32' ? process.execPath : 'npm';
-  const commandArgs = process.platform === 'win32' ? [npmCli, ...npmArgs, ...args] : [...npmArgs, ...args];
-  const child = spawn(executable, commandArgs, {
+  const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
     cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
-    shell: false
+    // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
+    shell: process.platform === 'win32'
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
@@ -31,46 +25,75 @@ test('root npm run sword forwards --help to the CLI', async () => {
   assert.match(result.stdout, /--mode\s+MODE/);
 });
 test('root launcher preserves project cwd and forwards task arguments', async t => {
-  let received, saved;
-  const session = { id: '00000000-0000-4000-8000-000000000001', revision: 0, workdir: root.replace(/[\\/]+$/, ''), model: 'fixture', tool_allow: null, tool_deny: '[]' };
+  let created, received;
+  const session = {
+    id: '00000000-0000-4000-8000-000000000001',
+    title: 'SwordCLI session',
+    workdir: root.replace(/\/$/, ''),
+    mode: 'marketing-video',
+    model: 'fixture',
+  };
+  const messages = [];
   const server = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
+    if (req.method === 'POST' && req.url === '/api/agent/sessions') {
+      created = JSON.parse(body);
+      res.writeHead(201, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ success: true, data: session }));
+      return;
+    }
+    if (req.method === 'GET' && req.url === `/api/agent/sessions/${session.id}?limit=5000`) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({
+        success: true,
+        data: {
+          ...session,
+          recentMessages: messages.map((message, index) => ({
+            ...message, id: index + 1, session_id: session.id, seq: index + 1,
+            tool_calls: null, tool_call_id: null, name: null,
+          })),
+        },
+      }));
+      return;
+    }
+    if (req.method === 'POST' && req.url === `/api/agent/sessions/${session.id}/messages`) {
+      received = JSON.parse(body);
+      messages.push(
+        { role: 'user', content: received.content },
+        { role: 'assistant', content: 'Launcher works' },
+      );
+      res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+      res.end([
+        `data: ${JSON.stringify({ type: 'token', delta: 'Launcher works' })}\n\n`,
+        `data: ${JSON.stringify({ type: 'done', text: 'Launcher works', turns: 1 })}\n\n`,
+      ].join(''));
+      return;
+    }
     res.setHeader('Content-Type', 'application/json');
-    if (req.url === '/api/agent/sessions' && req.method === 'POST') {
-      res.end(JSON.stringify({ success: true, data: session })); return;
-    }
-    if (req.url === `/api/agent/sessions/${session.id}/history` && req.method === 'PUT') {
-      saved = JSON.parse(body);
-      const messages = saved.messages.map((m, i) => ({ ...m, seq: i + 1, tool_calls: m.tool_calls ? JSON.stringify(m.tool_calls) : null }));
-      res.end(JSON.stringify({ success: true, data: { session: { ...session, revision: 1 }, messages } })); return;
-    }
-    if (req.url === `/api/agent/sessions/${session.id}/history`) {
-      const messages = [{ seq: 1, role: 'assistant', content: 'Project memory', tool_calls: null, tool_call_id: null, name: null }];
-      res.end(JSON.stringify({ success: true, data: { session, messages } })); return;
-    }
-    if (req.url === '/v1/models') {
+    if (!body || req.url.startsWith('/v1/models')) {
       res.end(JSON.stringify({ object: 'list', data: [] })); return;
     }
-    if (req.url === '/v1/chat/completions') {
-      received = JSON.parse(body);
-      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Launcher works' } }] })); return;
-    }
-    res.writeHead(404); res.end(JSON.stringify({ success: false, error: 'not found' }));
+    res.writeHead(404);
+    res.end('{}');
   });
-  server.listen(3101, '127.0.0.1');
+  server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const result = await sword(['--mode', 'marketing-video', '--prompt', 'Plan a campaign', '--json'], {
-    SWORD_API_PORT: '3101',
-    SWORD_BACKEND_PORT: '3101',
-    SWORD_WEB_PORT: '3101',
-    SWORDCLI_BASE_URL: 'http://127.0.0.1:3101/v1', SWORDCLI_TOKEN: 'fixture', OPENAI_MODEL: 'fixture'
+    OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+    SWORD_API_PORT: String(server.address().port),
+    SWORD_BACKEND_PORT: String(server.address().port),
+    SWORD_WEB_PORT: String(server.address().port),
+    OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture'
   });
   assert.equal(result.code, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).response, 'Launcher works', result.stderr);
-  assert.ok(received.messages[0].content.includes(`Project directory: ${root.replace(/\/$/, '')}\n`));
-  assert.match(received.messages[0].content, /marketing-video/);
-  assert.equal(received.messages.at(-1).content, 'Plan a campaign');
-  assert.equal(saved?.messages.at(-1).content, 'Launcher works', 'default launch must persist a web-visible session');
+  assert.equal(JSON.parse(result.stdout).response, 'Launcher works');
+  assert.equal(created.workdir, root.replace(/\/$/, ''));
+  assert.equal(created.mode, 'marketing-video');
+  assert.deepEqual(received, { content: 'Plan a campaign' });
+  assert.deepEqual(messages.slice(-2), [
+    { role: 'user', content: 'Plan a campaign' },
+    { role: 'assistant', content: 'Launcher works' },
+  ]);
 });

@@ -7,7 +7,7 @@
 import { getDb } from '../db/index.js';
 import type { ChatMessage, ChatToolCall, ChatToolDefinition } from '@swordcli/shared/types.js';
 import { runLlmTurn, type AgentStreamEvent } from './llm.js';
-import { catalogForSession, findTool, executeToolCall, MAX_TOOL_RESULT_CHARS } from './registry.js';
+import { catalogForSession, findTool, executeToolCall, MAX_TOOL_RESULT_CHARS, toolRequiresApproval } from './registry.js';
 import { loadMemoryPromptBlock } from './tools/memory.js';
 import { characterSystemBlock, voiceForCharacter } from './characters.js';
 import {
@@ -15,7 +15,7 @@ import {
 } from './types.js';
 
 export const DEFAULT_SYSTEM_PROMPT = [
-  'You are SwordCLI\'s coding agent. You work inside a single sandboxed working directory (the session workdir).',
+  'You are SwordCLI\'s agent. You work inside a single sandboxed working directory (the session workdir).',
   'You have a detailed tool catalog below. Follow the tool schemas exactly.',
   'Guidelines:',
   '- Inspect before changing: use read_file / list_dir / search_file to understand the target before edit_file or write_file.',
@@ -52,10 +52,10 @@ export interface RunAgentTurnOptions {
   signal: AbortSignal;
   /** Stream an event as it happens (SSE / TUI / UI). */
   onEvent: (ev: AgentSseEvent) => void;
+  /** Must explicitly approve tools classified as potentially mutating. */
+  approveTool?: (tool: { id: string; name: string; arguments: Record<string, unknown> }) => Promise<boolean>;
   /** Skip MCP tools in the catalog (tests). */
   includeMcp?: boolean;
-  /** Disable tool execution for text-only web/scheduled turns. */
-  toolsEnabled?: boolean;
   /** Inject a stub LLM (tests). Defaults to the router-backed runner. */
   llm?: LlmRunner;
 }
@@ -70,10 +70,14 @@ export interface RunAgentTurnSummary {
  *  workdir + memory bank. */
 export function buildSystemPrompt(session: AgentSessionRow): string {
   const base = session.system_prompt?.trim() || DEFAULT_SYSTEM_PROMPT;
+  const modeGuidance = session.mode === 'marketing-video'
+    ? 'Session mode: marketing-video. Focus on campaign strategy, scripts, storyboards, and production planning; use tools when they are relevant to the request.'
+    : 'Session mode: coding. Focus on software engineering tasks and verify code changes with appropriate checks.';
   const memory = loadMemoryPromptBlock();
   const character = characterSystemBlock(session.character || null);
   return [
     base,
+    modeGuidance,
     character,
     '',
     `## Environment`,
@@ -164,7 +168,7 @@ export async function runAgentTurn(opts: RunAgentTurnOptions): Promise<RunAgentT
     ...loadHistory(sessionRow.id),
   ];
 
-  const catalog = opts.toolsEnabled === false ? [] : catalogForSession(sessionRow, includeMcp);
+  const catalog = catalogForSession(sessionRow, includeMcp);
   const tools: ChatToolDefinition[] = catalog.map((t) => ({
     type: 'function',
     function: {
@@ -268,7 +272,17 @@ export async function runAgentTurn(opts: RunAgentTurnOptions): Promise<RunAgentT
       });
 
       const tool = findTool(catalog, name);
-      const result = await executeToolCall(tool, rawArgs, toolContext, name);
+      let result;
+      if (toolRequiresApproval(tool)) {
+        const approved = opts.approveTool
+          ? await opts.approveTool({ id: call.id, name, arguments: safeParseArgs(rawArgs) })
+          : false;
+        result = approved
+          ? await executeToolCall(tool, rawArgs, toolContext, name)
+          : { ok: false, text: `Approval denied or unavailable for tool "${name}". No action was taken.` };
+      } else {
+        result = await executeToolCall(tool, rawArgs, toolContext, name);
+      }
       const truncated = result.text.length >= MAX_TOOL_RESULT_CHARS;
 
       onEvent({

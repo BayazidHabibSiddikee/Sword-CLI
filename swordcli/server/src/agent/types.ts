@@ -6,6 +6,7 @@ export interface AgentSessionRow {
   id: string;
   title: string | null;
   workdir: string;
+  mode: string;
   model: string | null;
   system_prompt: string | null;
   max_turns: number;
@@ -16,7 +17,6 @@ export interface AgentSessionRow {
   voice: string;
   created_at: string;
   updated_at: string;
-  revision: number;
 }
 
 export interface AgentMessageRow {
@@ -76,6 +76,7 @@ export type AgentSseEvent =
   | { type: 'start'; turn: number }
   | { type: 'token'; delta: string }
   | { type: 'tool_call'; id: string; name: string; arguments: Record<string, unknown> }
+  | { type: 'approval_required'; requestId: string; id: string; name: string; arguments: Record<string, unknown> }
   | { type: 'tool_result'; id: string; ok: boolean; preview: string; truncated: boolean }
   | { type: 'done'; text: string; turns: number }
   | { type: 'error'; error: string; hint?: string };
@@ -85,6 +86,7 @@ export type AgentSseEvent =
 export interface AgentSessionConfig {
   title?: string;
   workdir: string;
+  mode?: string;
   model?: string | null;
   systemPrompt?: string | null;
   maxTurns?: number;

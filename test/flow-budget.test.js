@@ -23,9 +23,8 @@ import * as checkpoints from '../cli/checkpoint.js';
 import { PLACEHOLDER_MARK, isPlaceholder } from '../cli/historyArchive.js';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
-const isMacOS = process.platform === 'darwin';
 const run = promisify(execFile);
-const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 const answer = content => ({ choices: [{ message: { role: 'assistant', content } }] });
 const NOTICE = '[Context limit reached — oldest turns dropped. Use /status to see the current budget.]';
 
@@ -137,7 +136,7 @@ test('an over-budget request is projected, degraded and announced before the wir
 });
 
 // ── 2. /status: tokens vs. budget + workspace diff ────────────────────────────
-test('/status shows tokens used vs. budget and the workspace diff', { skip: hasPty ? false : '`script` is required for a PTY' }, async t => {
+test('/status shows tokens used vs. budget and the workspace diff', { skip: hasPty ? false : 'util-linux `script` is required for a PTY' }, async t => {
   const cwd = await tempDir('flow-status-');
   t.after(() => rm(cwd, { recursive: true, force: true }));
   await git(cwd, ['init', '-q', '.']);
@@ -164,7 +163,7 @@ test('/status shows tokens used vs. budget and the workspace diff', { skip: hasP
   await repl.wait(/Session closed by Ctrl\+D/);
 });
 
-test('/status outside a git repo shows the budget line and no workspace diff', { skip: hasPty ? false : '`script` is required for a PTY' }, async t => {
+test('/status outside a git repo shows the budget line and no workspace diff', { skip: hasPty ? false : 'util-linux `script` is required for a PTY' }, async t => {
   const cwd = await tempDir('flow-status-nogit-');
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const base = await provider(t);
@@ -244,10 +243,7 @@ test('archiving keeps the placeholder stub so a resumed session is honest', asyn
 // ── PTY helper (same pattern as test/tui-persistence.test.js) ─────────────────
 class Repl {
   constructor(opts = {}) {
-    const scriptArgs = isMacOS
-      ? ['-q', '/dev/null', process.execPath, CLI]
-      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'];
-    this.child = spawn('script', scriptArgs, {
+    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd: opts.cwd,
       env: { ...process.env, SWORD_BUDGET_TOKENS: '', ...(opts.env || {}) },
       stdio: ['pipe', 'pipe', 'pipe']

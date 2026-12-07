@@ -73,7 +73,7 @@ async function toolNode(state, config) {
       const args = typeof tc.args === 'string' ? JSON.parse(tc.args) : tc.args;
       let output;
       if (executor && typeof executor === 'function') {
-        output = await executor(tc.name, args);
+        throw new Error('Legacy tool execution is disabled; use SwordCLI with the approval-gated agent runtime');
       } else {
         output = JSON.stringify({ error: `No executor registered for tool: ${tc.name}` });
       }

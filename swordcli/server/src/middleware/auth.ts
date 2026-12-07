@@ -46,37 +46,6 @@ export const requireSessionAuth: RequestHandler = (req, res, next) => {
   next();
 };
 
-
-/**
- * Refuse accidental public binds unless the remote authentication flow is
- * explicitly enabled and protected initial-owner setup is configured.
- */
-export function assertRemoteBindSafety(host: string, env: NodeJS.ProcessEnv = process.env): void {
-  const normalized = host.trim().toLowerCase().replace(/^\[|\]$/g, '').replace(/\.$/, '');
-  const octets = normalized.split('.').map(Number);
-  const ipv4Loopback = octets.length === 4 &&
-    octets.every(value => Number.isInteger(value) && value >= 0 && value <= 255) &&
-    octets[0] === 127;
-  const loopback = normalized === 'localhost' ||
-    normalized === '::1' ||
-    normalized === '0:0:0:0:0:0:0:1' ||
-    ipv4Loopback ||
-    /^::ffff:127(?:\.\d{1,3}){3}$/.test(normalized);
-
-  if (loopback) return;
-  if (env.SWORD_REMOTE_ACCESS !== '1') {
-    throw new Error(
-      'Refusing to bind the companion API to public/interface address "' + host + '" while SWORD_REMOTE_ACCESS is disabled. ' +
-      'Keep HOST on loopback or explicitly enable the authenticated remote API with SWORD_REMOTE_ACCESS=1.',
-    );
-  }
-  if (Buffer.byteLength(env.SWORD_SETUP_TOKEN ?? '', 'utf8') < 32) {
-    throw new Error(
-      'Remote API binding requires SWORD_SETUP_TOKEN to contain at least 32 characters so the initial owner account cannot be claimed by an unauthenticated visitor.',
-    );
-  }
-}
-
 export function remoteAccessEnabled(): boolean {
   return process.env.SWORD_REMOTE_ACCESS === '1';
 }

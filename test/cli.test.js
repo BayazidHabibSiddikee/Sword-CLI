@@ -3,10 +3,7 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { fileURLToPath } from 'node:url';
 import { runTurn, providerConfig } from '../cli/agent.js';
-
-const cliEntry = fileURLToPath(new URL('../cli/flow.js', import.meta.url));
 
 const answer = content => ({ choices: [{ message: { role: 'assistant', content } }] });
 
@@ -54,7 +51,7 @@ test('CLI one-shot uses a real local HTTP endpoint and emits JSON', async t => {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  const child = spawn(process.execPath, [cliEntry, '--prompt', 'hello', '--json'], {
+  const child = spawn(process.execPath, [new URL('../cli/flow.js', import.meta.url).pathname, '--prompt', 'hello', '--json'], {
     env: { ...process.env, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'test' }
   });
   let stdout = '', stderr = '';

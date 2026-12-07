@@ -6,6 +6,7 @@ export interface AgentSession {
   id: string
   title: string | null
   workdir: string
+  mode: string
   model: string | null
   system_prompt: string | null
   max_turns: number
@@ -43,6 +44,7 @@ export interface AgentToolInfo {
   name: string
   description: string
   source: string
+  approvalRequired: boolean
 }
 
 export interface AgentCharacter {
@@ -66,6 +68,7 @@ export async function listSessions(): Promise<{ sessions: AgentSession[]; total:
 
 export async function createSession(body: {
   workdir: string
+  mode?: string
   title?: string
   model?: string | null
   systemPrompt?: string | null
@@ -80,8 +83,8 @@ export async function createSession(body: {
 }
 
 export async function getSession(id: string): Promise<AgentSession & { recentMessages: AgentMessageRow[] }> {
-  return apiFetch<{ data: { session: AgentSession; messages: AgentMessageRow[] } }>(`/api/agent/sessions/${id}/history`)
-    .then((r) => ({ ...r.data.session, recentMessages: r.data.messages }))
+  return apiFetch<{ data: AgentSession & { recentMessages: AgentMessageRow[] } }>(`/api/agent/sessions/${id}?limit=5000`)
+    .then((r) => r.data)
 }
 
 export async function patchSession(
@@ -89,6 +92,7 @@ export async function patchSession(
   body: {
     title?: string
     workdir?: string
+    mode?: string
     model?: string | null
     systemPrompt?: string | null
     maxTurns?: number
@@ -136,6 +140,7 @@ export type AgentSseEvent =
   | { type: 'start'; turn: number }
   | { type: 'token'; delta: string }
   | { type: 'tool_call'; id: string; name: string; arguments: Record<string, unknown> }
+  | { type: 'approval_required'; requestId: string; id: string; name: string; arguments: Record<string, unknown> }
   | { type: 'tool_result'; id: string; ok: boolean; preview: string; truncated: boolean }
   | { type: 'done'; text: string; turns: number }
   | { type: 'error'; error: string; hint?: string }
@@ -175,6 +180,7 @@ export function streamMessage(
       if ((err as Error).name !== 'AbortError') onEvent({ type: 'error', error: String((err as Error).message) })
       return
     }
+
     if (!res.ok || !res.body) {
       const text = await res.text().catch(() => '')
       onEvent({ type: 'error', error: `HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}` })
@@ -208,4 +214,16 @@ export function streamMessage(
   })()
 
   return { abort: () => controller.abort(), done }
+}
+
+export async function resolveApproval(
+  sessionId: string,
+  requestId: string,
+  toolCallId: string,
+  approved: boolean,
+): Promise<void> {
+  await apiFetch(`/api/agent/sessions/${sessionId}/approvals`, {
+    method: 'POST',
+    body: JSON.stringify({ requestId, toolCallId, approved }),
+  })
 }

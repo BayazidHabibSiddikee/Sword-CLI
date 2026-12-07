@@ -16,17 +16,17 @@ import chalk from 'chalk';
 // ── Color palette (OpenClaude-style, adapted to chalk) ────────────────────────
 
 export const color = {
-  primary: chalk.hex('#60A5FA').bold,
+  primary: chalk.blueBright,
   success: chalk.green,
   warning: chalk.yellow,
   error: chalk.red,
   muted: chalk.gray,
-  accent: chalk.hex('#60A5FA'),
-  toolCall: chalk.hex('#3B82F6').bold,
+  accent: chalk.cyan,
+  toolCall: chalk.magenta.bold,
   toolResult: chalk.green,
   toolError: chalk.red.bold,
   toolTiming: chalk.dim,
-  border: chalk.hex('#263B5B'),
+  border: chalk.dim.blue,
   heading: chalk.bold.white,
   label: chalk.dim,
   value: chalk.white,

@@ -1,36 +1,7 @@
-
-describe('remote API bind safety', () => {
-  it('allows loopback addresses without remote authentication', () => {
-    expect(() => assertRemoteBindSafety('127.0.0.1', {})).not.toThrow();
-    expect(() => assertRemoteBindSafety('127.10.20.30', {})).not.toThrow();
-    expect(() => assertRemoteBindSafety('[::1]', {})).not.toThrow();
-    expect(() => assertRemoteBindSafety('localhost', {})).not.toThrow();
-  });
-
-  it('rejects public binds unless remote authentication is explicitly enabled', () => {
-    expect(() => assertRemoteBindSafety('0.0.0.0', {}))
-      .toThrow(/SWORD_REMOTE_ACCESS is disabled/);
-    expect(() => assertRemoteBindSafety('::', { SWORD_REMOTE_ACCESS: '1' }))
-      .toThrow(/SWORD_SETUP_TOKEN/);
-  });
-
-  it('requires a strong setup token before allowing remote owner setup', () => {
-    expect(() => assertRemoteBindSafety('0.0.0.0', {
-      SWORD_REMOTE_ACCESS: '1',
-      SWORD_SETUP_TOKEN: 'too-short',
-    })).toThrow(/at least 32 characters/);
-    expect(() => assertRemoteBindSafety('0.0.0.0', {
-      SWORD_REMOTE_ACCESS: '1',
-      SWORD_SETUP_TOKEN: 's'.repeat(32),
-    })).not.toThrow();
-  });
-});
-
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Server } from 'node:http';
 import { createApp } from '../../app.js';
 import { getDb, initDb } from '../../db/index.js';
-import { assertRemoteBindSafety } from '../../middleware/auth.js';
 
 let server: Server;
 let base: string;

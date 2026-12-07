@@ -25,7 +25,7 @@ export function toolLine(name, info = {}) {
   if (typeof ms === 'number' && Number.isFinite(ms)) parts.push(`${chalk.dim(`${Math.round(ms)}ms`)}`);
   if (typeof summary === 'string' && summary.length > 0) {
     const flat = summary.replace(/\s+/g, ' ').trim();
-    parts.push(flat.length > SUMMARY_LIMIT ? chalk.hex('#60A5FA')(`${flat.slice(0, SUMMARY_LIMIT - 3)}...`) : chalk.hex('#60A5FA')(flat));
+    parts.push(flat.length > SUMMARY_LIMIT ? chalk.cyan(`${flat.slice(0, SUMMARY_LIMIT - 3)}...`) : chalk.cyan(flat));
   }
   return parts.join(' ');
 }
@@ -100,7 +100,7 @@ export function approvePrompt(proposal) {
   // one header plus one diff block per file, so the user approves the batch or
   // nothing — never file-by-file.
   if (batch === true && Array.isArray(before) && before.length) {
-    lines.push(`  ${chalk.hex('#3B82F6').bold(`apply ${before.length} file(s) as one atomic batch`)}`);
+    lines.push(`  ${chalk.magenta.bold(`apply ${before.length} file(s) as one atomic batch`)}`);
     for (const change of before) {
       if (change?.full) lines.push(`  ${chalk.dim(String(change.full))}`);
       else if (change?.path) lines.push(`  ${chalk.dim(String(change.path))}`);
@@ -109,20 +109,20 @@ export function approvePrompt(proposal) {
   } else if (tool === 'write_file') {
     const bytes = typeof after === 'string' ? Buffer.byteLength(after, 'utf8') : 0;
     const verb = before === null ? 'create' : 'overwrite';
-    lines.push(`  ${chalk.green.bold(verb)} ${chalk.hex('#60A5FA')(pathName)} ${chalk.yellow(`(${chalk.hex('#60A5FA')(Buffer.byteLength(after, 'utf8'))} bytes)`)}`);
+    lines.push(`  ${chalk.green.bold(verb)} ${chalk.cyan(pathName)} ${chalk.yellow(`(${chalk.cyan(Buffer.byteLength(after, 'utf8'))} bytes)`)}`);
   } else if (tool === 'edit_file') {
     const plus = before ? (after?.match(/\n/g) || []).length - (before.match(/\n/g) || []).length : 0;
     const minus = plus < 0 ? -plus : 0;
     const add = plus > 0 ? chalk.green(`+${plus}`) : '';
     const rem = minus > 0 ? chalk.red(`−${minus}`) : '';
     const delta = add || rem ? ` ${chalk.yellow(`(${add} ${rem})`)}` : '';
-    lines.push(`  ${chalk.hex('#3B82F6')('edit')} ${chalk.hex('#60A5FA')(pathName)}${delta}`);
+    lines.push(`  ${chalk.magenta('edit')} ${chalk.cyan(pathName)}${delta}`);
   } else if (tool === 'run_command') {
     const cmd = [command, ...(Array.isArray(args) ? args : [])].join(' ');
     lines.push(`  ${chalk.blue.bold('run')} ${cmd}`);
     if (timeout != null) lines.push(`  ${chalk.dim(`(timeout ${timeout}ms)`)}`);
   } else if (tool === 'save_to_rag') {
-    lines.push(`  ${chalk.blue.bold('save')} to memory: ${chalk.hex('#60A5FA')(proposal.title)} ${chalk.dim(`(${proposal.category})`)}`);
+    lines.push(`  ${chalk.blue.bold('save')} to memory: ${chalk.cyan(proposal.title)} ${chalk.dim(`(${proposal.category})`)}`);
   } else {
     lines.push(`  ${chalk.dim(`${tool}: ${JSON.stringify(proposal)}`)}`);
   }
@@ -174,7 +174,7 @@ export function markdownLite(text, interactive) {
           const inside = escaped.slice(i + 1, close);
           const after = escaped.slice(close + 1);
           parts.push(before);
-          parts.push(`${chalk.dim('`')}${chalk.hex('#60A5FA')(inside)}${chalk.dim('`')}`);
+          parts.push(`${chalk.dim('`')}${chalk.cyan(inside)}${chalk.dim('`')}`);
           i = 0;
           escaped = after;
           continue;
@@ -277,17 +277,17 @@ export function banner(opts) {
   // then clears itself and prints the static header so the terminal stays
   // copyable. Falls back to static when stdout isn't a TTY (pipes, CI).
   const frames = [
-    `  ${chalk.hex('#3B82F6')('─────────────●')}${chalk.hex('#60A5FA')('══════════════●')}  `,
-    `  ${chalk.hex('#3B82F6')(' ─────────────●')}${chalk.hex('#60A5FA')('═════════════●')}  `,
-    `  ${chalk.hex('#3B82F6')('  ─────────────●')}${chalk.hex('#60A5FA')('════════════●')}  `,
-    `  ${chalk.hex('#3B82F6')(' ─────────────●')}${chalk.hex('#60A5FA')('═════════════●')}  `,
+    `  ${chalk.yellow('─────────────●')}${chalk.cyan('══════════════●')}  `,
+    `  ${chalk.yellow(' ─────────────●')}${chalk.cyan('═════════════●')}  `,
+    `  ${chalk.yellow('  ─────────────●')}${chalk.cyan('════════════●')}  `,
+    `  ${chalk.yellow(' ─────────────●')}${chalk.cyan('═════════════●')}  `,
   ];
   const title =
-    `  ${chalk.hex('#60A5FA').bold('⚔  S W O R D C L I')}  ` +
+    `  ${chalk.yellow.bold('⚔  S W O R D C L I')}  ` +
     chalk.dim('│') +
-    `  ${chalk.hex('#60A5FA')(mode)}  ${chalk.dim('·')}  ${chalk.hex('#3B82F6')(model)}`;
+    `  ${chalk.cyan(mode)}  ${chalk.dim('·')}  ${chalk.magenta(model)}`;
   const divider = chalk.dim('  ' + '─'.repeat(56));
-  const cwdLine  = `  ${chalk.dim('dir')}   ${chalk.hex('#60A5FA')(cwd)}`;
+  const cwdLine  = `  ${chalk.dim('dir')}   ${chalk.cyan(cwd)}`;
   const sessLine = session
     ? `  ${chalk.dim('session')} ${chalk.yellow(session)}${revision != null ? chalk.dim(` rev ${revision}`) : ''}`
     : `  ${chalk.dim('session')} ${chalk.dim('ephemeral')}`;
@@ -345,7 +345,7 @@ const idleFaces = ['(•_•)', '(-_-)', '(<_<)', '(>_>)', '(^_-)', '(>_<)'];
 
 function updateFace() {
   if (isThinking) {
-    currentFace = chalk.hex('#60A5FA')(thinkingFaces[(Math.floor(tick / 4)) % thinkingFaces.length]);
+    currentFace = chalk.cyan(thinkingFaces[(Math.floor(tick / 4)) % thinkingFaces.length]);
   } else {
     if (tick % 25 === 0) {
       currentFace = Math.random() > 0.4 ? idleFaces[Math.floor(Math.random() * idleFaces.length)] : '(•_•)';

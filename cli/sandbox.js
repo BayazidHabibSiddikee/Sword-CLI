@@ -1,27 +1,31 @@
-// Optional OS-level isolation for `run_command`.
+// Optional OS-level sandboxing for `run_command`.
 //
-// Linux/macOS backends use host OS sandbox primitives (bubblewrap, firejail or
-// Seatbelt) with platform-specific limitations.
+// WHAT THIS GUARANTEES (when a capability is available):
+//   - the filesystem is read-only except for an explicit writable allowlist, which
+//     by default is exactly the project directory;
+//   - the network namespace is unshared and has no interfaces (bwrap `--unshare-all`
+//     without `--share-net`, firejail `--net=none`), so a command cannot exfiltrate;
+//   - PID namespace + `--die-with-parent`, so a killed turn cannot leave orphans;
+//   - /tmp is a fresh tmpfs, so a command cannot read or plant files there.
 //
-// Windows uses the disposable Windows Sandbox VM when the optional Windows
-// feature is installed. Its .wsb configuration disables networking and host
-// peripheral redirection, enables Protected Client (AppContainer isolation),
-// maps the project workspace writable, maps executable tool directories and
-// launcher input read-only, and uses a narrow temporary output mapping.
+// WHAT THIS DOES **NOT** GUARANTEE — read this before treating a sandboxed run as
+// untrusted-code execution:
+//   - `~/.ssh`, `~/.aws`, cloud credential files and the docker socket REMAIN READABLE.
+//     `--ro-bind / /` binds the whole root filesystem read-only, and read-only is not
+//     invisible. A sandboxed command can still exfiltrate those credentials over the
+//     inherited stdio pipes.
+//   - there is NO seccomp filter: syscalls, `ptrace`, and kernel surface are not
+//     restricted, only namespaces.
+//   - CPU/memory/PID limits are not enforced (bwrap shares the host cgroup).
+//   - when `kind === 'none'` NOTHING is enforced. That is not a weaker sandbox; it is
+//     the absence of one, and `describe()` says so in the notice shown to the user.
 //
-// A writable mapped folder is still an explicit host exposure: changes to the
-// project workspace persist on the host. Review approved commands and the mapped
-// workspace boundary. When Windows Sandbox is absent, automatic detection reports
-// `kind: 'none'`; forcing `SWORDCLI_SANDBOX=windows-sandbox` fails closed.
-//
-// No backend is a perfect security boundary. Never represent the `none` mode as
-// sandboxed, and never silently retry an unsandboxed command after a forced
-// sandbox backend fails.
+// Degradation is bwrap -> firejail -> none, and a runtime ENOENT (probe said yes, exec
+// said no) downgrades ONCE and is reported through `sandboxDowngrade` — never silently
+// re-run an unsandboxed command as if it were sandboxed.
 
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
 
 const run = promisify(execFile);
 const PROBE_TIMEOUT = 1500;
@@ -31,7 +35,6 @@ export const CAPABILITIES = [
   { kind: 'bwrap', probe: 'bwrap', probeArgs: ['--version'], platforms: ['linux'] },
   { kind: 'firejail', probe: 'firejail', probeArgs: ['--version'], platforms: ['linux'] },
   { kind: 'sandbox-exec', probe: 'sandbox-exec', probeArgs: ['-h'], platforms: ['darwin'] },
-  { kind: 'windows-sandbox', probe: 'WindowsSandbox.exe', probeArgs: [], platforms: ['win32'] },
   { kind: 'none', probe: null, probeArgs: [] }
 ];
 
@@ -49,14 +52,9 @@ export function resetDetection() {
   downgradedFrom = null;
 }
 
-export function windowsSandboxPath(env = process.env) {
-  return join(env.SystemRoot || env.WINDIR || 'C:\\Windows', 'System32', 'WindowsSandbox.exe');
-}
-
-async function available(capability, probeImpl, env = process.env) {
+async function available(capability, probeImpl) {
   if (capability.kind === 'none') return true;
   if (typeof probeImpl === 'function') return Boolean(await probeImpl(capability.kind));
-  if (capability.kind === 'windows-sandbox') return existsSync(windowsSandboxPath(env));
   try {
     await run(capability.probe, capability.probeArgs, { timeout: PROBE_TIMEOUT, maxBuffer: 64 * 1024 });
     return true;
@@ -81,6 +79,7 @@ export async function detect({ env = process.env, platform = process.platform, p
   if (cache.has(key)) return cache.get(key);
   const base = { kind: 'none', reason: 'no sandbox available; run_command is unsandboxed' };
   const remember = value => (cache.set(key, value), value);
+  if (platform === 'win32') return remember({ kind: 'none', reason: 'Windows has no supported sandbox backend' });
   const chain = CAPABILITIES.filter(c => !c.platforms || c.platforms.includes(platform));
   if (forced !== 'auto') {
     const chosen = CAPABILITIES.find(c => c.kind === forced);
@@ -89,21 +88,16 @@ export async function detect({ env = process.env, platform = process.platform, p
     if (chosen.platforms && !chosen.platforms.includes(platform)) {
       return remember({ ...base, reason: `SWORDCLI_SANDBOX=${forced} is not supported on ${platform}` });
     }
-    if (await available(chosen, probeImpl, env)) return remember({ kind: chosen.kind, reason: `forced by SWORDCLI_SANDBOX=${forced}` });
+    if (await available(chosen, probeImpl)) return remember({ kind: chosen.kind, reason: `forced by SWORDCLI_SANDBOX=${forced}` });
     return remember({ ...base, reason: `SWORDCLI_SANDBOX=${forced} requested but ${chosen.probe} is not usable` });
   }
   for (const capability of chain) {
     if (!capability.probe) break;
-    if (await available(capability, probeImpl, env)) {
+    if (await available(capability, probeImpl)) {
       return remember({ kind: capability.kind, reason: `${capability.probe} available` });
     }
   }
-  const reason = platform === 'darwin'
-    ? 'sandbox-exec is not installed'
-    : platform === 'win32'
-      ? 'Windows Sandbox is not installed or enabled; run_command is unsandboxed'
-      : 'neither bwrap nor firejail is installed';
-  return remember({ ...base, reason });
+  return remember({ ...base, reason: platform === 'darwin' ? 'sandbox-exec is not installed' : 'neither bwrap nor firejail is installed' });
 }
 
 /**
@@ -151,13 +145,6 @@ export function buildArgv({ kind, cwd, command, args = [], network = 'deny', wri
     argv.push(command, ...args);
     return { command: 'firejail', args: argv, meta: { kind: 'firejail', sandboxed: true, network: allowNet ? 'allow' : 'none', writable: allow, cwd } };
   }
-  if (kind === 'windows-sandbox') {
-    return {
-      command,
-      args: [...args],
-      meta: { kind: 'windows-sandbox', sandboxed: true, network: 'none', writable: [cwd], cwd },
-    };
-  }
   if (kind === 'sandbox-exec') {
     // macOS seatbelt: deny everything by default, allow reads broadly and writes
     // only inside the allowlist. Paths are JSON-quoted so spaces survive.
@@ -181,9 +168,6 @@ const NOTICES = {
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and there is no seccomp filter.',
   'sandbox-exec': 'Sandboxed (sandbox-exec): writes confined to the project directory, no network by default. '
     + 'Not a jail: ~/.ssh and cloud credentials stay readable, and no CPU or memory limit is enforced.',
-  'windows-sandbox': 'Sandboxed (Windows Sandbox VM): networking, clipboard, printers, audio and video redirection are disabled; Protected Client adds AppContainer isolation. '
-    + 'The project workspace is writable and changes there persist on the host; a temporary output-only folder returns stdout/stderr. '
-    + 'Executable tool folders and command input are read-only, and the host user profile is not mounted.',
   none: 'NOT SANDBOXED: the command runs with your full permissions and network access.'
 };
 
@@ -191,7 +175,7 @@ const NOTICES = {
 export function describe(capability, { writable = [], network = 'deny' } = {}) {
   const kind = typeof capability === 'string' ? capability : capability?.kind ?? 'none';
   const allow = [...new Set([...(Array.isArray(writable) ? writable : [])].filter(Boolean))];
-  const sandboxed = kind === 'bwrap' || kind === 'firejail' || kind === 'sandbox-exec' || kind === 'windows-sandbox';
+  const sandboxed = kind === 'bwrap' || kind === 'firejail' || kind === 'sandbox-exec';
   return {
     mode: kind,
     network: kind === 'none' ? 'inherit' : (network === 'allow' ? 'allow' : 'none'),

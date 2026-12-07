@@ -1,5 +1,3 @@
-import { detectPlatformCapabilities } from './platform/capabilities.js';
-
 /**
  * cli/tool-registry.js — Phase 1 tool metadata registry.
  *
@@ -73,15 +71,29 @@ export function listTools() {
 }
 
 /**
- * Detect one registered tool using PATH inspection only. No executable is run.
- * @param {string} name
+ * Check whether the tool's declared executables are actually available on PATH.
+ * Returns { available: boolean, missing: string[] }.
  */
 export async function checkAvailability(name) {
   const meta = getTool(name);
   if (!meta) return { available: false, missing: [`${name} (not registered)`] };
-  const report = await detectPlatformCapabilities({ tools: [meta] });
-  const tool = report.tools[0];
-  return { available: tool.available, missing: tool.missing, status: tool.status, platform: report.platform };
+  if (!meta.dependencies?.length) return { available: true, missing: [] };
+
+  const { execFile } = await import('node:child_process');
+  const { promisify } = await import('node:util');
+  const exec = promisify(execFile);
+
+  const missing = [];
+  for (const dep of meta.dependencies) {
+    if (dep.optional) continue;
+    try {
+      await exec(dep.executable, ['--version'], { timeout: 2000 });
+    } catch (e) {
+      // ENOENT = not installed; non-zero exit usually means it IS installed (--version may exit 1)
+      if (e.code === 'ENOENT') missing.push(dep.executable);
+    }
+  }
+  return { available: missing.length === 0, missing };
 }
 
 // ── Built-in tool registrations ───────────────────────────────────────────────
@@ -135,25 +147,20 @@ for (const tool of TOOLS) {
 }
 
 /**
- * Return a complete host/tool capability snapshot for diagnostics and agent
- * planning. Discovery data only; it never grants execution permission.
- * @param {{ categories?: string[], platform?: string, arch?: string, env?: object, probeExecutable?: Function }} options
- */
-export async function detectRegisteredToolCapabilities(options = {}) {
-  const { categories, ...detectorOptions } = options;
-  const filter = categories ? new Set(categories) : null;
-  const tools = listTools().filter(tool => !filter || filter.has(tool.category));
-  return detectPlatformCapabilities({ ...detectorOptions, tools });
-}
-
-/**
- * Backwards-compatible missing-dependency summary used by the doctor command.
- * Platform-unsupported tools are reported by detectRegisteredToolCapabilities.
+ * Run a quick availability check for tools in the given categories.
+ * Returns a summary suitable for `sword doctor`.
  * @param {string[]} categories
  */
 export async function checkCategoryAvailability(categories) {
-  const report = await detectRegisteredToolCapabilities({ categories });
-  return report.tools
-    .filter(tool => tool.status === 'missing-dependency')
-    .map(tool => ({ name: tool.name, category: tool.category, missing: tool.missing }));
+  const filter = new Set(categories);
+  const tools = listTools().filter(t => filter.has(t.category));
+  const results = [];
+  for (const tool of tools) {
+    if (!tool.dependencies?.length) continue;
+    const { available, missing } = await checkAvailability(tool.name);
+    if (!available) {
+      results.push({ name: tool.name, category: tool.category, missing });
+    }
+  }
+  return results;
 }

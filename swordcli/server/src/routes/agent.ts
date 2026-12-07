@@ -8,7 +8,6 @@
  * local host, matching every other /api/* route in this app.
  */
 import crypto from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Router } from 'express';
@@ -19,12 +18,21 @@ import { sendOk, sendError } from '../lib/envelope.js';
 import { runAgentTurn } from '../agent/loop.js';
 import { characterRoster } from '../agent/characters.js';
 import { speak } from '../agent/voice.js';
-import { catalogForSession } from '../agent/registry.js';
+import { catalogForSession, toolRequiresApproval } from '../agent/registry.js';
 import { loadMcpConfig, saveMcpConfig, closeAllMcpClients, mcpConfigPath, type McpConfig } from '../agent/mcp-client.js';
 import type { AgentSessionRow } from '../agent/types.js';
-import { isAgentSessionBusy, lockAgentSession, unlockAgentSession } from '../agent/session-lock.js';
 
 export const agentRouter = Router();
+const busySessions = new Set<string>();
+
+interface PendingToolApproval {
+  sessionId: string;
+  resolve: (approved: boolean) => void;
+}
+
+const pendingApprovals = new Map<string, PendingToolApproval>();
+const approvalKey = (sessionId: string, requestId: string, toolCallId: string): string =>
+  `${sessionId}:${requestId}:${toolCallId}`;
 
 // ---- Session config validation -------------------------------------------
 
@@ -32,6 +40,11 @@ const stringOrNull = z.string().nullable().optional();
 const sessionCreateSchema = z.object({
   title: z.string().optional(),
   workdir: z.string().min(1),
+  mode: z.enum(['coding', 'marketing-video']).optional(),
+  seedMessages: z.array(z.object({
+    role: z.enum(['user', 'assistant']),
+    content: z.string().max(100_000),
+  })).max(500).optional(),
   model: stringOrNull,
   systemPrompt: stringOrNull,
   maxTurns: z.number().int().min(1).max(50).optional(),
@@ -45,6 +58,7 @@ const sessionCreateSchema = z.object({
 const sessionPatchSchema = z.object({
   title: z.string().optional(),
   workdir: z.string().min(1).optional(),
+  mode: z.enum(['coding', 'marketing-video']).optional(),
   model: stringOrNull,
   systemPrompt: stringOrNull,
   maxTurns: z.number().int().min(1).max(50).optional(),
@@ -74,12 +88,18 @@ function publicSession(row: AgentSessionRow): Record<string, unknown> {
   return { ...row };
 }
 
+function assertIdle(sessionId: string, res: Response): boolean {
+  if (!busySessions.has(sessionId)) return true;
+  sendError(res, 409, 'Agent session already has a turn in progress', { retryable: true });
+  return false;
+}
+
 // ---- Sessions CRUD --------------------------------------------------------
 
 agentRouter.post('/sessions', (req: Request, res: Response) => {
   const parsed = sessionCreateSchema.safeParse(req.body);
   if (!parsed.success) {
-    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
+    sendError(res, 400, parsed.error.issues.map((e) => e.message).join(', '), { retryable: false });
     return;
   }
   const data = parsed.data;
@@ -88,23 +108,36 @@ agentRouter.post('/sessions', (req: Request, res: Response) => {
 
   const insert = getDb().prepare(`
     INSERT INTO agent_sessions
-      (id, title, workdir, model, system_prompt, max_turns, tool_allow, tool_deny, shell_timeout_ms, character, voice)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      (id, title, workdir, mode, model, system_prompt, max_turns, tool_allow, tool_deny, shell_timeout_ms, character, voice)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   try {
-    insert.run(
-      id,
-      data.title ?? null,
-      workdir,
-      data.model ?? null,
-      data.systemPrompt ?? null,
-      data.maxTurns ?? 10,
-      data.toolAllow ? JSON.stringify(data.toolAllow) : null,
-      JSON.stringify(data.toolDeny ?? []),
-      data.shellTimeoutMs ?? null,
-      data.character ?? null,
-      data.voice ?? '',
-    );
+    const create = getDb().transaction(() => {
+      insert.run(
+        id,
+        data.title ?? null,
+        workdir,
+        data.mode ?? 'coding',
+        data.model ?? null,
+        data.systemPrompt ?? null,
+        data.maxTurns ?? 10,
+        data.toolAllow ? JSON.stringify(data.toolAllow) : null,
+        JSON.stringify(data.toolDeny ?? []),
+        data.shellTimeoutMs ?? null,
+        data.character ?? null,
+        data.voice ?? '',
+      );
+      if (data.seedMessages?.length) {
+      const insertMessage = getDb().prepare(`
+        INSERT INTO agent_messages (session_id, seq, role, content)
+        VALUES (?, ?, ?, ?)
+      `);
+        data.seedMessages.forEach((message, index) => {
+          insertMessage.run(id, index + 1, message.role, message.content);
+        });
+      }
+    });
+    create.immediate();
   } catch (err) {
     sendError(res, 500, (err as Error).message, { retryable: true, hint: 'Database write failed' });
     return;
@@ -128,74 +161,17 @@ agentRouter.get('/sessions/:id', (req: Request, res: Response) => {
     return;
   }
   const db = getDb();
+  const parsedLimit = z.coerce.number().int().min(1).max(5000).safeParse(req.query.limit ?? 1000);
+  if (!parsedLimit.success) {
+    sendError(res, 400, 'limit must be an integer from 1 to 5000', { retryable: false });
+    return;
+  }
+  const totalMessages = (db.prepare('SELECT COUNT(*) AS n FROM agent_messages WHERE session_id = ?').get(session.id) as { n: number }).n;
   const recent = db.prepare('SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq DESC LIMIT ?').all(
     session.id,
-    50,
+    parsedLimit.data,
   ) as import('../agent/types.js').AgentMessageRow[];
-  sendOk(res, { ...publicSession(session), recentMessages: recent.reverse() });
-});
-
-// Full transcript bridge used by the TUI. Both interfaces share agent_messages;
-// optimistic revisions prevent a stale terminal from overwriting a web turn.
-agentRouter.get('/sessions/:id/history', (req: Request, res: Response) => {
-  const session = getSessionRow(req.params.id as string);
-  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
-  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
-  const messages = getDb().prepare(
-    'SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC'
-  ).all(session.id);
-  sendOk(res, { session: publicSession(session), messages });
-});
-
-const historyMessageSchema = z.object({
-  role: z.enum(['system', 'developer', 'user', 'assistant', 'tool']),
-  content: z.union([z.string(), z.null()]).optional(),
-  tool_calls: z.array(z.unknown()).optional(),
-  tool_call_id: z.string().optional(),
-  name: z.string().optional(),
-}).passthrough();
-
-agentRouter.put('/sessions/:id/history', (req: Request, res: Response) => {
-  const session = getSessionRow(req.params.id as string);
-  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
-  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
-  const parsed = z.object({
-    revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1),
-    messages: z.array(historyMessageSchema).max(2000),
-  }).safeParse(req.body);
-  if (!parsed.success) {
-    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
-    return;
-  }
-  const { revision, messages } = parsed.data;
-  if (Buffer.byteLength(JSON.stringify(messages), 'utf8') > 1024 * 1024) {
-    sendError(res, 413, 'Session history exceeds 1MB', { retryable: false });
-    return;
-  }
-  const db = getDb();
-  const replace = db.transaction(() => {
-    const current = getSessionRow(session.id);
-    if (!current || current.revision !== revision) return false;
-    db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
-    const insert = db.prepare(`
-      INSERT INTO agent_messages (session_id, seq, role, content, tool_calls, tool_call_id, name)
-      VALUES (?, ?, ?, ?, ?, ?, ?)
-    `);
-    messages.forEach((message, index) => {
-      const role = message.role === 'developer' ? 'system' : message.role;
-      insert.run(
-        session.id, index + 1, role, typeof message.content === 'string' ? message.content : '',
-        message.tool_calls?.length ? JSON.stringify(message.tool_calls) : null,
-        message.tool_call_id ?? null, message.name ?? null,
-      );
-    });
-    db.prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
-    return true;
-  }).immediate();
-  if (!replace) { sendError(res, 409, 'Session revision conflict; reload the latest history before saving'); return; }
-  const updated = getSessionRow(session.id)!;
-  const saved = db.prepare('SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC').all(session.id);
-  sendOk(res, { session: publicSession(updated), messages: saved });
+  sendOk(res, { ...publicSession(session), recentMessages: recent.reverse(), totalMessages });
 });
 
 agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
@@ -204,13 +180,10 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
     sendError(res, 404, 'Agent session not found');
     return;
   }
-  if (isAgentSessionBusy(session.id)) {
-    sendError(res, 409, 'Agent session is currently running');
-    return;
-  }
+  if (!assertIdle(session.id, res)) return;
   const parsed = sessionPatchSchema.safeParse(req.body);
   if (!parsed.success) {
-    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
+    sendError(res, 400, parsed.error.issues.map((e) => e.message).join(', '), { retryable: false });
     return;
   }
   const data = parsed.data;
@@ -220,6 +193,7 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
 
   if (data.title !== undefined) { updates.push('title = ?'); values.push(data.title); }
   if (data.workdir !== undefined) { updates.push('workdir = ?'); values.push(resolveWorkdir(data.workdir)); }
+  if (data.mode !== undefined) { updates.push('mode = ?'); values.push(data.mode); }
   if (data.model !== undefined) { updates.push('model = ?'); values.push(data.model); }
   if (data.systemPrompt !== undefined) { updates.push('system_prompt = ?'); values.push(data.systemPrompt); }
   if (data.maxTurns !== undefined) { updates.push('max_turns = ?'); values.push(data.maxTurns); }
@@ -230,7 +204,6 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   if (data.voice !== undefined) { updates.push('voice = ?'); values.push(data.voice); }
 
   if (updates.length > 0) {
-    updates.push('revision = revision + 1');
     updates.push("updated_at = datetime('now')");
     db.prepare(`UPDATE agent_sessions SET ${updates.join(', ')} WHERE id = ?`).run(...values, session.id);
   }
@@ -243,10 +216,7 @@ agentRouter.delete('/sessions/:id', (req: Request, res: Response) => {
     sendError(res, 404, 'Agent session not found');
     return;
   }
-  if (isAgentSessionBusy(session.id)) {
-    sendError(res, 409, 'Cannot delete a running agent session');
-    return;
-  }
+  if (!assertIdle(session.id, res)) return;
   const db = getDb();
   db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
   db.prepare('DELETE FROM agent_sessions WHERE id = ?').run(session.id);
@@ -266,11 +236,8 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     sendError(res, 400, '"content" (non-empty string) is required');
     return;
   }
-
-  if (!lockAgentSession(session.id)) {
-    sendError(res, 409, 'This agent session is already running in another interface');
-    return;
-  }
+  if (!assertIdle(session.id, res)) return;
+  busySessions.add(session.id);
 
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
@@ -280,54 +247,92 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
   });
 
   const emit = (ev: Record<string, unknown>): void => {
-    if (res.writableEnded) return;
+    if (res.writableEnded || res.destroyed) return;
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
-  // Increment before execution so an open TUI snapshot cannot overwrite a
-  // message that the web interface has just started processing.
-  getDb().prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
+
   const abort = new AbortController();
+  // NOTE: req 'close' fires as soon as the request BODY is consumed (Node 16+),
+  // which would abort every turn immediately — the disconnect signal is the
+  // RESPONSE closing early.
   res.on('close', () => {
     if (!res.writableEnded) abort.abort();
   });
-
+  const requestId = crypto.randomUUID();
+  const abortPending = (): void => {
+    for (const [key, pending] of pendingApprovals) {
+      if (pending.sessionId !== session.id || !key.startsWith(`${session.id}:${requestId}:`)) continue;
+      pendingApprovals.delete(key);
+      pending.resolve(false);
+    }
+  };
+  abort.signal.addEventListener('abort', abortPending);
   try {
     await runAgentTurn({
-      session: getSessionRow(session.id)!,
+      session,
       userMessage: content,
       signal: abort.signal,
-      includeMcp: false,
-      toolsEnabled: false,
       onEvent: emit,
+      approveTool: ({ id, name, arguments: args }) => new Promise<boolean>((resolve) => {
+        const key = approvalKey(session.id, requestId, id);
+        const timer = setTimeout(() => settle(false), 120_000);
+        timer.unref();
+        const onAbort = (): void => settle(false);
+        const settle = (approved: boolean): void => {
+          clearTimeout(timer);
+          abort.signal.removeEventListener('abort', onAbort);
+          pendingApprovals.delete(key);
+          resolve(approved);
+        };
+        pendingApprovals.set(key, { sessionId: session.id, resolve: settle });
+        abort.signal.addEventListener('abort', onAbort, { once: true });
+        emit({ type: 'approval_required', requestId, id, name, arguments: args });
+        if (abort.signal.aborted) settle(false);
+      }),
     });
-  } catch (error) {
-    emit({ type: 'error', error: (error as Error).message || 'Agent turn failed' });
   } finally {
-    unlockAgentSession(session.id);
+    abortPending();
+    abort.signal.removeEventListener('abort', abortPending);
+    busySessions.delete(session.id);
     if (!res.writableEnded) res.end();
   }
 });
 
-// ---- Local security-tool inventory -----------------------------------------
-agentRouter.get('/security-tools', (_req: Request, res: Response) => {
-  const inventory = [
-    { name: 'nmap', binary: 'nmap', purpose: 'Network discovery and port scanning', authorization: 'active' },
-    { name: 'nikto', binary: 'nikto', purpose: 'Web server configuration assessment', authorization: 'active' },
-    { name: 'ffuf', binary: 'ffuf', purpose: 'Web content discovery', authorization: 'active' },
-    { name: 'sslscan', binary: 'sslscan', purpose: 'TLS configuration analysis', authorization: 'passive' },
-    { name: 'semgrep', binary: 'semgrep', purpose: 'Static application security testing', authorization: 'local' },
-    { name: 'gitleaks', binary: 'gitleaks', purpose: 'Secret scanning in repositories', authorization: 'local' },
-    { name: 'trivy', binary: 'trivy', purpose: 'Dependency and container vulnerability scanning', authorization: 'local' },
-    { name: 'wireshark', binary: 'tshark', purpose: 'Packet capture and protocol analysis', authorization: 'local-network' },
-    { name: 'yara', binary: 'yara', purpose: 'File and malware pattern matching', authorization: 'local' },
-    { name: 'checksec', binary: 'checksec', purpose: 'Binary hardening inspection', authorization: 'local' },
-    { name: 'radare2', binary: 'r2', purpose: 'Reverse engineering and binary analysis', authorization: 'local' },
-  ].map(tool => {
-    const found = spawnSync('which', [tool.binary], { encoding: 'utf8', timeout: 1500 });
-    const executable = found.status === 0 ? found.stdout.trim().split('\n')[0] : null;
-    return { ...tool, installed: Boolean(executable), executable };
-  });
-  sendOk(res, { tools: inventory, checkedAt: new Date().toISOString() });
+const approvalSchema = z.object({
+  requestId: z.string().uuid(),
+  toolCallId: z.string().min(1).max(200),
+  approved: z.boolean(),
+});
+
+agentRouter.post('/sessions/:id/approvals', (req: Request, res: Response) => {
+  const parsed = approvalSchema.safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 400, 'requestId, toolCallId, and approved are required', { retryable: false });
+    return;
+  }
+  const sessionId = req.params.id as string;
+  const pending = pendingApprovals.get(approvalKey(sessionId, parsed.data.requestId, parsed.data.toolCallId));
+  if (!pending || pending.sessionId !== sessionId) {
+    sendError(res, 409, 'Tool approval is no longer pending', { retryable: true });
+    return;
+  }
+  pending.resolve(parsed.data.approved);
+  sendOk(res, { resolved: true, approved: parsed.data.approved });
+});
+
+agentRouter.delete('/sessions/:id/messages', (req: Request, res: Response) => {
+  const session = getSessionRow(req.params.id as string);
+  if (!session) {
+    sendError(res, 404, 'Agent session not found');
+    return;
+  }
+  if (!assertIdle(session.id, res)) return;
+  const db = getDb();
+  db.transaction(() => {
+    db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
+    db.prepare("UPDATE agent_sessions SET updated_at = datetime('now') WHERE id = ?").run(session.id);
+  }).immediate();
+  sendOk(res, { cleared: true });
 });
 
 // ---- Tool catalog -----------------------------------------------------------
@@ -345,6 +350,7 @@ agentRouter.get('/tools', (req: Request, res: Response) => {
       description: t.description,
       parameters: t.parameters,
       source: t.source,
+      approvalRequired: toolRequiresApproval(t),
     }));
   sendOk(res, { tools });
 });
@@ -373,7 +379,7 @@ const mcpServerSchema = z.object({
   name: z.string().min(1),
   command: z.string().min(1),
   args: z.array(z.string()).optional(),
-  env: z.record(z.string()).optional(),
+  env: z.record(z.string(), z.unknown()).optional(),
   cwd: z.string().optional(),
 });
 
@@ -388,7 +394,7 @@ agentRouter.get('/mcp', (_req: Request, res: Response) => {
 agentRouter.put('/mcp', (req: Request, res: Response) => {
   const parsed = mcpConfigSchema.safeParse(req.body);
   if (!parsed.success) {
-    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
+    sendError(res, 400, parsed.error.issues.map((e) => e.message).join(', '), { retryable: false });
     return;
   }
   saveMcpConfig(parsed.data as McpConfig);
@@ -413,6 +419,7 @@ agentRouter.get('/sessions/:id/tools', (req: Request, res: Response) => {
     name: t.name,
     description: t.description,
     source: t.source,
+    approvalRequired: toolRequiresApproval(t),
   }));
   sendOk(res, { tools });
 });

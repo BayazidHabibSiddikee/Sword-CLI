@@ -6,13 +6,12 @@ import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand-mark'
 import { SidebarNav } from '@/components/sidebar-nav'
 import { CommandPalette } from '@/components/command-palette'
-import { AuthGate } from '@/components/auth-gate'
 
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
+import AgentPage       from '@/pages/AgentPage'
+import CronPage        from '@/pages/CronPage'
 import AgentConfigPage  from '@/pages/AgentConfigPage'
-import AgentPage from '@/pages/AgentPage'
-import AgentArchitecturePage from '@/pages/AgentArchitecturePage'
 import MissionsPage     from '@/pages/MissionsPage'
 import SecurityLabPage  from '@/pages/SecurityLabPage'
 import EngineeringLabPage from '@/pages/EngineeringLabPage'
@@ -21,10 +20,15 @@ import UsagePage        from '@/pages/UsagePage'
 import KnowledgePage    from '@/pages/KnowledgePage'
 import ConnectionsPage  from '@/pages/ConnectionsPage'
 import SettingsPage     from '@/pages/SettingsPage'
-import CronPage from '@/pages/CronPage'
+
+declare global {
+  interface Window {
+    __FREEAPI_DESKTOP__?: boolean
+  }
+}
 
 const queryClient = new QueryClient()
-const isDesktopApp = typeof window !== 'undefined' && (window as any).__FREEAPI_DESKTOP__ === true
+const isDesktopApp = typeof window !== 'undefined' && window.__FREEAPI_DESKTOP__ === true
 
 function getPreferredDark() {
   if (typeof window === 'undefined') return true
@@ -124,10 +128,9 @@ function Shell() {
             <Routes>
               <Route path="/"            element={<Navigate to="/workbench" replace />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
-              <Route path="/agents"      element={<AgentConfigPage />} />
-              <Route path="/sessions"    element={<AgentPage />} />
+              <Route path="/agent"       element={<AgentPage />} />
               <Route path="/cron"        element={<CronPage />} />
-              <Route path="/architecture" element={<AgentArchitecturePage />} />
+              <Route path="/agents"      element={<AgentConfigPage />} />
               <Route path="/missions"    element={<MissionsPage />} />
               <Route path="/security"    element={<SecurityLabPage />} />
               <Route path="/engineering" element={<EngineeringLabPage />} />
@@ -137,8 +140,7 @@ function Shell() {
               <Route path="/usage"       element={<UsagePage />} />
               <Route path="/settings"    element={<SettingsPage />} />
               {/* Legacy redirects so bookmarks keep working */}
-              <Route path="/sword"       element={<Navigate to="/workbench" replace />} />
-              <Route path="/agent"       element={<Navigate to="/agents" replace />} />
+              <Route path="/sword"       element={<Navigate to="/agent" replace />} />
             </Routes>
           </div>
         </main>
@@ -154,7 +156,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <AuthGate><Shell /></AuthGate>
+        <Shell />
       </BrowserRouter>
     </QueryClientProvider>
   )

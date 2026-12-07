@@ -1,0 +1,23 @@
+# SwordCLI RC1 Trivy Ignore (Debian 12.15 unfixable OS-package findings)
+# Reviewed 2026-12-07, accepted for RC1, re-scan before GA.
+
+# CRITICAL - zlib1g (1:1.2.13.dfsg-1+deb12u1), Debian status: will_not_fix (minizip not shipped in Debian zlib1g)
+CVE-2023-45853
+
+# HIGH - util-linux / mount / bsdutils / libblkid1 / libmount1 / libsmartcols1 / libuuid1 / util-linux-extra, no fix in Debian 12; container runs non-root without CAP_SYS_ADMIN
+CVE-2026-53613
+
+# HIGH - libtinfo6 / ncurses-base / ncurses-bin (6.4-4), no fix in Debian 12
+CVE-2025-69720
+
+# HIGH - libsystemd0 / libudev1 (252.39-1~deb12u2), Debian status: fix_deferred; systemd/udev not running in container
+CVE-2026-16742
+
+# HIGH - gzip (1.12-1), Debian status: fix_deferred; not invoked on untrusted archives
+CVE-2026-41992
+
+# HIGH - libacl1 (2.3.1-3), Debian status: fix_deferred
+CVE-2026-54369
+
+# HIGH - perl-base (5.36.0-7+deb12u4), Debian status: fix_deferred; Perl not invoked by Node.js runtime
+CVE-2026-9538

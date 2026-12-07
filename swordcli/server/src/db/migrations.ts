@@ -48,7 +48,8 @@ export function migrateDbSchema(db: Database.Database) {
   migrateMemoriesV1(db);
   migrateAgentV1(db);
   migrateAgentV2(db);
-  migrateAgentV3SharedRevision(db);
+  migrateAgentV3(db);
+  migrateLegacySwordSessions(db);
   migrateCronV1(db);
   migrateSecurityV1(db);
   ensureUnifiedKey(db);
@@ -102,61 +103,136 @@ function migrateAgentV2(db: Database.Database) {
   }
 }
 
-/** Shared TUI/web session revision for optimistic concurrency. */
-function migrateAgentV3SharedRevision(db: Database.Database) {
+/** Agent sessions are the canonical conversation store shared by the web UI
+ * and TUI. Keep old Sword transcripts intact while importing them once. */
+function migrateAgentV3(db: Database.Database) {
   const cols = db.prepare("PRAGMA table_info(agent_sessions)").all() as { name: string }[];
-  if (!cols.some((c) => c.name === 'revision')) {
-    db.exec('ALTER TABLE agent_sessions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
+  if (!cols.some((c) => c.name === 'mode')) {
+    db.exec("ALTER TABLE agent_sessions ADD COLUMN mode TEXT NOT NULL DEFAULT 'coding'");
   }
 }
 
-/** Persistent local scheduler and execution history. */
+function migrateLegacySwordSessions(db: Database.Database) {
+  const table = db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'sword_sessions'").get();
+  if (!table) return;
+  const legacy = db.prepare('SELECT id, title, workdir, mode, model, messages FROM sword_sessions').all() as {
+    id: string; title: string; workdir: string; mode: string; model: string | null; messages: string;
+  }[];
+  const insertSession = db.prepare(`
+    INSERT OR IGNORE INTO agent_sessions (id, title, workdir, mode, model)
+    VALUES (?, ?, ?, ?, ?)
+  `);
+  const insertMessage = db.prepare(`
+    INSERT INTO agent_messages (session_id, seq, role, content, tool_calls, tool_call_id, name)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+  db.transaction(() => {
+    for (const session of legacy) {
+      if (!insertSession.run(
+        session.id, session.title, session.workdir,
+        session.mode === 'marketing-video' ? 'marketing-video' : 'coding', session.model,
+      ).changes) continue;
+      let messages: unknown;
+      try { messages = JSON.parse(session.messages); } catch { continue; }
+      if (!Array.isArray(messages)) continue;
+      let seq = 0;
+      for (const value of messages) {
+        if (!value || typeof value !== 'object') continue;
+        const message = value as Record<string, unknown>;
+        if (!['user', 'assistant', 'tool'].includes(String(message.role))) continue;
+        const content = typeof message.content === 'string' ? message.content :
+          message.content == null ? '' : JSON.stringify(message.content);
+        const toolCalls = Array.isArray(message.tool_calls) ? JSON.stringify(message.tool_calls) : null;
+        insertMessage.run(
+          session.id, ++seq, message.role, content, toolCalls,
+          typeof message.tool_call_id === 'string' ? message.tool_call_id : null,
+          typeof message.name === 'string' ? message.name : null,
+        );
+      }
+    }
+  }).immediate();
+}
+
 function migrateCronV1(db: Database.Database) {
   db.exec(`
-    CREATE TABLE IF NOT EXISTS scheduled_jobs (
+    CREATE TABLE IF NOT EXISTS cron_jobs (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
       prompt TEXT NOT NULL,
-      cron_expr TEXT NOT NULL,
-      timezone TEXT NOT NULL DEFAULT 'UTC',
       workdir TEXT NOT NULL,
-      session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE RESTRICT,
-      enabled INTEGER NOT NULL DEFAULT 1,
-      last_run_key TEXT,
+      schedule_type TEXT NOT NULL CHECK (schedule_type IN ('once', 'recurring')),
+      cron_expression TEXT,
+      run_at TEXT,
+      timezone TEXT NOT NULL,
+      next_run_at TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'scheduled'
+        CHECK (status IN ('scheduled', 'running', 'paused', 'completed', 'failed', 'cancelled')),
+      model TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now')),
-      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      last_run_at TEXT,
+      CHECK (
+        (schedule_type = 'once' AND run_at IS NOT NULL AND cron_expression IS NULL) OR
+        (schedule_type = 'recurring' AND cron_expression IS NOT NULL AND run_at IS NULL)
+      )
     );
-    CREATE INDEX IF NOT EXISTS idx_scheduled_jobs_enabled ON scheduled_jobs(enabled);
-    CREATE TABLE IF NOT EXISTS scheduled_job_runs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT,
-      job_id TEXT NOT NULL REFERENCES scheduled_jobs(id) ON DELETE CASCADE,
-      status TEXT NOT NULL DEFAULT 'running',
+    CREATE INDEX IF NOT EXISTS idx_cron_jobs_due
+      ON cron_jobs(status, next_run_at);
+
+    CREATE TABLE IF NOT EXISTS cron_runs (
+      id TEXT PRIMARY KEY,
+      job_id TEXT NOT NULL REFERENCES cron_jobs(id) ON DELETE CASCADE,
+      agent_session_id TEXT REFERENCES agent_sessions(id) ON DELETE SET NULL,
+      status TEXT NOT NULL
+        CHECK (status IN ('running', 'succeeded', 'failed', 'cancelled', 'interrupted')),
       output TEXT NOT NULL DEFAULT '',
       error TEXT,
-      started_at TEXT NOT NULL DEFAULT (datetime('now')),
-      finished_at TEXT
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      duration_ms INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE INDEX IF NOT EXISTS idx_scheduled_job_runs_job ON scheduled_job_runs(job_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_cron_runs_job_started
+      ON cron_runs(job_id, started_at DESC);
   `);
 }
 
-/** Authorized, time-bounded security engagements and auditable scan runs. */
 function migrateSecurityV1(db: Database.Database) {
   db.exec(`
-    CREATE TABLE IF NOT EXISTS security_engagements (
-      id TEXT PRIMARY KEY, target TEXT NOT NULL, authorization_statement TEXT NOT NULL,
-      created_by INTEGER, status TEXT NOT NULL DEFAULT 'active',
-      created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL
+    CREATE TABLE IF NOT EXISTS security_scans (
+      id TEXT PRIMARY KEY,
+      tool TEXT NOT NULL CHECK (tool IN ('semgrep', 'gitleaks', 'trivy')),
+      workdir TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'running'
+        CHECK (status IN ('running', 'succeeded', 'failed')),
+      findings_count INTEGER NOT NULL DEFAULT 0,
+      error TEXT,
+      started_at TEXT NOT NULL,
+      finished_at TEXT,
+      duration_ms INTEGER,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE INDEX IF NOT EXISTS idx_security_engagements_status ON security_engagements(status, expires_at);
-    CREATE TABLE IF NOT EXISTS security_scan_runs (
-      id INTEGER PRIMARY KEY AUTOINCREMENT, engagement_id TEXT NOT NULL REFERENCES security_engagements(id) ON DELETE CASCADE,
-      status TEXT NOT NULL DEFAULT 'running', output TEXT NOT NULL DEFAULT '', error TEXT,
-      started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT
+    CREATE INDEX IF NOT EXISTS idx_security_scans_started
+      ON security_scans(started_at DESC);
+
+    CREATE TABLE IF NOT EXISTS security_findings (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      scan_id TEXT NOT NULL REFERENCES security_scans(id) ON DELETE CASCADE,
+      tool TEXT NOT NULL,
+      rule_id TEXT NOT NULL,
+      severity TEXT NOT NULL,
+      title TEXT NOT NULL,
+      file_path TEXT NOT NULL,
+      line_start INTEGER,
+      line_end INTEGER,
+      evidence TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
-    CREATE INDEX IF NOT EXISTS idx_security_scan_runs_engagement ON security_scan_runs(engagement_id, id DESC);
+    CREATE INDEX IF NOT EXISTS idx_security_findings_scan
+      ON security_findings(scan_id, severity, file_path);
   `);
 }
+
 /** Phase 1 industry architecture: episodic colleague memories. */
 function migrateMemoriesV1(db: Database.Database) {
   db.exec(`

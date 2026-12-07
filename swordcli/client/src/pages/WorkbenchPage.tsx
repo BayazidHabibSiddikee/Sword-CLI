@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
 import {
-  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench, MessageSquare, Clock3,
+  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench,
   ArrowUpRight, Terminal,
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 
 const SETUP_AREAS = [
-  { to: '/cron', icon: Clock3, title: 'Cron Scheduler', description: 'Schedule recurring local tasks and inspect their execution history.', meta: 'Automation' },
   {
     to: '/agents',
     icon: Bot,
@@ -52,7 +51,6 @@ const SETUP_AREAS = [
 ]
 
 const WORK_AREAS = [
-  { to: '/sessions', icon: MessageSquare, title: 'Shared Sessions', description: 'Continue the same persistent agent conversations from the web or terminal.' },
   { to: '/missions', icon: ShieldCheck, title: 'Missions', description: 'Review tracked objectives, findings, and mission artifacts.' },
   { to: '/security', icon: ShieldCheck, title: 'Security Lab', description: 'Inspect the security workspace and its authorization controls.' },
   { to: '/engineering', icon: Wrench, title: 'Engineering Lab', description: 'Check engineering tool availability and supported adapters.' },
@@ -63,7 +61,7 @@ export default function WorkbenchPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Workbench"
-        description="The Sword control plane. Configure the environment your agents will use, then direct execution from the TUI."
+        description="Configure SwordCLI and continue the same persistent agent sessions from web or TUI."
       />
 
       <section className="rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-5">
@@ -72,7 +70,7 @@ export default function WorkbenchPage() {
           <div className="min-w-0 space-y-2">
             <p className="text-sm font-semibold">One platform. Two deliberate interfaces.</p>
             <p className="max-w-3xl text-sm text-muted-foreground">
-              Use this web workbench to configure providers, agent settings, documents, APIs, MCP servers, and integrations. Use Shared Sessions in the browser or Sword TUI to continue the same agent conversations, with the same stored history and tool events.
+              Configure providers, agent settings, documents, APIs, MCP servers, and integrations here. Continue shared conversations in Agent chat or start the TUI with <code>node sword.mjs --shared-session &lt;session-id&gt;</code>; mutating tool calls require approval in either interface.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <code className="rounded-md border bg-background px-2.5 py-1.5 text-xs">node sword.mjs</code>
@@ -86,7 +84,7 @@ export default function WorkbenchPage() {
         <div className="flex items-end justify-between">
           <div>
             <h2 className="text-sm font-semibold">Configure your environment</h2>
-            <p className="text-xs text-muted-foreground">Prepare the services and context that the TUI consumes.</p>
+            <p className="text-xs text-muted-foreground">Prepare the services and context shared by web and TUI sessions.</p>
           </div>
           <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">Control plane</span>
         </div>
@@ -134,7 +132,7 @@ export default function WorkbenchPage() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Shared sessions use the same local agent database as the TUI. Remote agent execution remains disabled unless a separately secured remote-sharing design is enabled.
+        Agent conversations, history, model selection, working directory, and tool execution are shared. Global profiles and unified knowledge/skill stores remain separate.
       </p>
     </div>
   )

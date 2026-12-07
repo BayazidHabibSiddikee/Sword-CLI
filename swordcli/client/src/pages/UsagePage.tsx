@@ -13,6 +13,62 @@ import { formatSqliteUtcToLocalTime } from '@/lib/utils'
 
 type TimeRange = '24h' | '7d' | '30d'
 
+interface UsageSummary {
+  totalRequests: number
+  successRate: number
+  totalInputTokens: number
+  totalOutputTokens: number
+  avgLatencyMs: number
+  estimatedCostSavings: number
+  pinnedRequests: number
+  pinHonoredRequests: number
+  firstRequestAt: string | null
+}
+
+interface PlatformUsage {
+  platform: string
+  requests: number
+  successRate: number
+  avgLatencyMs: number
+  totalInputTokens: number
+  totalOutputTokens: number
+}
+
+interface TimelineUsage {
+  timestamp: string
+  requests: number
+  successCount: number
+  failureCount: number
+}
+
+interface ModelUsage {
+  modelId: string
+  displayName: string
+  platform: string
+  requests: number
+  successRate: number
+  avgLatencyMs: number
+  totalInputTokens: number
+  totalOutputTokens: number
+  pinnedRequests: number
+  estimatedCost: number
+}
+
+interface RecentError {
+  id: number
+  platform: string
+  modelId: string
+  error: string | null
+  latencyMs: number
+  createdAt: string
+}
+
+interface ErrorDistribution {
+  byCategory: { category: string; count: number }[]
+  byPlatform: { platform: string; count: number }[]
+  detailed: { platform: string; model_id: string; error_category: string; count: number }[]
+}
+
 function formatTokens(n?: number): string {
   if (!n) return '0'
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
@@ -49,35 +105,36 @@ const primaryFill = 'var(--foreground)'
 
 export default function UsagePage() {
   const [range, setRange] = useState<TimeRange>('7d')
+  const [pageOpenedAt] = useState(() => Date.now())
 
   const { data: summary } = useQuery({
     queryKey: ['analytics', 'summary', range],
-    queryFn: () => apiFetch<any>(`/api/analytics/summary?range=${range}`),
+    queryFn: () => apiFetch<UsageSummary>(`/api/analytics/summary?range=${range}`),
   })
 
   const { data: byPlatform = [] } = useQuery({
     queryKey: ['analytics', 'by-platform', range],
-    queryFn: () => apiFetch<any[]>(`/api/analytics/by-platform?range=${range}`),
+    queryFn: () => apiFetch<PlatformUsage[]>(`/api/analytics/by-platform?range=${range}`),
   })
 
   const { data: timeline = [] } = useQuery({
     queryKey: ['analytics', 'timeline', range],
-    queryFn: () => apiFetch<any[]>(`/api/analytics/timeline?range=${range}`),
+    queryFn: () => apiFetch<TimelineUsage[]>(`/api/analytics/timeline?range=${range}`),
   })
 
   const { data: byModel = [] } = useQuery({
     queryKey: ['analytics', 'by-model', range],
-    queryFn: () => apiFetch<any[]>(`/api/analytics/by-model?range=${range}`),
+    queryFn: () => apiFetch<ModelUsage[]>(`/api/analytics/by-model?range=${range}`),
   })
 
   const { data: errors = [] } = useQuery({
     queryKey: ['analytics', 'errors', range],
-    queryFn: () => apiFetch<any[]>(`/api/analytics/errors?range=${range}`),
+    queryFn: () => apiFetch<RecentError[]>(`/api/analytics/errors?range=${range}`),
   })
 
   const { data: errorDist } = useQuery({
     queryKey: ['analytics', 'error-distribution', range],
-    queryFn: () => apiFetch<{ byCategory: any[]; byPlatform: any[]; detailed: any[] }>(`/api/analytics/error-distribution?range=${range}`),
+    queryFn: () => apiFetch<ErrorDistribution>(`/api/analytics/error-distribution?range=${range}`),
   })
 
   // Savings card shows ONE stable monthly figure regardless of the selected
@@ -89,7 +146,7 @@ export default function UsagePage() {
   // with the 30d tab.
   const { data: summary30 } = useQuery({
     queryKey: ['analytics', 'summary', '30d'],
-    queryFn: () => apiFetch<any>(`/api/analytics/summary?range=30d`),
+    queryFn: () => apiFetch<UsageSummary>(`/api/analytics/summary?range=30d`),
   })
   const actualSavings = summary?.estimatedCostSavings ?? 0
   const baseSavings = summary30?.estimatedCostSavings ?? 0
@@ -97,7 +154,7 @@ export default function UsagePage() {
     if (!summary30?.firstRequestAt) return 30
     // SQLite stores UTC "YYYY-MM-DD HH:MM:SS"
     const first = new Date(summary30.firstRequestAt.replace(' ', 'T') + 'Z').getTime()
-    const days = (Date.now() - first) / 86_400_000
+    const days = (pageOpenedAt - first) / 86_400_000
     if (!Number.isFinite(days)) return 30
     return Math.min(Math.max(days, 1 / 24), 30)
   })()
@@ -229,7 +286,7 @@ export default function UsagePage() {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {byModel.map((m: any, i: number) => (
+                      {byModel.map((m, i) => (
                         <TableRow key={i}>
                           <TableCell className="pl-4 text-sm font-medium">{m.displayName}</TableCell>
                           <TableCell className="text-xs text-muted-foreground">{m.platform}</TableCell>
@@ -279,7 +336,7 @@ export default function UsagePage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {errors.slice(0, 20).map((e: any) => (
+                    {errors.slice(0, 20).map(e => (
                       <TableRow key={e.id}>
                         <TableCell className="pl-4 text-xs">{e.platform}</TableCell>
                         <TableCell className="text-xs max-w-[200px] truncate">{e.error}</TableCell>

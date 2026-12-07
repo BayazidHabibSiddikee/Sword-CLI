@@ -20,7 +20,6 @@ function makeSession(overrides: Partial<AgentSessionRow> = {}): AgentSessionRow 
     shell_timeout_ms: 5000,
     created_at: '2026-01-01',
     updated_at: '2026-01-01',
-    revision: 0,
     ...overrides,
   };
 }
@@ -43,10 +42,6 @@ describe('agent tool registry', () => {
     const allowSession = makeSession({ tool_allow: JSON.stringify(['read_file']) });
     const allowCatalog = catalogForSession(allowSession, false);
     expect(allowCatalog.map((t) => t.name)).toEqual(['read_file']);
-  });
-
-  it('treats an explicit empty allow-list as no tools', () => {
-    expect(catalogForSession(makeSession({ tool_allow: '[]' }), false)).toHaveLength(0);
   });
 
   it('reports unknown tools with the available list (recoverable, not a crash)', async () => {

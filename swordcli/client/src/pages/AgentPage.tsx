@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X, Copy } from 'lucide-react'
+import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -14,7 +14,7 @@ import {
 import type { AgentSession, AgentSseEvent, AgentStreamHandle } from '@/lib/agent'
 import {
   listSessions, createSession, getSession, patchSession, deleteSession,
-  streamMessage, listTools, listCharacters,
+  streamMessage, listTools, listCharacters, resolveApproval,
 } from '@/lib/agent'
 
 // ---- Chat transcript state ----
@@ -32,7 +32,15 @@ interface AssistantEventItem {
   text: string
   pending: boolean
 }
-type TranscriptItem = ToolEventItem | AssistantEventItem
+interface ApprovalEventItem {
+  kind: 'approval'
+  id: string
+  requestId: string
+  name: string
+  args: string
+  status: 'pending' | 'approving' | 'approved' | 'denied' | 'error'
+}
+type TranscriptItem = ToolEventItem | AssistantEventItem | ApprovalEventItem
 
 function parseJsonArray(raw: string | null): unknown[] {
   if (!raw) return []
@@ -98,15 +106,12 @@ export default function AgentPage() {
     queryKey: ['agent', 'session', selectedId],
     queryFn: () => getSession(selectedId!),
     enabled: !!selectedId,
-    refetchInterval: streaming ? false : 3000,
   })
   useEffect(() => {
-    if (session?.recentMessages) {
-      setTranscript(hydrateHistory(session.recentMessages))
-    } else {
-      setTranscript([])
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const frame = requestAnimationFrame(() => {
+      setTranscript(session?.recentMessages ? hydrateHistory(session.recentMessages) : [])
+    })
+    return () => cancelAnimationFrame(frame)
   }, [selectedId, session])
 
   const invalidate = useCallback(() => {
@@ -117,13 +122,12 @@ export default function AgentPage() {
   const { data: sessionsData } = useQuery({
     queryKey: ['agent', 'sessions'],
     queryFn: listSessions,
-    refetchInterval: 5000,
   })
   const sessions = sessionsData?.sessions ?? []
 
   const { data: modelsData } = useQuery({
     queryKey: ['agent', 'models'],
-    queryFn: () => apiFetch<any[]>('/api/models'),
+    queryFn: () => apiFetch<{ modelId: string; displayName: string; platform: string }[]>('/api/models'),
   })
   const models: { modelId: string; displayName: string; platform: string }[] = modelsData ?? []
 
@@ -161,7 +165,11 @@ export default function AgentPage() {
   // ---- Send a message + stream events into the transcript ----
   const send = useCallback((text: string) => {
     if (!selectedId || streaming || !text.trim()) return
-    setTranscript((prev) => [...prev, { kind: 'assistant', key: keyCounter.current++, text: '', pending: true }])
+    setTranscript((prev) => [
+      ...prev,
+      { kind: 'assistant', key: keyCounter.current++, text: `You: ${text}`, pending: false },
+      { kind: 'assistant', key: keyCounter.current++, text: '', pending: true },
+    ])
     setStreaming(true)
     const assistantKey = keyCounter.current - 1
     const toolStart = new Map<string, number>()
@@ -193,6 +201,16 @@ export default function AgentPage() {
             }
             break
           }
+          case 'approval_required':
+            next.push({
+              kind: 'approval',
+              id: ev.id,
+              requestId: ev.requestId,
+              name: ev.name,
+              args: JSON.stringify(ev.arguments ?? {}),
+              status: 'pending',
+            })
+            break
           case 'done':
             break
           case 'error': {
@@ -206,8 +224,29 @@ export default function AgentPage() {
     }
 
     handleRef.current = streamMessage(selectedId, text, (ev) => push(ev))
-    void handleRef.current.done.finally(() => setStreaming(false))
-  }, [selectedId, streaming])
+    void handleRef.current.done.finally(() => {
+      setStreaming(false)
+      invalidate()
+    })
+  }, [selectedId, streaming, invalidate])
+
+  const decideApproval = useCallback(async (item: ApprovalEventItem, approved: boolean) => {
+    if (!selectedId || item.status !== 'pending') return
+    setTranscript((prev) => prev.map((entry) =>
+      entry.kind === 'approval' && entry.id === item.id ? { ...entry, status: 'approving' } : entry,
+    ))
+    try {
+      await resolveApproval(selectedId, item.requestId, item.id, approved)
+      setTranscript((prev) => prev.map((entry) =>
+        entry.kind === 'approval' && entry.id === item.id ? { ...entry, status: approved ? 'approved' : 'denied' } : entry,
+      ))
+    } catch (error) {
+      setTranscript((prev) => prev.map((entry) =>
+        entry.kind === 'approval' && entry.id === item.id ? { ...entry, status: 'error' } : entry,
+      ))
+      console.error('Tool approval could not be submitted:', error)
+    }
+  }, [selectedId])
 
   const onKey = useCallback((e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -226,8 +265,8 @@ export default function AgentPage() {
   return (
     <div>
       <PageHeader
-        title="Shared Sessions"
-        description="Shared session history and text-only web turns. Continue tool execution from the Sword TUI."
+        title="Agent"
+        description="Run tasks with a coding agent — tool calls, shell, files, and MCP tools inside a sandboxed workdir."
         actions={
           <div className="flex items-center gap-2">
             {selectedId && (
@@ -247,8 +286,6 @@ export default function AgentPage() {
           </div>
         }
       />
-
-      <div className="mb-5 rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-3 text-xs text-muted-foreground">Web turns are text-only in this build. Use the Sword TUI for file, shell, MCP, and security tools; the transcript stays shared between both interfaces.</div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
         {/* ---- Session list ---- */}
@@ -282,7 +319,7 @@ export default function AgentPage() {
             <div className="flex items-center gap-2 px-1 pb-2">
               <Wrench className="size-3.5" />
               <p className="font-mono text-[11px] text-muted-foreground">
-                TUI tool catalog {selectedId ? '' : '(default)'}
+                Tools {selectedId ? '' : '(default)'}
               </p>
             </div>
             <div className="space-y-1 max-h-[220px] overflow-y-auto">
@@ -290,6 +327,7 @@ export default function AgentPage() {
                 <div key={t.name} className="px-2 py-1 text-xs rounded-lg hover:bg-accent/50" title={t.description}>
                   <span className="font-medium">{t.name}</span>
                   <span className="text-muted-foreground ml-2">{t.source.replace(/^mcp\./, 'mcp:')}</span>
+                  {t.approvalRequired && <span className="text-amber-600 ml-2">approval</span>}
                 </div>
               ))}
               {(toolList ?? []).length === 0 && (
@@ -316,10 +354,9 @@ export default function AgentPage() {
           <div className="rounded-3xl border bg-card flex flex-col min-h-[420px] max-h-[60vh]">
             <div className="px-4 py-2 border-b flex items-center gap-2">
               <Terminal className="size-3.5 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
-                {session ? `${session.workdir} · ${session.model ?? 'auto'} · ${session.max_turns} max turns${session.character ? ` · 👤 ${session.character}` : ''}` : 'Select or create a session'}
+              <span className="text-xs text-muted-foreground">
+                {session ? `${session.workdir} · ${session.model ?? 'auto'} · ${session.max_turns} max turns · ${session.id}${session.character ? ` · 👤 ${session.character}` : ''}` : 'Select or create a session'}
               </span>
-              {session && <Button variant="ghost" size="icon" className="size-7 shrink-0" title="Copy session ID for sword --shared-session" aria-label="Copy session ID" onClick={() => void navigator.clipboard.writeText(session.id)}><Copy className="size-3.5" /></Button>}
               {streaming && <Badge className="ml-auto"><Loader2 className="size-3 animate-spin mr-1" /> running</Badge>}
             </div>
 
@@ -327,7 +364,7 @@ export default function AgentPage() {
               {transcript.length === 0 && !streaming && (
                 <div className="h-full flex flex-col items-center justify-center text-center py-10">
                   <Bot className="size-8 text-muted-foreground mb-3" />
-                  <p className="text-sm text-muted-foreground">Send a message from the web, then continue with approved tools in the Sword TUI.</p>
+                  <p className="text-sm text-muted-foreground">Send a task to the agent. It will use file, shell, RAG and memory tools to complete it.</p>
                 </div>
               )}
               {transcript.map((item) => {
@@ -337,6 +374,24 @@ export default function AgentPage() {
                     <div key={item.key}>
                       <div className={`text-xs mb-1 ${isUser ? 'text-muted-foreground' : 'text-blue-500'}`}>{isUser ? 'you' : 'agent'}</div>
                       <div className="text-sm whitespace-pre-wrap">{isUser ? item.text.slice(5) : item.text || (item.pending ? '…' : '')}</div>
+                    </div>
+                  )
+                }
+                if (item.kind === 'approval') {
+                  return (
+                    <div key={`approval-${item.id}`} className="rounded-xl border border-amber-500/40 bg-amber-500/5 px-3 py-2 text-xs">
+                      <div className="font-medium">Approval required: {item.name}</div>
+                      <pre className="mt-1 whitespace-pre-wrap text-muted-foreground">{item.args}</pre>
+                      {item.status === 'pending' ? (
+                        <div className="mt-2 flex gap-2">
+                          <Button size="sm" onClick={() => void decideApproval(item, true)}>Approve once</Button>
+                          <Button size="sm" variant="outline" onClick={() => void decideApproval(item, false)}>Deny</Button>
+                        </div>
+                      ) : (
+                        <div className="mt-2 text-muted-foreground">
+                          {item.status === 'approving' ? 'Submitting…' : item.status === 'error' ? 'Could not submit decision; request may have expired.' : item.status}
+                        </div>
+                      )}
                     </div>
                   )
                 }
@@ -396,6 +451,7 @@ function NewSessionForm({
   onCreate, onClose, busy, models, characters,
 }: {
   onCreate: (workdir: string, body: {
+    mode?: string
     title?: string
     model?: string | null
     maxTurns?: number
@@ -409,6 +465,7 @@ function NewSessionForm({
   characters: { id: string; name: string; voice: string; hint: string }[]
 }) {
   const [workdir, setWorkdir] = useState('')
+  const [mode, setMode] = useState('coding')
   const [title, setTitle] = useState('')
   const [model, setModel] = useState('')
   const [maxTurns, setMaxTurns] = useState(10)
@@ -428,6 +485,13 @@ function NewSessionForm({
         <div className="space-y-1">
           <Label>Title (optional)</Label>
           <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="my task" />
+        </div>
+        <div className="space-y-1">
+          <Label>Session mode</Label>
+          <select className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="coding">Coding</option>
+            <option value="marketing-video">Marketing / video</option>
+          </select>
         </div>
         <div className="space-y-1">
           <Label>Max model turns</Label>
@@ -459,6 +523,7 @@ function NewSessionForm({
           onClick={() => {
             const ch = characters.find((x) => x.id === character)
             onCreate(workdir.trim() || '.', {
+              mode,
               title: title.trim() || undefined,
               model: model.trim() || null,
               maxTurns,
@@ -487,6 +552,7 @@ export function SessionSettings({
   onSaved: () => void
   onClose: () => void
 }) {
+  const [mode, setMode] = useState(session.mode)
   const [model, setModel] = useState(session.model ?? '')
   const [systemPrompt, setSystemPrompt] = useState(session.system_prompt ?? '')
   const [maxTurns, setMaxTurns] = useState(session.max_turns)
@@ -507,6 +573,7 @@ export function SessionSettings({
     setSaving(true)
     try {
       await patchSession(session.id, {
+        mode,
         model: model.trim() || null,
         systemPrompt: systemPrompt.trim() || null,
         maxTurns,
@@ -529,6 +596,13 @@ export function SessionSettings({
         </div>
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="space-y-1">
+          <Label>Session mode</Label>
+          <select className="flex h-9 w-full rounded-lg border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring" value={mode} onChange={(e) => setMode(e.target.value)}>
+            <option value="coding">Coding</option>
+            <option value="marketing-video">Marketing / video</option>
+          </select>
+        </div>
         <div className="space-y-1">
           <Label>Model</Label>
           <Input list="agent-models" value={model} onChange={(e) => setModel(e.target.value)} placeholder="auto" />

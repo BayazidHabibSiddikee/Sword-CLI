@@ -1,237 +1,362 @@
-/**
- * SecurityLabPage — Authorized security engagement workspace (Phase 5).
- * Shows active engagements, scope, findings summary, and tool status.
- * All offensive actions require authorization — this is surfaced prominently.
- */
-import { Shield, AlertTriangle, Lock, Search, FileText, Wifi } from 'lucide-react'
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  AlertTriangle, CheckCircle2, Clock3, FileText, Loader2, Lock,
+  RefreshCw, Search, Shield, Wifi, XCircle,
+} from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { apiFetch } from '@/lib/api'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import {
+  getSecurityScan,
+  getSecurityTools,
+  listSecurityScans,
+  runSecurityScan,
+  type SecurityFinding,
+  type SecurityScanner,
+  type SecurityScan,
+  type SecurityToolCapability,
+} from '@/lib/security'
 
-interface ToolCard {
-  name: string
-  purpose: string
-  installed: boolean
-  requiresAuth: boolean
-  icon: React.ComponentType<{ className?: string }>
-  installHint?: string
+const SCANNER_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  semgrep: FileText,
+  gitleaks: Lock,
+  trivy: Shield,
+  nmap: Search,
+  tshark: Wifi,
 }
 
-const SECURITY_TOOLS: ToolCard[] = [
-  { name: 'nmap',      purpose: 'Network & port scanning',      installed: false, requiresAuth: true, icon: Search,    installHint: 'sudo apt install nmap' },
-  { name: 'web_search',purpose: 'Passive web intelligence',      installed: true,  requiresAuth: false, icon: Search },
-  { name: 'nikto',     purpose: 'Web server assessment',         installed: false, requiresAuth: true, icon: Shield,   installHint: 'sudo apt install nikto' },
-  { name: 'ffuf',      purpose: 'Web content discovery',         installed: false, requiresAuth: true, icon: Search,   installHint: 'sudo apt install ffuf' },
-  { name: 'sslscan',   purpose: 'TLS configuration analysis',    installed: false, requiresAuth: false, icon: Lock,    installHint: 'sudo apt install sslscan' },
-  { name: 'semgrep',   purpose: 'Static code analysis',          installed: false, requiresAuth: false, icon: FileText, installHint: 'pip install semgrep' },
-  { name: 'gitleaks',  purpose: 'Secret detection in code',      installed: false, requiresAuth: false, icon: Lock,    installHint: 'sudo apt install gitleaks' },
-  { name: 'trivy',     purpose: 'Dependency & container scan',   installed: false, requiresAuth: false, icon: Shield,  installHint: 'sudo apt install trivy' },
-  { name: 'wireshark', purpose: 'Packet analysis (tshark)',       installed: false, requiresAuth: true, icon: Wifi,    installHint: 'sudo apt install tshark' },
-]
+const SCANNER_OPTIONS: SecurityScanner[] = ['semgrep', 'gitleaks', 'trivy']
 
+function formatTime(value: string | null): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString()
+}
 
-function SecurityEngagements() {
-  const queryClient = useQueryClient()
-  const [target, setTarget] = useState('')
-  const [authorizationStatement, setAuthorizationStatement] = useState('')
-  const [confirmed, setConfirmed] = useState(false)
-  const [error, setError] = useState('')
-  const engagements = useQuery({
-    queryKey: ['security', 'engagements'],
-    queryFn: () => apiFetch<{ engagements: Array<{ id: string; target: string; status: string; expiresAt: string; scans: Array<{ id: number; status: string; output: string; error: string | null }> }> }>('/api/security/engagements'),
-    refetchInterval: 5000,
-  })
-  const create = useMutation({
-    mutationFn: () => apiFetch('/api/security/engagements', {
-      method: 'POST',
-      body: JSON.stringify({ target: target.trim(), authorizationStatement: authorizationStatement.trim(), confirmAuthorization: true, durationHours: 4 }),
-    }),
-    onSuccess: () => {
-      setTarget('')
-      setAuthorizationStatement('')
-      setConfirmed(false)
-      setError('')
-      void queryClient.invalidateQueries({ queryKey: ['security', 'engagements'] })
-    },
-    onError: (cause: Error) => setError(cause.message),
-  })
-  const scan = useMutation({
-    mutationFn: (id: string) => apiFetch('/api/security/engagements/' + encodeURIComponent(id) + '/scans', {
-      method: 'POST',
-      body: JSON.stringify({ confirmScan: true }),
-    }),
-    onSuccess: () => {
-      setError('')
-      void queryClient.invalidateQueries({ queryKey: ['security', 'engagements'] })
-    },
-    onError: (cause: Error) => setError(cause.message),
-  })
-
-  return (
-    <section className="mt-7 space-y-4">
-      <div>
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Scoped Nmap adapter</p>
-        <p className="mt-1 text-xs text-muted-foreground">Single-IP TCP connect + service detection, top 100 ports. Each engagement expires automatically within 24 hours. No CIDR sweeps, arbitrary flags, exploit modules, or unattended Cron scans.</p>
-      </div>
-      <form className="space-y-3 rounded-md border border-border p-4" onSubmit={event => {
-        event.preventDefault()
-        setError('')
-        create.mutate()
-      }}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-xs">
-            <span className="font-mono text-muted-foreground">Target IP (one host only)</span>
-            <input value={target} onChange={event => setTarget(event.target.value)} placeholder="192.0.2.10" required maxLength={64} className="w-full rounded-md border border-border bg-background px-3 py-2 font-mono text-sm" />
-          </label>
-          <label className="space-y-1 text-xs">
-            <span className="font-mono text-muted-foreground">Authorization statement</span>
-            <textarea value={authorizationStatement} onChange={event => setAuthorizationStatement(event.target.value)} placeholder="I have written authorization to assess this IP address under the agreed scope..." required minLength={40} maxLength={1200} rows={3} className="w-full rounded-md border border-border bg-background px-3 py-2 text-xs" />
-          </label>
-        </div>
-        <label className="flex items-start gap-2 text-xs text-muted-foreground">
-          <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} className="mt-0.5" />
-          I confirm I own this target or have written permission to test it, and the IP is within the approved scope
-        </label>
-        <button type="submit" disabled={!confirmed || !target.trim() || authorizationStatement.trim().length < 40 || create.isPending} className="rounded-md border border-[var(--signal)] px-3 py-2 font-mono text-xs text-[var(--signal)] disabled:opacity-40">
-          {create.isPending ? 'Creating…' : 'Create 4-hour engagement'}
-        </button>
-        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
-      </form>
-      <div className="space-y-2">
-        {engagements.isLoading && <p className="text-xs text-muted-foreground">Loading engagements…</p>}
-        {engagements.data?.engagements.map(item => (
-          <div key={item.id} className="space-y-3 rounded-md border border-border p-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-xs font-medium">{item.target}</p>
-                <p className="font-mono text-[0.65rem] text-muted-foreground">Expires {new Date(item.expiresAt).toLocaleString()} · {item.id.slice(0, 8)}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <Badge variant={item.status === 'active' ? 'secondary' : 'outline'}>{item.status}</Badge>
-                <button type="button" disabled={item.status !== 'active' || scan.isPending} onClick={() => {
-                  if (window.confirm('Run the fixed Nmap TCP connect + service scan against ' + item.target + '? Confirm the written authorization is still valid.')) scan.mutate(item.id)
-                }} className="rounded-md border border-border px-2.5 py-1.5 font-mono text-[0.65rem] disabled:opacity-40">
-                  {scan.isPending ? 'Scanning…' : 'Run approved scan'}
-                </button>
-              </div>
-            </div>
-            {item.scans.map(run => (
-              <div key={run.id} className="space-y-1 border-t border-border pt-2">
-                <p className="font-mono text-[0.65rem] text-muted-foreground">Run #{run.id} · {run.status}</p>
-                {run.error && <p className="text-xs text-destructive">{run.error}</p>}
-                {run.output && <pre className="max-h-64 overflow-auto whitespace-pre-wrap rounded bg-muted/40 p-2 font-mono text-[0.65rem]">{run.output}</pre>}
-              </div>
-            ))}
-          </div>
-        ))}
-        {engagements.isError && <p role="alert" className="text-xs text-destructive">{(engagements.error as Error).message}</p>}
-        {!engagements.isLoading && !engagements.data?.engagements.length && <p className="text-xs text-muted-foreground">No engagements created.</p>}
-      </div>
-    </section>
-  )
+function severityClass(severity: string): string {
+  switch (severity.toLowerCase()) {
+    case 'critical':
+    case 'high':
+      return 'text-destructive'
+    case 'medium':
+      return 'text-orange-400'
+    case 'low':
+    case 'info':
+      return 'text-[var(--signal)]'
+    default:
+      return 'text-muted-foreground'
+  }
 }
 
 export default function SecurityLabPage() {
-  const inventory = useQuery({
-    queryKey: ['security', 'tools'],
-    queryFn: () => apiFetch<{ data: { tools: Array<{ name: string; installed: boolean; executable: string | null }> } }>('/api/agent/security-tools').then(r => r.data.tools),
-    refetchInterval: 60000,
+  const queryClient = useQueryClient()
+  const [workdir, setWorkdir] = useState('')
+  const [scanner, setScanner] = useState<SecurityScanner>('gitleaks')
+  const [approved, setApproved] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+
+  const toolsQuery = useQuery({
+    queryKey: ['security-tools'],
+    queryFn: getSecurityTools,
+    retry: false,
   })
-  const detected = new Map((inventory.data ?? []).map(tool => [tool.name, tool]))
-  const installed = SECURITY_TOOLS.filter(t => t.name === 'web_search' || detected.get(t.name)?.installed).length
-  const total = SECURITY_TOOLS.length
+  const scansQuery = useQuery({
+    queryKey: ['security-scans'],
+    queryFn: listSecurityScans,
+    refetchInterval: 5_000,
+    retry: false,
+  })
+  const scanQuery = useQuery({
+    queryKey: ['security-scan', selectedId],
+    queryFn: () => getSecurityScan(selectedId!),
+    enabled: Boolean(selectedId),
+    refetchInterval: 5_000,
+    retry: false,
+  })
+  const tools = toolsQuery.data?.tools ?? []
+  const scans = scansQuery.data ?? []
+  const selectedScan = scans.find((scan) => scan.id === selectedId) ?? null
+  const activeScanner = tools.find((tool) => tool.name === scanner)
+  const enabledScanners = SCANNER_OPTIONS.filter((name) =>
+    tools.some((tool) => tool.name === name && tool.executionAllowed),
+  )
+
+  const scanMutation = useMutation({
+    mutationFn: runSecurityScan,
+    onSuccess: ({ scan }) => {
+      setSelectedId(scan.id)
+      setApproved(false)
+      void queryClient.invalidateQueries({ queryKey: ['security-scans'] })
+      void queryClient.invalidateQueries({ queryKey: ['security-scan', scan.id] })
+      void queryClient.invalidateQueries({ queryKey: ['security-tools'] })
+    },
+  })
+
+  function submitScan(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    scanMutation.mutate({ tool: scanner, workdir, approved: true })
+  }
 
   return (
     <div>
       <PageHeader
         title="Security Lab"
-        description="Authorized engagements, local tool readiness, and bounded assessment execution."
+        description="Local, read-only source and dependency checks with persistent, evidence-linked findings."
+        actions={
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              void queryClient.invalidateQueries({ queryKey: ['security-tools'] })
+              void queryClient.invalidateQueries({ queryKey: ['security-scans'] })
+            }}
+            aria-label="Refresh security status"
+          >
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        }
       />
 
-      {/* Auth notice — always visible */}
       <div className="mb-6 flex items-start gap-3 rounded-md border border-orange-500/30 bg-orange-500/5 p-4">
-        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-orange-400" />
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-orange-400" />
         <div className="space-y-1">
-          <p className="font-mono text-sm font-medium text-orange-300">Authorization required for all active testing</p>
+          <p className="font-mono text-sm font-medium text-orange-300">Local scans only</p>
           <p className="font-mono text-xs text-muted-foreground">
-            Only perform security assessments on systems you own or have explicit written authorization to test.
-            Create an engagement first: in the terminal type <code className="text-[var(--signal)]">/mission new My audit --mode security</code>
+            Every run requires your confirmation and executes in a network-isolated sandbox with the selected workspace mounted read-only.
+            Nmap and packet-capture execution are not enabled here; remote-target testing remains outside this interface.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        {/* Tool inventory */}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+        <div className="space-y-6">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Detected capabilities</p>
+              <Badge variant="secondary" className="font-mono text-[0.6rem]">
+                {tools.filter((tool) => tool.detected).length}/{tools.length} detected
+              </Badge>
+            </div>
+            {toolsQuery.isLoading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+            {toolsQuery.isError && (
+              <p role="alert" className="rounded-md border border-destructive/30 p-3 font-mono text-xs text-destructive">
+                Could not detect tools: {toolsQuery.error.message}
+              </p>
+            )}
+            <div className="space-y-1.5">
+              {tools.map((tool) => <ToolCard key={tool.name} tool={tool} />)}
+            </div>
+            {toolsQuery.data && (
+              <p className="font-mono text-[0.65rem] text-muted-foreground">
+                Sandbox: {toolsQuery.data.sandbox}
+              </p>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Run a local scan</p>
+            <form onSubmit={submitScan} className="space-y-3 rounded-md border border-border bg-card/40 p-4">
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">Scanner</span>
+                <select
+                  value={scanner}
+                  onChange={(event) => setScanner(event.target.value as SecurityScanner)}
+                  className="h-8 w-full rounded-md border border-input bg-background px-2 font-mono text-xs"
+                >
+                  {SCANNER_OPTIONS.map((name) => {
+                    const capability = tools.find((tool) => tool.name === name)
+                    return (
+                      <option key={name} value={name} disabled={!capability?.executionAllowed}>
+                        {name}{capability?.executionAllowed ? '' : ' — unavailable'}
+                      </option>
+                    )
+                  })}
+                </select>
+                <span className="block font-mono text-[0.62rem] text-muted-foreground">
+                  {activeScanner?.policy ?? 'Capability detection is loading.'}
+                </span>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">Absolute local project directory</span>
+                <Input
+                  value={workdir}
+                  onChange={(event) => setWorkdir(event.target.value)}
+                  required
+                  placeholder="/home/user/project"
+                />
+              </label>
+              {scanner === 'semgrep' && (
+                <p className="font-mono text-[0.62rem] text-muted-foreground">
+                  Semgrep requires a local .semgrep.yml or semgrep.yml rules file. Registry rules are not fetched.
+                </p>
+              )}
+              {scanner === 'trivy' && (
+                <p className="font-mono text-[0.62rem] text-muted-foreground">
+                  Trivy uses cached databases only. Missing databases cause the scan to fail; no update is attempted.
+                </p>
+              )}
+              <label className="flex items-start gap-2 font-mono text-xs text-muted-foreground">
+                <input
+                  type="checkbox"
+                  checked={approved}
+                  onChange={(event) => setApproved(event.target.checked)}
+                  className="mt-0.5 accent-[var(--signal)]"
+                />
+                <span>I approve a read-only scan of this exact local directory. Results will be saved in scan history.</span>
+              </label>
+              {scanMutation.isError && (
+                <p role="alert" className="font-mono text-xs text-destructive">{scanMutation.error.message}</p>
+              )}
+              {scanMutation.data?.scan.status === 'failed' && (
+                <p role="alert" className="font-mono text-xs text-destructive">{scanMutation.data.scan.error}</p>
+              )}
+              <Button
+                type="submit"
+                disabled={
+                  scanMutation.isPending ||
+                  !approved ||
+                  !workdir.trim() ||
+                  !activeScanner?.executionAllowed ||
+                  enabledScanners.length === 0
+                }
+              >
+                {scanMutation.isPending ? <Loader2 className="animate-spin" /> : <Shield />}
+                {scanMutation.isPending ? 'Scanning…' : 'Start approved scan'}
+              </Button>
+            </form>
+          </section>
+        </div>
+
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Tool inventory</p>
-            <Badge variant="secondary" className="font-mono text-[0.6rem]">{installed}/{total} installed</Badge>
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Scan history</p>
+            {scansQuery.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
           </div>
-          <div className="space-y-1.5">
-            {SECURITY_TOOLS.map(tool => {
-              const live = detected.get(tool.name)
-              const ready = tool.name === 'web_search' || Boolean(live?.installed)
-              return (
-              <div key={tool.name}
-                className="flex items-center gap-3 rounded-md border border-border p-3">
-                <tool.icon className={`h-3.5 w-3.5 shrink-0 ${ready ? 'text-[var(--signal)]' : 'text-muted-foreground/40'}`} />
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-medium">{tool.name}</span>
-                    {tool.requiresAuth && (
-                      <span className="rounded-sm border border-orange-500/30 px-1 font-mono text-[0.55rem] text-orange-400">auth</span>
-                    )}
-                  </div>
-                  <p className="font-mono text-[0.65rem] text-muted-foreground">{tool.purpose}</p>
-                  {!ready && tool.installHint && <p className="mt-1 font-mono text-[0.6rem] text-muted-foreground/70">{tool.installHint}</p>}
-                </div>
-                {ready ? (
-                  <span className="font-mono text-[0.65rem] text-[var(--signal)]">{inventory.isLoading ? 'checking…' : 'detected'}</span>
-                ) : (
-                  <span className="font-mono text-[0.65rem] text-muted-foreground/50">not installed</span>
-                )}
-              </div>
-              )
-            })}
-          </div>
-          {inventory.isError && <p className="text-xs text-destructive">Tool detection unavailable: {(inventory.error as Error).message}</p>}
-          <div className="rounded-md border border-dashed border-border p-3">
-            <p className="font-mono text-xs font-medium">Integration status</p>
-            <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground">The first active adapter is a fixed Nmap profile. It requires a time-bounded engagement and a separate scan confirmation; other tools remain inventory-only.</p>
-          </div>
-          <div className="rounded-md border border-dashed border-border p-3">
-            <p className="font-mono text-xs text-muted-foreground mb-1.5">Install hints</p>
-            <p className="font-mono text-xs text-muted-foreground">Examples are shown beside missing tools. Package availability varies by distribution; refresh this page after installing.</p>
-          </div>
-        </section>
-
-        {/* Workflow guide */}
-        <section className="space-y-3">
-          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Authorized workflow</p>
-          <ol className="space-y-3">
-            {[
-              { n: 1, title: 'Audit local source code', cmd: '/code-audit', desc: 'Read-only local analysis; no remote target traffic.' },
-              { n: 2, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'For authorized remote work: define targets, exclusions, authorization reference, and time window.' },
-              { n: 3, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, and forensics skills.' },
-              { n: 4, title: 'Passive recon first', cmd: 'DNS / WHOIS / certificate checks', desc: 'Keep passive information gathering separate from active probing.' },
-              { n: 5, title: 'Active scan adapters', cmd: 'nmap / nikto / ffuf', desc: 'Fixed, single-IP Nmap profile below; Nikto and FFUF remain inventory-only.' },
-              { n: 6, title: 'Export report', cmd: '/mission report <id>', desc: 'Export the current engagement report from the TUI.' },
-            ].map(step => (
-              <li key={step.n} className="flex gap-3">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)/30%] font-mono text-[0.65rem] text-[var(--signal)]">{step.n}</span>
-                <div className="space-y-0.5">
-                  <p className="font-mono text-xs font-medium">{step.title}</p>
-                  <code className="block font-mono text-[0.65rem] text-[var(--signal)]">{step.cmd}</code>
-                  <p className="font-mono text-[0.65rem] text-muted-foreground">{step.desc}</p>
-                </div>
-              </li>
+          {scansQuery.isError && (
+            <p role="alert" className="rounded-md border border-destructive/30 p-3 font-mono text-xs text-destructive">
+              Could not load scan history: {scansQuery.error.message}
+            </p>
+          )}
+          {scans.length === 0 && scansQuery.isSuccess && (
+            <div className="rounded-md border border-dashed border-border p-8 text-center font-mono text-xs text-muted-foreground">
+              No scans recorded.
+            </div>
+          )}
+          <div className="space-y-2">
+            {scans.map((scan) => (
+              <ScanCard
+                key={scan.id}
+                scan={scan}
+                selected={scan.id === selectedId}
+                onSelect={() => setSelectedId(scan.id === selectedId ? null : scan.id)}
+              />
             ))}
-          </ol>
+          </div>
+          {selectedScan && (
+            <ScanDetails
+              scan={scanQuery.data?.scan ?? selectedScan}
+              findings={scanQuery.data?.findings ?? []}
+              loading={scanQuery.isLoading}
+              error={scanQuery.isError ? scanQuery.error.message : null}
+            />
+          )}
         </section>
       </div>
-      <SecurityEngagements />
+    </div>
+  )
+}
+
+function ToolCard({ tool }: { tool: SecurityToolCapability }) {
+  const Icon = SCANNER_ICONS[tool.name] ?? Shield
+  return (
+    <article className="flex items-start gap-3 rounded-md border border-border p-3">
+      <Icon className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${tool.executionAllowed ? 'text-[var(--signal)]' : 'text-muted-foreground/50'}`} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-mono text-xs font-medium">{tool.name}</span>
+          <span className={`font-mono text-[0.62rem] ${tool.executionAllowed ? 'text-[var(--signal)]' : 'text-muted-foreground'}`}>
+            {tool.executionAllowed ? 'ready' : tool.detected ? 'detected · disabled' : 'not installed'}
+          </span>
+          {tool.version && <span className="font-mono text-[0.58rem] text-muted-foreground">{tool.version}</span>}
+        </div>
+        <p className="font-mono text-[0.65rem] text-muted-foreground">{tool.purpose}</p>
+        {tool.reason && <p className="mt-1 font-mono text-[0.6rem] text-muted-foreground/80">{tool.reason}</p>}
+      </div>
+    </article>
+  )
+}
+
+function ScanCard({
+  scan,
+  selected,
+  onSelect,
+}: {
+  scan: SecurityScan
+  selected: boolean
+  onSelect: () => void
+}) {
+  const Icon = scan.status === 'succeeded' ? CheckCircle2 : scan.status === 'running' ? Clock3 : XCircle
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className={`w-full rounded-md border p-3 text-left ${selected ? 'border-[var(--signal)/35%] bg-[var(--signal)/5%]' : 'border-border bg-card/40'}`}
+    >
+      <div className="flex items-center gap-2">
+        <Icon className={`h-3.5 w-3.5 ${scan.status === 'succeeded' ? 'text-green-400' : scan.status === 'failed' ? 'text-destructive' : 'text-blue-400'}`} />
+        <span className="font-mono text-xs font-medium">{scan.tool}</span>
+        <span className="font-mono text-[0.62rem] text-muted-foreground">{scan.status}</span>
+        <span className="ml-auto font-mono text-[0.62rem] text-muted-foreground">{scan.findings_count} findings</span>
+      </div>
+      <p className="mt-1 truncate font-mono text-[0.65rem] text-muted-foreground">{scan.workdir}</p>
+      <p className="mt-1 font-mono text-[0.62rem] text-muted-foreground">{formatTime(scan.started_at)}</p>
+      {scan.error && <p className="mt-1 truncate font-mono text-[0.62rem] text-destructive">{scan.error}</p>}
+    </button>
+  )
+}
+
+function ScanDetails({
+  scan,
+  findings,
+  loading,
+  error,
+}: {
+  scan: SecurityScan
+  findings: SecurityFinding[]
+  loading: boolean
+  error: string | null
+}) {
+  return (
+    <div className="space-y-3 rounded-md border border-border p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Evidence-linked findings</p>
+        <span className="font-mono text-[0.65rem] text-muted-foreground">{findings.length}</span>
+      </div>
+      {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      {error && <p role="alert" className="font-mono text-xs text-destructive">{error}</p>}
+      {scan.status === 'failed' && scan.error && (
+        <p className="font-mono text-xs text-destructive">{scan.error}</p>
+      )}
+      {!loading && findings.length === 0 && scan.status === 'succeeded' && (
+        <p className="font-mono text-xs text-muted-foreground">No findings in this scan.</p>
+      )}
+      <div className="space-y-2">
+        {findings.map((finding) => (
+          <article key={finding.id ?? `${finding.rule_id}:${finding.file_path}:${finding.line_start}`} className="rounded-md border border-border/70 p-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`font-mono text-[0.62rem] uppercase ${severityClass(finding.severity)}`}>{finding.severity}</span>
+              <span className="font-mono text-xs font-medium">{finding.title}</span>
+              <Badge variant="secondary" className="font-mono text-[0.58rem]">{finding.rule_id}</Badge>
+            </div>
+            <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground">
+              {finding.file_path}{finding.line_start ? `:${finding.line_start}${finding.line_end && finding.line_end !== finding.line_start ? `-${finding.line_end}` : ''}` : ''}
+            </p>
+            <p className="mt-1 font-mono text-[0.62rem] text-muted-foreground">{finding.evidence}</p>
+          </article>
+        ))}
+      </div>
     </div>
   )
 }

@@ -1,134 +1,335 @@
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Play, Pause, Trash2, Loader2, Clock3, History } from 'lucide-react'
-import { PageHeader } from '@/components/page-header'
+import { AlertCircle, CalendarClock, CheckCircle2, Clock3, Loader2, Pause, Play, RefreshCw, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import { apiFetch } from '@/lib/api'
+import { Input } from '@/components/ui/input'
+import { PageHeader } from '@/components/page-header'
+import {
+  controlCronJob,
+  createCronJob,
+  getCronJob,
+  listCronJobs,
+  type CronJob,
+  type CronJobStatus,
+  type CronRun,
+} from '@/lib/cron'
 
-interface ScheduledJob {
-  id: string
-  title: string
-  prompt: string
-  cron_expr: string
-  timezone: string
-  workdir: string
-  session_id: string
-  enabled: number
-  last_run_key: string | null
-  run_count: number
-  last_status: string | null
-}
-interface ScheduledRun {
-  id: number
-  status: string
-  output: string
-  error: string | null
-  started_at: string
-  finished_at: string | null
+const localTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+
+const STATUS_STYLE: Record<CronJobStatus, string> = {
+  scheduled: 'text-[var(--signal)]',
+  running: 'text-blue-400',
+  paused: 'text-yellow-400',
+  completed: 'text-green-400',
+  failed: 'text-destructive',
+  cancelled: 'text-muted-foreground',
 }
 
-const initial = { title: '', prompt: '', cron: '0 9 * * 1-5', timezone: 'Asia/Dhaka', workdir: '' }
+function formatTime(value: string | null, timezone?: string): string {
+  if (!value) return '—'
+  const date = new Date(value)
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(undefined, timezone ? { timeZone: timezone } : undefined)
+}
+
+function displaySchedule(job: CronJob): string {
+  return job.schedule_type === 'once'
+    ? `Once · ${formatTime(job.run_at, job.timezone)}`
+    : `${job.cron_expression} · ${job.timezone}`
+}
 
 export default function CronPage() {
-  const qc = useQueryClient()
-  const [form, setForm] = useState(initial)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [showRuns, setShowRuns] = useState(false)
-  const jobs = useQuery({
-    queryKey: ['cron', 'jobs'],
-    queryFn: () => apiFetch<{ data: { jobs: ScheduledJob[] } }>('/api/cron').then(r => r.data.jobs),
-    refetchInterval: 15000,
+  const queryClient = useQueryClient()
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [scheduleType, setScheduleType] = useState<'once' | 'recurring'>('once')
+  const [title, setTitle] = useState('')
+  const [prompt, setPrompt] = useState('')
+  const [workdir, setWorkdir] = useState('')
+  const [timezone, setTimezone] = useState(localTimezone)
+  const [runAt, setRunAt] = useState('')
+  const [cronExpression, setCronExpression] = useState('0 9 * * 1-5')
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const jobsQuery = useQuery({
+    queryKey: ['cron-jobs'],
+    queryFn: listCronJobs,
+    refetchInterval: 5_000,
+    retry: false,
   })
-  const runs = useQuery({
-    queryKey: ['cron', 'runs', selected],
-    queryFn: () => apiFetch<{ data: { runs: ScheduledRun[] } }>(`/api/cron/${selected}/runs`).then(r => r.data.runs),
-    enabled: Boolean(selected && showRuns),
+  const jobs = jobsQuery.data ?? []
+  const selected = jobs.find((job) => job.id === selectedId) ?? null
+  const detailQuery = useQuery({
+    queryKey: ['cron-job', selectedId],
+    queryFn: () => getCronJob(selectedId!),
+    enabled: Boolean(selectedId),
+    refetchInterval: 5_000,
+    retry: false,
   })
-  const create = useMutation({
-    mutationFn: () => apiFetch('/api/cron', { method: 'POST', body: JSON.stringify(form) }),
-    onSuccess: () => { setForm(initial); qc.invalidateQueries({ queryKey: ['cron', 'jobs'] }) },
+
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['cron-jobs'] })
+    if (selectedId) void queryClient.invalidateQueries({ queryKey: ['cron-job', selectedId] })
+  }
+  const createMutation = useMutation({
+    mutationFn: createCronJob,
+    onSuccess: (job) => {
+      setTitle('')
+      setPrompt('')
+      setFormError(null)
+      setSelectedId(job.id)
+      refresh()
+    },
+    onError: (error) => setFormError(error instanceof Error ? error.message : String(error)),
   })
-  const update = useMutation({
-    mutationFn: ({ id, enabled }: { id: string; enabled: boolean }) => apiFetch(`/api/cron/${id}`, { method: 'PATCH', body: JSON.stringify({ enabled }) }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['cron', 'jobs'] }),
+  const controlMutation = useMutation({
+    mutationFn: ({ id, action }: { id: string; action: 'pause' | 'resume' | 'cancel' }) => controlCronJob(id, action),
+    onSuccess: refresh,
   })
-  const runNow = useMutation({
-    mutationFn: (id: string) => apiFetch(`/api/cron/${id}/run`, { method: 'POST' }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: ['cron', 'jobs'] }); if (selected) qc.invalidateQueries({ queryKey: ['cron', 'runs', selected] }) },
-  })
-  const remove = useMutation({
-    mutationFn: (id: string) => apiFetch(`/api/cron/${id}`, { method: 'DELETE' }),
-    onSuccess: () => { setSelected(null); qc.invalidateQueries({ queryKey: ['cron', 'jobs'] }) },
-  })
-  const items = jobs.data ?? []
+
+  function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormError(null)
+    if (!timezone.trim()) {
+      setFormError('Enter an IANA timezone, for example Europe/London.')
+      return
+    }
+    const schedule = scheduleType === 'once'
+      ? { scheduleType: 'once' as const, runAt }
+      : { scheduleType: 'recurring' as const, cronExpression }
+    createMutation.mutate({
+      title,
+      prompt,
+      workdir,
+      timezone: timezone.trim(),
+      schedule,
+    })
+  }
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Cron Scheduler" description="Schedule recurring SwordCLI tasks on this machine. The companion API must be running at scheduled times; job definitions and run history persist across restarts." />
-      <div className="rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-4">
-        <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-[var(--signal)]" /> Local scheduler · persistent SQLite jobs</div>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Scheduled jobs currently run with all tools disabled. They can generate text responses, but cannot read project files, browse the web, execute shell commands, edit files, or perform network scans. Each job has a persistent session you can open from Shared Sessions.
+    <div>
+      <PageHeader
+        title="Cron"
+        description="Schedule read-only agent tasks. Each run gets a persistent session, bounded logs, and a run history."
+        actions={
+          <Button variant="outline" size="sm" onClick={refresh} aria-label="Refresh cron jobs">
+            <RefreshCw className="h-3.5 w-3.5" /> Refresh
+          </Button>
+        }
+      />
+
+      <div className="mb-6 rounded-md border border-blue-500/25 bg-blue-500/5 p-3">
+        <p className="font-mono text-xs text-blue-300">
+          Scheduled tasks run unattended with read-only tools only. File changes, shell commands, network actions, and MCP tools are blocked.
         </p>
       </div>
 
-      <section className="rounded-xl border bg-card p-4">
-        <h2 className="mb-3 text-sm font-semibold">Create a scheduled task</h2>
-        <form className="grid gap-3 md:grid-cols-2" onSubmit={e => { e.preventDefault(); create.mutate() }}>
-          <label className="space-y-1 text-xs"><span className="text-muted-foreground">Task name</span><input required maxLength={120} className="h-9 w-full rounded-md border bg-background px-3" value={form.title} onChange={e => setForm(v => ({ ...v, title: e.target.value }))} placeholder="Daily project review" /></label>
-          <label className="space-y-1 text-xs"><span className="text-muted-foreground">Cron expression (minute hour day month weekday)</span><input required className="h-9 w-full rounded-md border bg-background px-3 font-mono" value={form.cron} onChange={e => setForm(v => ({ ...v, cron: e.target.value }))} placeholder="0 9 * * 1-5" /></label>
-          <label className="space-y-1 text-xs"><span className="text-muted-foreground">Timezone (IANA)</span><input required className="h-9 w-full rounded-md border bg-background px-3" value={form.timezone} onChange={e => setForm(v => ({ ...v, timezone: e.target.value }))} placeholder="Asia/Dhaka" /></label>
-          <label className="space-y-1 text-xs"><span className="text-muted-foreground">Absolute working directory</span><input required className="h-9 w-full rounded-md border bg-background px-3 font-mono" value={form.workdir} onChange={e => setForm(v => ({ ...v, workdir: e.target.value }))} placeholder="/home/user/project" /></label>
-          <label className="space-y-1 text-xs md:col-span-2"><span className="text-muted-foreground">Task instructions</span><textarea required rows={4} maxLength={12000} className="w-full rounded-md border bg-background px-3 py-2" value={form.prompt} onChange={e => setForm(v => ({ ...v, prompt: e.target.value }))} placeholder="Generate a concise checklist from these instructions." /></label>
-          <div className="flex flex-wrap items-center justify-between gap-2 md:col-span-2">
-            <p className="text-[11px] text-muted-foreground">Examples: <code>0 9 * * 1-5</code> weekdays at 09:00 · <code>*/15 * * * *</code> every 15 minutes</p>
-            <Button size="sm" type="submit" disabled={create.isPending || !form.title.trim() || !form.prompt.trim() || !form.workdir.startsWith('/')}>{create.isPending && <Loader2 className="mr-1 size-3.5 animate-spin" />} Create task</Button>
-          </div>
-          {create.isError && <p className="text-xs text-destructive md:col-span-2">{(create.error as Error).message}</p>}
-        </form>
-      </section>
-
-      <section className="space-y-3">
-        <div className="flex items-center justify-between"><h2 className="text-sm font-semibold">Scheduled tasks</h2><Badge variant="secondary">{items.length} jobs</Badge></div>
-        {jobs.isError && <p className="text-xs text-destructive">{(jobs.error as Error).message}</p>}
-        {jobs.isLoading && <p className="text-xs text-muted-foreground">Loading scheduler…</p>}
-        {!jobs.isLoading && items.length === 0 && <div className="rounded-xl border border-dashed p-8 text-center text-xs text-muted-foreground">No scheduled tasks yet.</div>}
-        <div className="space-y-2">
-          {items.map(job => (
-            <article key={job.id} className="rounded-xl border bg-card p-4">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2"><h3 className="text-sm font-semibold">{job.title}</h3><Badge variant={job.enabled ? 'default' : 'secondary'}>{job.enabled ? 'Active' : 'Paused'}</Badge>{job.last_status && <Badge variant="outline">{job.last_status}</Badge>}</div>
-                  <p className="mt-1 font-mono text-xs text-[var(--signal)]">{job.cron_expr} · {job.timezone}</p>
-                  <p className="mt-1 truncate text-xs text-muted-foreground">{job.workdir}</p>
-                  <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">{job.prompt}</p>
-                  <p className="mt-2 text-[10px] text-muted-foreground">{job.run_count} run(s) · session {job.session_id.slice(0, 8)} · {job.last_run_key ? `last tick ${job.last_run_key}` : 'not run yet'}</p>
-                </div>
-                <div className="flex flex-wrap items-center gap-1">
-                  <Button size="sm" variant="outline" onClick={() => runNow.mutate(job.id)} disabled={runNow.isPending}><Play className="mr-1 size-3" /> Run now</Button>
-                  <Button size="sm" variant="ghost" onClick={() => update.mutate({ id: job.id, enabled: !job.enabled })}>{job.enabled ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => { setSelected(job.id); setShowRuns(true) }}><History className="size-3.5" /></Button>
-                  <Button size="sm" variant="ghost" onClick={() => remove.mutate(job.id)} disabled={remove.isPending}><Trash2 className="size-3.5" /></Button>
-                </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      {showRuns && selected && (
-        <section className="rounded-xl border bg-card p-4">
-          <div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Run history</h2><Button variant="ghost" size="sm" onClick={() => setShowRuns(false)}>Close</Button></div>
-          {runs.isLoading && <p className="text-xs text-muted-foreground">Loading runs…</p>}
-          {(runs.data ?? []).map(run => <div key={run.id} className="border-t py-3">
-            <div className="flex items-center gap-2 text-xs"><Clock3 className="size-3" /><span>{run.started_at}</span><Badge variant={run.status === 'completed' ? 'default' : 'destructive'}>{run.status}</Badge></div>
-            {run.error && <p className="mt-2 text-xs text-destructive">{run.error}</p>}
-            {run.output && <pre className="mt-2 max-h-48 overflow-auto whitespace-pre-wrap rounded-md bg-muted/40 p-3 text-xs">{run.output}</pre>}
-          </div>)}
-          {!runs.isLoading && !(runs.data ?? []).length && <p className="text-xs text-muted-foreground">No runs recorded.</p>}
+      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        <section className="space-y-3">
+          <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">New scheduled task</p>
+          <form onSubmit={submit} className="space-y-3 rounded-md border border-border bg-card/40 p-4">
+            <label className="block space-y-1">
+              <span className="font-mono text-[0.68rem] text-muted-foreground">Title</span>
+              <Input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={120} placeholder="Daily project summary" />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-mono text-[0.68rem] text-muted-foreground">Prompt</span>
+              <textarea
+                value={prompt}
+                onChange={(event) => setPrompt(event.target.value)}
+                required
+                maxLength={10_000}
+                rows={4}
+                placeholder="Review the current project status and summarize recent changes."
+                className="w-full rounded-md border border-input bg-transparent px-2.5 py-2 font-mono text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+              />
+            </label>
+            <label className="block space-y-1">
+              <span className="font-mono text-[0.68rem] text-muted-foreground">Working directory (absolute path)</span>
+              <Input value={workdir} onChange={(event) => setWorkdir(event.target.value)} required placeholder="/home/user/project" />
+            </label>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">Schedule</span>
+                <select
+                  value={scheduleType}
+                  onChange={(event) => setScheduleType(event.target.value as 'once' | 'recurring')}
+                  className="h-8 w-full rounded-md border border-input bg-background px-2 font-mono text-xs"
+                >
+                  <option value="once">One time</option>
+                  <option value="recurring">Recurring</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">IANA timezone</span>
+                <Input value={timezone} onChange={(event) => setTimezone(event.target.value)} required placeholder="America/New_York" />
+              </label>
+            </div>
+            {scheduleType === 'once' ? (
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">Local date and time in {timezone || 'selected timezone'}</span>
+                <Input type="datetime-local" value={runAt} onChange={(event) => setRunAt(event.target.value)} required />
+              </label>
+            ) : (
+              <label className="block space-y-1">
+                <span className="font-mono text-[0.68rem] text-muted-foreground">Five-field cron expression</span>
+                <Input value={cronExpression} onChange={(event) => setCronExpression(event.target.value)} required placeholder="0 9 * * 1-5" />
+                <span className="block font-mono text-[0.62rem] text-muted-foreground">Minute hour day-of-month month day-of-week</span>
+              </label>
+            )}
+            {formError && <p role="alert" className="font-mono text-xs text-destructive">{formError}</p>}
+            <Button type="submit" disabled={createMutation.isPending}>
+              {createMutation.isPending ? <Loader2 className="animate-spin" /> : <CalendarClock />}
+              Schedule task
+            </Button>
+          </form>
         </section>
-      )}
+
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
+              Jobs{jobs.length ? ` · ${jobs.length}` : ''}
+            </p>
+            {jobsQuery.isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />}
+          </div>
+          {jobsQuery.isError && (
+            <div role="alert" className="rounded-md border border-destructive/30 p-4 font-mono text-xs text-destructive">
+              Could not load scheduled tasks: {jobsQuery.error.message}
+            </div>
+          )}
+          {jobsQuery.isSuccess && jobs.length === 0 && (
+            <div className="rounded-md border border-dashed border-border p-8 text-center font-mono text-xs text-muted-foreground">
+              No scheduled tasks yet.
+            </div>
+          )}
+          <div className="space-y-2">
+            {jobs.map((job) => (
+              <JobCard
+                key={job.id}
+                job={job}
+                selected={job.id === selectedId}
+                busy={controlMutation.isPending && controlMutation.variables?.id === job.id}
+                onSelect={() => setSelectedId(job.id === selectedId ? null : job.id)}
+                onAction={(action) => controlMutation.mutate({ id: job.id, action })}
+              />
+            ))}
+          </div>
+          {controlMutation.isError && (
+            <p role="alert" className="font-mono text-xs text-destructive">{controlMutation.error.message}</p>
+          )}
+          {selected && (
+            <RunHistory
+              job={selected}
+              runs={detailQuery.data?.runs ?? []}
+              runCount={detailQuery.data?.runCount ?? 0}
+              loading={detailQuery.isLoading}
+              error={detailQuery.isError ? detailQuery.error.message : null}
+            />
+          )}
+        </section>
+      </div>
     </div>
+  )
+}
+
+function JobCard({
+  job,
+  selected,
+  busy,
+  onSelect,
+  onAction,
+}: {
+  job: CronJob
+  selected: boolean
+  busy: boolean
+  onSelect: () => void
+  onAction: (action: 'pause' | 'resume' | 'cancel') => void
+}) {
+  return (
+    <article className={`rounded-md border p-3 ${selected ? 'border-[var(--signal)/35%] bg-[var(--signal)/5%]' : 'border-border bg-card/40'}`}>
+      <div className="flex items-start gap-3">
+        <button type="button" onClick={onSelect} className="min-w-0 flex-1 text-left">
+          <div className="mb-1 flex items-center gap-2">
+            <Clock3 className={`h-3.5 w-3.5 ${STATUS_STYLE[job.status]}`} />
+            <span className={`font-mono text-[0.65rem] uppercase ${STATUS_STYLE[job.status]}`}>{job.status}</span>
+            <span className="ml-auto font-mono text-[0.6rem] text-muted-foreground">{job.run_count ?? 0} runs</span>
+          </div>
+          <p className="truncate font-mono text-sm font-medium">{job.title}</p>
+          <p className="mt-1 truncate font-mono text-[0.65rem] text-muted-foreground">{displaySchedule(job)}</p>
+          {job.status === 'scheduled' && (
+            <p className="mt-1 font-mono text-[0.62rem] text-muted-foreground">Next: {formatTime(job.next_run_at, job.timezone)}</p>
+          )}
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {job.status === 'paused' ? (
+            <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => onAction('resume')} aria-label="Resume job">
+              <Play />
+            </Button>
+          ) : ['scheduled', 'running'].includes(job.status) ? (
+            <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => onAction('pause')} aria-label="Pause job">
+              <Pause />
+            </Button>
+          ) : null}
+          {['scheduled', 'running', 'paused'].includes(job.status) && (
+            <Button size="icon-sm" variant="ghost" disabled={busy} onClick={() => onAction('cancel')} aria-label="Cancel job">
+              <X />
+            </Button>
+          )}
+        </div>
+      </div>
+    </article>
+  )
+}
+
+function RunHistory({
+  job,
+  runs,
+  runCount,
+  loading,
+  error,
+}: {
+  job: CronJob
+  runs: CronRun[]
+  runCount: number
+  loading: boolean
+  error: string | null
+}) {
+  return (
+    <div className="space-y-3 rounded-md border border-border p-4">
+      <div className="flex items-center justify-between">
+        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Run history</p>
+        <span className="font-mono text-[0.65rem] text-muted-foreground">{runCount} total</span>
+      </div>
+      {loading && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
+      {error && <p role="alert" className="font-mono text-xs text-destructive">{error}</p>}
+      {!loading && runs.length === 0 && <p className="font-mono text-xs text-muted-foreground">No runs yet.</p>}
+      {runs.map((run) => (
+        <RunCard key={run.id} run={run} timezone={job.timezone} />
+      ))}
+    </div>
+  )
+}
+
+function RunCard({ run, timezone }: { run: CronRun; timezone: string }) {
+  const [expanded, setExpanded] = useState(false)
+  const succeeded = run.status === 'succeeded'
+  const Icon = succeeded ? CheckCircle2 : run.status === 'running' ? Loader2 : AlertCircle
+  return (
+    <article className="rounded-md border border-border/70 p-3">
+      <button type="button" className="flex w-full items-center gap-2 text-left" onClick={() => setExpanded(!expanded)}>
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${succeeded ? 'text-green-400' : run.status === 'running' ? 'animate-spin text-blue-400' : 'text-orange-400'}`} />
+        <span className="font-mono text-[0.68rem]">{run.status}</span>
+        <span className="ml-auto font-mono text-[0.62rem] text-muted-foreground">{formatTime(run.started_at, timezone)}</span>
+      </button>
+      {expanded && (
+        <div className="mt-3 space-y-2 border-t border-border/70 pt-3">
+          {run.error && <p className="whitespace-pre-wrap font-mono text-[0.68rem] text-destructive">{run.error}</p>}
+          {run.output
+            ? <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-words font-mono text-[0.65rem] text-muted-foreground">{run.output}</pre>
+            : <p className="font-mono text-[0.65rem] text-muted-foreground">No output captured.</p>}
+          {run.agent_session_id && (
+            <p className="font-mono text-[0.6rem] text-muted-foreground">Agent session: {run.agent_session_id}</p>
+          )}
+        </div>
+      )}
+    </article>
   )
 }

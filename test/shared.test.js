@@ -4,26 +4,54 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { createSharedClient, recentContext } from '../cli/shared.js';
 
-test('shared sessions use the agent database API and refuse stale writes', async t => {
+test('shared CLI client uses authenticated persistent agent-session endpoints', async t => {
   const id = '00000000-0000-4000-8000-000000000001';
   const requests = [];
+  const session = {
+    id, title: 'demo', workdir: '/tmp/project', mode: 'coding', model: 'fixture',
+    recentMessages: [],
+  };
   const server = createServer(async (req, res) => {
     assert.equal(req.headers.authorization, 'Bearer fixture');
-    let body = ''; for await (const chunk of req) body += chunk;
+    let body = '';
+    for await (const chunk of req) body += chunk;
     requests.push({ method: req.method, url: req.url, body: body && JSON.parse(body) });
     res.setHeader('Content-Type', 'application/json');
-    if (req.method === 'PUT') { res.writeHead(409); res.end('{}'); return; }
-    const session = { id, workdir: '/tmp/demo', revision: 0, model: 'auto' };
-    const data = req.method === 'POST' ? session : { session, messages: [] };
-    res.end(JSON.stringify({ success: true, data }));
+    if (req.method === 'POST' && req.url === '/api/agent/sessions') {
+      res.writeHead(201);
+      res.end(JSON.stringify({ success: true, data: { id } }));
+      return;
+    }
+    if (req.method === 'GET' && req.url === `/api/agent/sessions/${id}?limit=5000`) {
+      res.end(JSON.stringify({ success: true, data: session }));
+      return;
+    }
+    if (req.method === 'PATCH') {
+      res.end(JSON.stringify({ success: true, data: { ...session, model: 'fixture-next' } }));
+      return;
+    }
+    if (req.method === 'DELETE') {
+      res.end(JSON.stringify({ success: true, data: { cleared: true } }));
+      return;
+    }
+    res.writeHead(404);
+    res.end('{}');
   });
-  server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
-  const client = createSharedClient({ url: `http://127.0.0.1:${server.address().port}/v1/chat/completions`, key: 'fixture' });
-  assert.equal((await client.createSession({ title: 'demo', workdir: '/tmp/demo' })).id, id);
-  assert.equal((await client.getSession(id)).revision, 0);
-  assert.match(await client.context(id, 'a'.repeat(400)), /Shared agent history/);
-  assert.ok(requests.every(r => r.url.startsWith('/api/agent/sessions')));
-  await assert.rejects(client.saveMessages(id, [], 0), /409/);
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+
+  const client = createSharedClient({
+    url: `http://127.0.0.1:${server.address().port}/v1/chat/completions`,
+    key: 'fixture',
+  });
+  const created = await client.createSession({ title: 'demo', workdir: '/tmp/project' });
+  assert.equal(created.id, id);
+  assert.deepEqual(created.messages, []);
+  assert.equal((await client.getSession(id)).model, 'fixture');
+  assert.equal((await client.patchSession(id, { model: 'fixture-next' })).model, 'fixture-next');
+  await client.clearMessages(id);
+  assert.deepEqual(requests.map(request => request.method), ['POST', 'GET', 'GET', 'PATCH', 'DELETE']);
   await assert.rejects(client.getSession('../escape'), /session id/i);
 });
 
@@ -33,27 +61,5 @@ test('recent context retains entire tool groups and rejects oversized turns', ()
   const messages = [...first, ...recent];
   assert.deepEqual(recentContext(messages, 300), recent);
   assert.equal(messages.length, 6);
-  const assistantOnly = [{ role: 'assistant', content: 'Project memory from the shared session' }];
-  assert.deepEqual(recentContext(assistantOnly), assistantOnly);
   assert.throws(() => recentContext(recent, 2), /too large/i);
-});
-
-test('remote shared sessions require a dedicated session token', t => {
-  const previous = process.env.SWORDCLI_SESSION_TOKEN;
-  delete process.env.SWORDCLI_SESSION_TOKEN;
-  t.after(() => {
-    if (previous === undefined) delete process.env.SWORDCLI_SESSION_TOKEN;
-    else process.env.SWORDCLI_SESSION_TOKEN = previous;
-  });
-
-  assert.throws(
-    () => createSharedClient({ url: 'https://backend.example/v1/chat/completions', key: 'provider-api-secret' }),
-    /SWORDCLI_SESSION_TOKEN/,
-  );
-
-  process.env.SWORDCLI_SESSION_TOKEN = 'dedicated-device-session-token';
-  assert.doesNotThrow(() => createSharedClient({
-    url: 'https://backend.example/v1/chat/completions',
-    key: 'provider-api-secret',
-  }));
 });

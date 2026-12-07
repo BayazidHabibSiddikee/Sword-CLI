@@ -12,8 +12,7 @@ import { tmpdir } from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
-const isMacOS = process.platform === 'darwin';
-const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function mockProvider(t) {
   const server = createServer(async (req, res) => {
@@ -39,10 +38,7 @@ async function mockProvider(t) {
 
 class ReplSession {
   constructor(base, cwd) {
-    const scriptArgs = isMacOS
-      ? ['-q', '/dev/null', process.execPath, CLI]
-      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'];
-    this.child = spawn('script', scriptArgs, {
+    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd,
       env: {
         ...process.env,
@@ -102,7 +98,7 @@ class ReplSession {
   }
 }
 
-test('/provider remove <id> deletes provider using target argument instead of "remove"', { skip: hasPty ? false : 'script is required' }, async t => {
+test('/provider remove <id> deletes provider using target argument instead of "remove"', { skip: hasPty ? false : 'util-linux script required' }, async t => {
   const cwd = await mkdtemp(join(tmpdir(), 'sword-prov-test-'));
   t.after(async () => {
     try { await rm(cwd, { recursive: true, force: true }); } catch {}

@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import {
-  LayoutDashboard, Shield, Wrench, BookOpen, Target, Bot, BrainCircuit, MessageSquare,
+  LayoutDashboard, Shield, Wrench, BookOpen, Target, Bot, MessageSquare,
   Plug, Settings, ChevronRight, Clock3,
 } from 'lucide-react'
 import { BrandMark } from './brand-mark'
@@ -10,16 +10,15 @@ export interface NavSection {
   items: Array<{ to: string; icon: React.ComponentType<{ className?: string }>; label: string; badge?: string }>
 }
 
-export const NAV_SECTIONS: NavSection[] = [
+const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Workspace',
     items: [
       { to: '/workbench', icon: LayoutDashboard, label: 'Workbench' },
-      { to: '/sessions',  icon: MessageSquare,  label: 'Sessions' },
-      { to: '/agents',    icon: Bot,             label: 'Agents' },
-      { to: '/architecture', icon: BrainCircuit, label: 'Architecture' },
-      { to: '/missions',  icon: Target,          label: 'Missions' },
+      { to: '/agent',     icon: MessageSquare,  label: 'Agent chat' },
       { to: '/cron',      icon: Clock3,          label: 'Cron' },
+      { to: '/agents',    icon: Bot,             label: 'Agents' },
+      { to: '/missions',  icon: Target,          label: 'Missions' },
       { to: '/knowledge', icon: BookOpen,         label: 'Knowledge' },
     ],
   },

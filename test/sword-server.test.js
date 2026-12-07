@@ -4,7 +4,6 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { once } from 'node:events';
 
 const SERVER_ENTRY = path.resolve('sword-server/src/index.js');
 
@@ -36,12 +35,8 @@ function startServer() {
           dbFile,
           tmpDir,
           token,
-          stop: async () => {
-            if (proc.exitCode === null && proc.signalCode === null) {
-              const exited = once(proc, 'exit');
-              proc.kill('SIGTERM');
-              await exited;
-            }
+          stop: () => {
+            proc.kill('SIGTERM');
             fs.rmSync(tmpDir, { recursive: true, force: true });
           },
         });
@@ -57,15 +52,9 @@ test('sword-server health, auth gate, personas, status, tools, and sessions CRUD
 
   let apiToken = srv.token;
   if (!apiToken) {
-    const previousDbFile = process.env.SWORD_DB_FILE;
     process.env.SWORD_DB_FILE = srv.dbFile;
-    const { getSetting, closeDb } = await import('../sword-server/src/db.js');
-    try { apiToken = getSetting('api_token') || ''; }
-    finally {
-      closeDb();
-      if (previousDbFile === undefined) delete process.env.SWORD_DB_FILE;
-      else process.env.SWORD_DB_FILE = previousDbFile;
-    }
+    const { getSetting } = await import('../sword-server/src/db.js');
+    apiToken = getSetting('api_token') || '';
   }
   assert.ok(apiToken.length > 10, 'api_token should be minted on first boot');
 

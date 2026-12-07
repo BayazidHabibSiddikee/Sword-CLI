@@ -7,8 +7,8 @@ export function FloatingBar({ show, children }: { show: boolean; children: React
   const [render, setRender] = useState(show)
   useEffect(() => {
     if (show) {
-      setRender(true)
-      return
+      const frame = requestAnimationFrame(() => setRender(true))
+      return () => cancelAnimationFrame(frame)
     }
     const t = setTimeout(() => setRender(false), 300) // match animation duration
     return () => clearTimeout(t)
