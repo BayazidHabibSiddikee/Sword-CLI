@@ -795,12 +795,22 @@ async function main() {
   }
   const customProvider = await resolveCustomProvider(values.model, useG4f);
   const config = useG4f ? { url: '', key: '', model: 'auto' } : (customProvider || providerConfig(swordEnv));
+  // Session persistence is independent of the model provider. A local agent API
+  // can store the transcript even when the TUI temporarily uses the free fallback.
+  const sessionBaseUrl = swordEnv.SWORDCLI_BASE_URL || process.env.SWORDCLI_BASE_URL
+    || `http://127.0.0.1:${process.env.SWORD_BACKEND_PORT || process.env.SWORD_WEB_PORT || '3553'}/v1`;
+  const sessionConfig = {
+    url: sessionBaseUrl,
+    key: process.env.SWORDCLI_SESSION_TOKEN || swordEnv.SWORDCLI_TOKEN || process.env.SWORDCLI_TOKEN || '',
+  };
   let localAgentBackend = false;
   try {
-    const backendUrl = new URL(config.url);
-    localAgentBackend = backendUrl.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(backendUrl.hostname) && backendUrl.port === '3553';
-  } catch { /* free fallback has no shared backend URL */ }
-  let useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
+    const backendUrl = new URL(sessionConfig.url);
+    localAgentBackend = backendUrl.protocol === 'http:'
+      && ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(backendUrl.hostname)
+      && ['3553', '3101', String(process.env.SWORD_BACKEND_PORT || '3553')].includes(backendUrl.port);
+  } catch { /* no valid shared-session backend configured */ }
+  let useShared = !values.local && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
   if (useShared && values.continue && values.session && !values['shared-session']) {
     values['import-session'] = values.session;
     values.session = undefined;
@@ -810,7 +820,7 @@ async function main() {
   }
   // Prefer a strong tool-capable model over the backend's balanced auto-routing.
   const selectedModel = useG4f ? 'auto' : await resolveModel(config, values.model);
-  let client = useShared ? createSharedClient(config) : null;
+  let client = useShared ? createSharedClient(sessionConfig) : null;
   let shared = null;
   if (client) {
     // A backend that is down, restarted without the shared routes or holding a
