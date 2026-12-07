@@ -99,11 +99,12 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null, skillLoader = _loadSkill }) {
+export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null, skillLoader = _loadSkill, toolPolicy = null }) {
   // Windows temp/home paths can contain valid 8.3 aliases (for example RUNNER~1).
   // Resolve the actual directory once so every later scope check and filesystem
   // operation uses the same canonical root instead of rejecting a valid alias.
   const root = realpathSync(resolve(cwd));
+  const isToolAllowed = name => typeof toolPolicy !== 'function' || toolPolicy(name) !== false;
   const ragDbPath = ragDb;
   let snapshots = new Map();
   // Hold a live reference, not a copy: the approval prompt mutates `grants` as the
@@ -371,6 +372,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
 
   const run = async (name, input) => {
     signal?.throwIfAborted();
+    if (!isToolAllowed(name)) return { error: `Tool ${name} is disabled by this shared session's policy.` };
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid tool arguments');
     const args = structuredClone(input);
     if (name === 'list_files') return { files: await files(args.path ?? '.'), limit: 500 };
@@ -766,6 +768,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   // refused rather than half-applied. Deny (or any permit throw) fails every id in
   // the segment — the executor folds one result per id, never a single shared error.
   run.batch = async (name, items = []) => {
+    if (!isToolAllowed(name)) throw new Error(`Tool ${name} is disabled by this shared session's policy`);
     if (name !== 'write_file' && name !== 'edit_file') throw new Error(`Unsupported batch operation: ${name}`);
     if (!Array.isArray(items) || !items.length) throw new Error('Empty batch');
     const { changeMany } = await import('./batch.js');
@@ -782,6 +785,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   };
   // MCP remote tool execution dispatcher: bridges tool executor to dispatchMcpCall
   run.mcp = async (name, args) => {
+    if (!isToolAllowed(name)) return { error: `Tool ${name} is disabled by this shared session's policy.` };
     if (!mcpServers?.length) {
       return { error: 'No MCP servers are configured. Add one to .sword/mcp.json to enable remote tools.' };
     }
