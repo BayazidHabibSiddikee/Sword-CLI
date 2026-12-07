@@ -58,15 +58,14 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
     }
     res.writeHead(404); res.end(JSON.stringify({ success: false, error: 'not found' }));
   });
-  server.listen(0, '127.0.0.1');
+  server.listen(3101, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const result = await sword(['--mode', 'marketing-video', '--prompt', 'Plan a campaign', '--json'], {
-    OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
-    SWORD_API_PORT: String(server.address().port),
-    SWORD_BACKEND_PORT: String(server.address().port),
-    SWORD_WEB_PORT: String(server.address().port),
-    OPENAI_API_KEY: 'fixture', OPENAI_MODEL: 'fixture', SWORDCLI_BASE_URL: '', SWORDCLI_TOKEN: ''
+    SWORD_API_PORT: '3101',
+    SWORD_BACKEND_PORT: '3101',
+    SWORD_WEB_PORT: '3101',
+    SWORDCLI_BASE_URL: 'http://127.0.0.1:3101/v1', SWORDCLI_TOKEN: 'fixture', OPENAI_MODEL: 'fixture'
   });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).response, 'Launcher works');
