@@ -17,6 +17,8 @@ import { agentRouter } from './routes/agent.js';
 import { swordRouter } from './routes/sword.js';
 import { ragRouter } from './routes/rag.js';
 import { channelsRouter } from './routes/channels.js';
+import { cronRouter } from './routes/cron.js';
+import { securityRouter } from './routes/security.js';
 import mcpRouter from './routes/mcp.js';
 import { usageRouter } from './routes/usage.js';
 import { authRouter } from './routes/auth.js';
@@ -64,6 +66,8 @@ export function createApp() {
   app.use('/api/settings', settingsRouter);
   app.use('/api/rate-limits', rateLimitRouter);
   app.use('/api/agent', agentRouter);
+  app.use('/api/cron', cronRouter);
+  app.use('/api/security', securityRouter);
   app.use('/api/sword', swordRouter);
   app.use('/api/rag', ragRouter);
   app.use('/api/channels', channelsRouter);

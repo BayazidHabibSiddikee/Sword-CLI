@@ -489,8 +489,8 @@ Usage: sword [OPTIONS] | sword SUBCOMMAND
 OPTIONS
   --prompt, -p TEXT   Run one task non-interactively
   --cwd DIR           Project directory (default: current dir)
-  --session NAME      Save/resume session in .sword/NAME.json
-  --continue, -c      Resume most recently modified session
+  --session NAME      Save/resume a local session in .sword/NAME.json
+  --continue, -c      Import/resume most recently modified local session
   --mode MODE         Domain mode — sets active skills + system context:
                         dev        coding, git, code-security (default)
                         security   network-recon, web-security, forensics, exploit-dev
@@ -507,8 +507,9 @@ OPTIONS
   --free              Auto-select best free model
   --team              Enable round-robin team mode (all agents deliberate)
   --team-rounds N     Deliberation rounds 1–5 (default 1)
-  --shared            Create a backend session (visible in web UI)
-  --local             Force local session (no backend)
+  --shared            Force a backend session (local backend is shared by default)
+  --shared-session ID Resume an existing web/TUI agent session by ID
+  --local             Force a local-only session (no web sync)
   --json              One-shot JSON output (requires --prompt)
   --version, -v       Print version
   --help, -h          Show this help
@@ -785,8 +786,6 @@ async function main() {
     const reason = swordEnv?._swordG4fReason ? ` (${swordEnv._swordG4fReason})` : '';
     console.error(`[SwordCLI] No Sword backend detected${reason} — using g4f (free) as provider.\n`);
   }
-  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']));
-  if ((useShared && values.session) || (values['import-session'] && (!values.shared || values['shared-session']))) throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
   const teamRounds = parseTeamRounds(values['team-rounds']);
   if (values.free && !values.model) {
     try {
@@ -796,9 +795,33 @@ async function main() {
   }
   const customProvider = await resolveCustomProvider(values.model, useG4f);
   const config = useG4f ? { url: '', key: '', model: 'auto' } : (customProvider || providerConfig(swordEnv));
+  // Session persistence is independent of the model provider. A local agent API
+  // can store the transcript even when the TUI temporarily uses the free fallback.
+  const explicitSessionBase = swordEnv.SWORDCLI_SESSION_BASE_URL || process.env.SWORDCLI_SESSION_BASE_URL;
+  const sessionBaseUrl = explicitSessionBase || swordEnv.SWORDCLI_BASE_URL || process.env.SWORDCLI_BASE_URL
+    || `http://127.0.0.1:${process.env.SWORD_BACKEND_PORT || process.env.SWORD_WEB_PORT || '3553'}/v1`;
+  const sessionConfig = {
+    url: sessionBaseUrl,
+    key: process.env.SWORDCLI_SESSION_TOKEN || swordEnv.SWORDCLI_TOKEN || process.env.SWORDCLI_TOKEN || '',
+  };
+  let localAgentBackend = false;
+  try {
+    const backendUrl = new URL(sessionConfig.url);
+    localAgentBackend = backendUrl.protocol === 'http:'
+      && ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(backendUrl.hostname)
+      && (Boolean(explicitSessionBase) || ['3553', '3101', String(process.env.SWORD_BACKEND_PORT || '3553')].includes(backendUrl.port));
+  } catch { /* no valid shared-session backend configured */ }
+  let useShared = !values.local && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue) && (!values['import-session'] || values.continue)));
+  if (useShared && values.continue && values.session && !values['shared-session']) {
+    values['import-session'] = values.session;
+    values.session = undefined;
+  }
+  if ((useShared && values.session) || (values['import-session'] && ((!values.shared && !values.continue) || values['shared-session']))) {
+    throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
+  }
   // Prefer a strong tool-capable model over the backend's balanced auto-routing.
   const selectedModel = useG4f ? 'auto' : await resolveModel(config, values.model);
-  let client = useShared ? createSharedClient(config) : null;
+  let client = useShared ? createSharedClient(sessionConfig) : null;
   let shared = null;
   if (client) {
     // A backend that is down, restarted without the shared routes or holding a
@@ -809,10 +832,15 @@ async function main() {
       if (shared && shared.workdir !== cwd) throw new Error(`Shared session belongs to another workspace. Restart with --cwd ${safe(shared.workdir)}`);
       if (shared && values['import-session']) shared = await client.saveMessages(shared.id, await loadSession(cwd, values['import-session']), shared.revision);
     } catch (error) {
-      if (!interactive) throw error;
-      console.error(`[sword] Shared session unavailable (${safe(error?.message ?? error)}) — continuing with a local session.`);
+      if (values['shared-session']) throw error;
+      if (values['import-session']) {
+        values.session = values['import-session'];
+        values['import-session'] = undefined;
+      }
+      console.error(`[sword] Shared session unavailable (${safe(error?.message ?? error)}) — continuing locally.`);
       shared = null;
       client = null;
+      useShared = false;
     }
   }
   await ensureSkillBlock(cwd);
@@ -871,7 +899,36 @@ async function main() {
       }
     }
   } catch { mcpServers = []; mcpDefinitions = []; }
-  const toolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const allToolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const toolDefs = [...allToolDefs];
+  function sharedToolList(value) {
+    if (Array.isArray(value)) return value.filter(v => typeof v === 'string');
+    if (typeof value !== 'string') return [];
+    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.filter(v => typeof v === 'string') : []; }
+    catch { return []; }
+  }
+  function sharedToolAllowed(name) {
+    if (!shared) return true;
+    const normalized = String(name).startsWith('mcp__')
+      ? String(name).replace(/^mcp__/, 'mcp.').replace(/__/g, '.')
+      : String(name);
+    const aliases = { list_files: ['list_dir'], search_files: ['search_file'], run_command: ['run_shell'] };
+    const candidates = [normalized, ...(aliases[normalized] ?? [])];
+    const matches = list => candidates.some(candidate =>
+      list.includes(candidate) || (candidate.startsWith('mcp.') && list.includes('mcp.' + candidate.split('.')[1]))
+    );
+    const denied = sharedToolList(shared.tool_deny);
+    if (matches(denied)) return false;
+    if (shared.tool_allow !== null && shared.tool_allow !== undefined) {
+      return matches(sharedToolList(shared.tool_allow));
+    }
+    return true;
+  }
+  function applySharedToolPolicy() {
+    const visible = allToolDefs.filter(def => sharedToolAllowed(def.function.name));
+    toolDefs.splice(0, toolDefs.length, ...visible);
+  }
+  if (shared) applySharedToolPolicy();
   // Local, append-only usage accounting (.sword/usage.jsonl, mode 0600). Best-effort:
   // a failed accounting write must never break a turn, so recordTurn is fire-and-forget.
   const usage = createUsageTracker({ cwd, provider: useG4f ? 'g4f' : 'openai-compatible' });
@@ -1067,8 +1124,8 @@ async function main() {
     const requested = Array.isArray(tools) && tools.length ? tools : null;
     const allowed = requested ? requested.filter(n => READONLY_TOOLS.has(n)) : [...READONLY_TOOLS];
     if (!allowed.length) return { summary: '', steps: 0, error: 'task: no read-only tools selected' };
-    const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name));
-    const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [] });
+    const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name) && (!shared || sharedToolAllowed(d.function.name)));
+    const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [], toolPolicy: shared ? sharedToolAllowed : null });
     const safeExecute = async (toolName, args) => READONLY_TOOLS.has(toolName)
       ? subExecute(toolName, args)
       : { error: `task sub-agent is read-only; ${toolName} is not permitted` };
@@ -1114,6 +1171,8 @@ async function main() {
       if (shared) {
         shared = await client.getSession(shared.id);
         replaceAll(history, shared.messages); // refresh in place; never rebind `history`
+        applySharedToolPolicy();
+        provider.model = shared.model || selectedModel;
       }
       const context = shared ? await client.context(shared.id, prompt) : '';
       const prior = shared ? recentContext(history) : history;
@@ -1148,7 +1207,7 @@ async function main() {
       lastTeamAggregate = null;
       if (teamMode) {
         if (!values.json && interactive) console.error(chalk.dim(`\n[Team] Round-robin discussion starting (${teamRounds} round(s))...\n`));
-        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
+        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner, toolPolicy: shared ? sharedToolAllowed : null });
         lastExecute = execute;
         const discussion = [];
         let teamHistory = [...inputs];
@@ -1214,7 +1273,7 @@ async function main() {
         const checkpoint = shared
           ? messages => { completed = [...history, { role: 'user', content: prompt }, ...messages.slice(inputs.length)]; }
           : values.session ? messages => { completed = messages.slice(1); } : () => {};
-        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
+        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner, toolPolicy: shared ? sharedToolAllowed : null });
         lastExecute = execute;
         // Stream tokens to stderr only for a human at a terminal, so --json output and
         // piped stdout stay clean. The first token retires the indicator.
@@ -1474,31 +1533,22 @@ async function main() {
       return;
     }
     if (line.startsWith('/providers') || line.startsWith('/provider')) {
-      const parts = line.split(/\s+/);
-      const sub = parts[1] || '';
-      const { listProviders, addProvider, removeProvider } = await import('./providers.js');
-      if (!sub || sub === 'list' || sub === 'ls') {
-        const custom = listProviders();
-        console.error(`\nProviders:\n  local   ${config.url || 'http://127.0.0.1:3101/v1'}\n  g4f     anonymous fallback\n  remote  SWORDCLI_BASE_URL / OPENAI_BASE_URL`);
-        if (custom.length) {
-          for (const p of custom) console.error(`  custom  [${p.id || p.name}] ${p.name} -> ${p.baseUrl} (model: ${p.model || 'default'})`);
-        }
-        console.error(`\nModels:\n  current: ${provider.model}\n  config: --model, SWORD_MODEL, or backend auto-routing\n\nUsage: /provider add <name> <baseUrl> <apiKey> <model>\n       /provider remove <id>\n`);
-      } else if (sub === 'add' && parts[2] && parts[3] && parts[4]) {
-        const name = parts[2];
-        const baseUrl = parts[3];
-        const apiKey = parts[4];
-        const model = parts[5] || '';
-        addProvider({ name, baseUrl, apiKey, model });
-        console.error(`Provider added: ${name}`);
+      const parts = line.trim().split(/\s+/);
+      const sub = (parts[1] || 'list').toLowerCase();
+      const { runProviderWizard, listStoredProviders, removeStoredProvider } = await import('./providerWizard.js');
+      if (sub === 'setup' || sub === 'add') {
+        await runProviderWizard({ rl, backendUrl: config.url });
+      } else if (sub === 'list' || sub === 'ls') {
+        const rows = await listStoredProviders({ backendUrl: config.url });
+        console.error('\nSwordCLI encrypted provider store:');
+        if (!rows.length) console.error('  No provider keys configured yet.');
+        for (const row of rows) console.error(`  [${row.id}] ${row.platform} · ${row.label || 'unnamed'} · ${row.maskedKey} · ${row.enabled ? 'enabled' : 'disabled'} · ${row.status}`);
+        console.error(`\nActive model: ${provider.model}\nUsage: /provider setup | /provider remove <key-id>\n`);
       } else if (sub === 'remove' && parts[2]) {
-        const target = parts[2];
-        const existing = listProviders();
-        const found = existing.find(p => p.id === target || p.name === target);
-        removeProvider(found ? found.id : target);
-        console.error(`Provider removed`);
+        await removeStoredProvider(parts[2], { backendUrl: config.url });
+        console.error('Provider credential removed from SwordCLI encrypted storage.');
       } else {
-        console.error('Usage: /provider list | add <name> <baseUrl> <apiKey> <model> | remove <id>');
+        console.error('Usage: /provider list | setup | remove <key-id>');
       }
       return;
     }
@@ -1512,7 +1562,10 @@ async function main() {
           provider.key = custom.key;
         }
         provider.model = targetModel;
-        if (shared) shared.model = targetModel;
+        if (shared) {
+          try { shared = await client.updateSession(shared.id, { model: targetModel }); }
+          catch (error) { console.error(`[sword] Model switch is active in this TUI but could not be synced to the web session: ${safe(error?.message ?? error)}`); }
+        }
         console.error(`Active model switched to: ${targetModel}`);
       } else {
         console.error(`\nModels:`);

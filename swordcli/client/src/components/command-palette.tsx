@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search, LayoutDashboard, Shield, Wrench, BookOpen, Target, Plug, Settings, ChevronRight } from 'lucide-react'
+import { Search, LayoutDashboard, Shield, Wrench, BookOpen, Target, Plug, Settings, ChevronRight, MessageSquare, Clock3 } from 'lucide-react'
 
 interface Command {
   id: string
@@ -14,6 +14,8 @@ interface Command {
 function useCommands(navigate: (to: string) => void): Command[] {
   return [
     { id: 'workbench',   label: 'Workbench',       description: 'Agent + tool workspace',  icon: LayoutDashboard, action: () => navigate('/workbench'),   keywords: ['agent', 'chat', 'work'] },
+    { id: 'cron',        label: 'Cron Scheduler', description: 'Schedule recurring local agent tasks', icon: Clock3, action: () => navigate('/cron'), keywords: ['schedule', 'cron', 'automation', 'recurring'] },
+    { id: 'sessions',    label: 'Shared Sessions', description: 'Continue terminal and web agent conversations', icon: MessageSquare, action: () => navigate('/sessions'), keywords: ['chat', 'terminal', 'history'] },
     { id: 'missions',    label: 'Missions',         description: 'View and manage missions', icon: Target,          action: () => navigate('/missions'),     keywords: ['task', 'engagement', 'project'] },
     { id: 'security',    label: 'Security Lab',     description: 'Authorized assessments',   icon: Shield,          action: () => navigate('/security'),     keywords: ['pentest', 'hack', 'recon', 'audit'] },
     { id: 'engineering', label: 'Engineering Lab',  description: 'KiCad, Arduino, ROS2…',   icon: Wrench,          action: () => navigate('/engineering'),  keywords: ['kicad', 'esp32', 'ros', 'freecad', 'ngspice'] },

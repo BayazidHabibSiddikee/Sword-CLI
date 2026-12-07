@@ -54,6 +54,8 @@ export interface RunAgentTurnOptions {
   onEvent: (ev: AgentSseEvent) => void;
   /** Skip MCP tools in the catalog (tests). */
   includeMcp?: boolean;
+  /** Disable tool execution for text-only web/scheduled turns. */
+  toolsEnabled?: boolean;
   /** Inject a stub LLM (tests). Defaults to the router-backed runner. */
   llm?: LlmRunner;
 }
@@ -162,7 +164,7 @@ export async function runAgentTurn(opts: RunAgentTurnOptions): Promise<RunAgentT
     ...loadHistory(sessionRow.id),
   ];
 
-  const catalog = catalogForSession(sessionRow, includeMcp);
+  const catalog = opts.toolsEnabled === false ? [] : catalogForSession(sessionRow, includeMcp);
   const tools: ChatToolDefinition[] = catalog.map((t) => ({
     type: 'function',
     function: {

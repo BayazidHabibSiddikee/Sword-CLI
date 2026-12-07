@@ -359,8 +359,8 @@ Usage: sword [OPTIONS] | sword SUBCOMMAND
 OPTIONS
   --prompt, -p TEXT   Run one task non-interactively
   --cwd DIR           Project directory (default: current dir)
-  --session NAME      Save/resume session in .sword/NAME.json
-  --continue, -c      Resume most recently modified session
+  --session NAME      Save/resume a local-only session in .sword/NAME.json
+  --continue, -c      Import/resume most recently modified local session
   --mode MODE         Domain mode — sets active skills + system context:
                         dev        coding, git, code-security (default)
                         security   network-recon, web-security, forensics, exploit-dev
@@ -377,8 +377,9 @@ OPTIONS
   --free              Auto-select best free model
   --team              Enable round-robin team mode
   --team-rounds N     Deliberation rounds 1–5 (default 1)
-  --shared            Create a backend session (visible in web UI)
-  --local             Force local session
+  --shared            Force a shared backend session (local backend is default)
+  --shared-session ID Resume a session shared with the web workbench
+  --local             Force local-only mode (no web sync)
   --json              One-shot JSON output (requires --prompt)
   --version, -v       Print version
   --help, -h          Show this help
@@ -819,7 +820,7 @@ if (cmd === 'agent') {
   let backendKey = TOKEN;
   if (apiReady === 'started' || apiReady === 'already-running') {
     backendPort = SWORDCLI_PORT;
-    backendKey = await localSwordcliKey();
+    backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
   } else {
     await ensureBackend().catch(() => {});
   }
@@ -872,7 +873,7 @@ const swordcliReady = apiState === 'started' || apiState === 'already-running';
   // The project's own API is the agent's first choice.
   backendState = apiState;
   backendPort = SWORDCLI_PORT;
-  backendKey = await localSwordcliKey();
+  backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
 } else if (String(backendState).startsWith('FAILED')) {
   console.error(`[sword] sword-server ${backendState} — no local API available, agent will use g4f fallback`);
   backendState = 'FAILED';

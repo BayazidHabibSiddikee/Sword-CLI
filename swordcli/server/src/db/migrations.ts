@@ -48,6 +48,9 @@ export function migrateDbSchema(db: Database.Database) {
   migrateMemoriesV1(db);
   migrateAgentV1(db);
   migrateAgentV2(db);
+  migrateAgentV3SharedRevision(db);
+  migrateCronV1(db);
+  migrateSecurityV1(db);
   ensureUnifiedKey(db);
 }
 
@@ -99,6 +102,61 @@ function migrateAgentV2(db: Database.Database) {
   }
 }
 
+/** Shared TUI/web session revision for optimistic concurrency. */
+function migrateAgentV3SharedRevision(db: Database.Database) {
+  const cols = db.prepare("PRAGMA table_info(agent_sessions)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'revision')) {
+    db.exec('ALTER TABLE agent_sessions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
+  }
+}
+
+/** Persistent local scheduler and execution history. */
+function migrateCronV1(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS scheduled_jobs (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      cron_expr TEXT NOT NULL,
+      timezone TEXT NOT NULL DEFAULT 'UTC',
+      workdir TEXT NOT NULL,
+      session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE RESTRICT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      last_run_key TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_scheduled_jobs_enabled ON scheduled_jobs(enabled);
+    CREATE TABLE IF NOT EXISTS scheduled_job_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL REFERENCES scheduled_jobs(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'running',
+      output TEXT NOT NULL DEFAULT '',
+      error TEXT,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      finished_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_scheduled_job_runs_job ON scheduled_job_runs(job_id, id DESC);
+  `);
+}
+
+/** Authorized, time-bounded security engagements and auditable scan runs. */
+function migrateSecurityV1(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS security_engagements (
+      id TEXT PRIMARY KEY, target TEXT NOT NULL, authorization_statement TEXT NOT NULL,
+      created_by INTEGER, status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_engagements_status ON security_engagements(status, expires_at);
+    CREATE TABLE IF NOT EXISTS security_scan_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, engagement_id TEXT NOT NULL REFERENCES security_engagements(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'running', output TEXT NOT NULL DEFAULT '', error TEXT,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_scan_runs_engagement ON security_scan_runs(engagement_id, id DESC);
+  `);
+}
 /** Phase 1 industry architecture: episodic colleague memories. */
 function migrateMemoriesV1(db: Database.Database) {
   db.exec(`

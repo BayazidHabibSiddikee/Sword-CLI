@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X } from 'lucide-react'
+import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X, Copy } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -98,6 +98,7 @@ export default function AgentPage() {
     queryKey: ['agent', 'session', selectedId],
     queryFn: () => getSession(selectedId!),
     enabled: !!selectedId,
+    refetchInterval: streaming ? false : 3000,
   })
   useEffect(() => {
     if (session?.recentMessages) {
@@ -116,6 +117,7 @@ export default function AgentPage() {
   const { data: sessionsData } = useQuery({
     queryKey: ['agent', 'sessions'],
     queryFn: listSessions,
+    refetchInterval: 5000,
   })
   const sessions = sessionsData?.sessions ?? []
 
@@ -224,8 +226,8 @@ export default function AgentPage() {
   return (
     <div>
       <PageHeader
-        title="Agent"
-        description="Run tasks with a coding agent — tool calls, shell, files, and MCP tools inside a sandboxed workdir."
+        title="Shared Sessions"
+        description="Shared session history and text-only web turns. Continue tool execution from the Sword TUI."
         actions={
           <div className="flex items-center gap-2">
             {selectedId && (
@@ -245,6 +247,8 @@ export default function AgentPage() {
           </div>
         }
       />
+
+      <div className="mb-5 rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-3 text-xs text-muted-foreground">Web turns are text-only in this build. Use the Sword TUI for file, shell, MCP, and security tools; the transcript stays shared between both interfaces.</div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
         {/* ---- Session list ---- */}
@@ -278,7 +282,7 @@ export default function AgentPage() {
             <div className="flex items-center gap-2 px-1 pb-2">
               <Wrench className="size-3.5" />
               <p className="font-mono text-[11px] text-muted-foreground">
-                Tools {selectedId ? '' : '(default)'}
+                TUI tool catalog {selectedId ? '' : '(default)'}
               </p>
             </div>
             <div className="space-y-1 max-h-[220px] overflow-y-auto">
@@ -312,9 +316,10 @@ export default function AgentPage() {
           <div className="rounded-3xl border bg-card flex flex-col min-h-[420px] max-h-[60vh]">
             <div className="px-4 py-2 border-b flex items-center gap-2">
               <Terminal className="size-3.5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                 {session ? `${session.workdir} · ${session.model ?? 'auto'} · ${session.max_turns} max turns${session.character ? ` · 👤 ${session.character}` : ''}` : 'Select or create a session'}
               </span>
+              {session && <Button variant="ghost" size="icon" className="size-7 shrink-0" title="Copy session ID for sword --shared-session" aria-label="Copy session ID" onClick={() => void navigator.clipboard.writeText(session.id)}><Copy className="size-3.5" /></Button>}
               {streaming && <Badge className="ml-auto"><Loader2 className="size-3 animate-spin mr-1" /> running</Badge>}
             </div>
 
@@ -322,7 +327,7 @@ export default function AgentPage() {
               {transcript.length === 0 && !streaming && (
                 <div className="h-full flex flex-col items-center justify-center text-center py-10">
                   <Bot className="size-8 text-muted-foreground mb-3" />
-                  <p className="text-sm text-muted-foreground">Send a task to the agent. It will use file, shell, RAG and memory tools to complete it.</p>
+                  <p className="text-sm text-muted-foreground">Send a message from the web, then continue with approved tools in the Sword TUI.</p>
                 </div>
               )}
               {transcript.map((item) => {

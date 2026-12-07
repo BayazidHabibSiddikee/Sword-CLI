@@ -8,6 +8,7 @@
  * local host, matching every other /api/* route in this app.
  */
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Router } from 'express';
@@ -21,6 +22,7 @@ import { speak } from '../agent/voice.js';
 import { catalogForSession } from '../agent/registry.js';
 import { loadMcpConfig, saveMcpConfig, closeAllMcpClients, mcpConfigPath, type McpConfig } from '../agent/mcp-client.js';
 import type { AgentSessionRow } from '../agent/types.js';
+import { isAgentSessionBusy, lockAgentSession, unlockAgentSession } from '../agent/session-lock.js';
 
 export const agentRouter = Router();
 
@@ -133,10 +135,77 @@ agentRouter.get('/sessions/:id', (req: Request, res: Response) => {
   sendOk(res, { ...publicSession(session), recentMessages: recent.reverse() });
 });
 
+// Full transcript bridge used by the TUI. Both interfaces share agent_messages;
+// optimistic revisions prevent a stale terminal from overwriting a web turn.
+agentRouter.get('/sessions/:id/history', (req: Request, res: Response) => {
+  const session = getSessionRow(req.params.id as string);
+  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
+  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
+  const messages = getDb().prepare(
+    'SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC'
+  ).all(session.id);
+  sendOk(res, { session: publicSession(session), messages });
+});
+
+const historyMessageSchema = z.object({
+  role: z.enum(['system', 'developer', 'user', 'assistant', 'tool']),
+  content: z.union([z.string(), z.null()]).optional(),
+  tool_calls: z.array(z.unknown()).optional(),
+  tool_call_id: z.string().optional(),
+  name: z.string().optional(),
+}).passthrough();
+
+agentRouter.put('/sessions/:id/history', (req: Request, res: Response) => {
+  const session = getSessionRow(req.params.id as string);
+  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
+  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
+  const parsed = z.object({
+    revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1),
+    messages: z.array(historyMessageSchema).max(2000),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
+    return;
+  }
+  const { revision, messages } = parsed.data;
+  if (Buffer.byteLength(JSON.stringify(messages), 'utf8') > 1024 * 1024) {
+    sendError(res, 413, 'Session history exceeds 1MB', { retryable: false });
+    return;
+  }
+  const db = getDb();
+  const replace = db.transaction(() => {
+    const current = getSessionRow(session.id);
+    if (!current || current.revision !== revision) return false;
+    db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
+    const insert = db.prepare(`
+      INSERT INTO agent_messages (session_id, seq, role, content, tool_calls, tool_call_id, name)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    messages.forEach((message, index) => {
+      const role = message.role === 'developer' ? 'system' : message.role;
+      insert.run(
+        session.id, index + 1, role, typeof message.content === 'string' ? message.content : '',
+        message.tool_calls?.length ? JSON.stringify(message.tool_calls) : null,
+        message.tool_call_id ?? null, message.name ?? null,
+      );
+    });
+    db.prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
+    return true;
+  }).immediate();
+  if (!replace) { sendError(res, 409, 'Session revision conflict; reload the latest history before saving'); return; }
+  const updated = getSessionRow(session.id)!;
+  const saved = db.prepare('SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC').all(session.id);
+  sendOk(res, { session: publicSession(updated), messages: saved });
+});
+
 agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   const session = getSessionRow(req.params.id as string);
   if (!session) {
     sendError(res, 404, 'Agent session not found');
+    return;
+  }
+  if (isAgentSessionBusy(session.id)) {
+    sendError(res, 409, 'Agent session is currently running');
     return;
   }
   const parsed = sessionPatchSchema.safeParse(req.body);
@@ -161,6 +230,7 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   if (data.voice !== undefined) { updates.push('voice = ?'); values.push(data.voice); }
 
   if (updates.length > 0) {
+    updates.push('revision = revision + 1');
     updates.push("updated_at = datetime('now')");
     db.prepare(`UPDATE agent_sessions SET ${updates.join(', ')} WHERE id = ?`).run(...values, session.id);
   }
@@ -171,6 +241,10 @@ agentRouter.delete('/sessions/:id', (req: Request, res: Response) => {
   const session = getSessionRow(req.params.id as string);
   if (!session) {
     sendError(res, 404, 'Agent session not found');
+    return;
+  }
+  if (isAgentSessionBusy(session.id)) {
+    sendError(res, 409, 'Cannot delete a running agent session');
     return;
   }
   const db = getDb();
@@ -193,6 +267,11 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     return;
   }
 
+  if (!lockAgentSession(session.id)) {
+    sendError(res, 409, 'This agent session is already running in another interface');
+    return;
+  }
+
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -204,22 +283,51 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     if (res.writableEnded) return;
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
-
+  // Increment before execution so an open TUI snapshot cannot overwrite a
+  // message that the web interface has just started processing.
+  getDb().prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
   const abort = new AbortController();
-  // NOTE: req 'close' fires as soon as the request BODY is consumed (Node 16+),
-  // which would abort every turn immediately — the disconnect signal is the
-  // RESPONSE closing early.
   res.on('close', () => {
     if (!res.writableEnded) abort.abort();
   });
 
-  await runAgentTurn({
-    session,
-    userMessage: content,
-    signal: abort.signal,
-    onEvent: emit,
+  try {
+    await runAgentTurn({
+      session: getSessionRow(session.id)!,
+      userMessage: content,
+      signal: abort.signal,
+      includeMcp: false,
+      toolsEnabled: false,
+      onEvent: emit,
+    });
+  } catch (error) {
+    emit({ type: 'error', error: (error as Error).message || 'Agent turn failed' });
+  } finally {
+    unlockAgentSession(session.id);
+    if (!res.writableEnded) res.end();
+  }
+});
+
+// ---- Local security-tool inventory -----------------------------------------
+agentRouter.get('/security-tools', (_req: Request, res: Response) => {
+  const inventory = [
+    { name: 'nmap', binary: 'nmap', purpose: 'Network discovery and port scanning', authorization: 'active' },
+    { name: 'nikto', binary: 'nikto', purpose: 'Web server configuration assessment', authorization: 'active' },
+    { name: 'ffuf', binary: 'ffuf', purpose: 'Web content discovery', authorization: 'active' },
+    { name: 'sslscan', binary: 'sslscan', purpose: 'TLS configuration analysis', authorization: 'passive' },
+    { name: 'semgrep', binary: 'semgrep', purpose: 'Static application security testing', authorization: 'local' },
+    { name: 'gitleaks', binary: 'gitleaks', purpose: 'Secret scanning in repositories', authorization: 'local' },
+    { name: 'trivy', binary: 'trivy', purpose: 'Dependency and container vulnerability scanning', authorization: 'local' },
+    { name: 'wireshark', binary: 'tshark', purpose: 'Packet capture and protocol analysis', authorization: 'local-network' },
+    { name: 'yara', binary: 'yara', purpose: 'File and malware pattern matching', authorization: 'local' },
+    { name: 'checksec', binary: 'checksec', purpose: 'Binary hardening inspection', authorization: 'local' },
+    { name: 'radare2', binary: 'r2', purpose: 'Reverse engineering and binary analysis', authorization: 'local' },
+  ].map(tool => {
+    const found = spawnSync('which', [tool.binary], { encoding: 'utf8', timeout: 1500 });
+    const executable = found.status === 0 ? found.stdout.trim().split('\n')[0] : null;
+    return { ...tool, installed: Boolean(executable), executable };
   });
-  res.end();
+  sendOk(res, { tools: inventory, checkedAt: new Date().toISOString() });
 });
 
 // ---- Tool catalog -----------------------------------------------------------

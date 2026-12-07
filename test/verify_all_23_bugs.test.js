@@ -19,7 +19,8 @@ test('BUG-02 & BUG-03: /provider handlers in flow.js are clean and correct', () 
   const code = readFileSync(join(ROOT, 'cli', 'flow.js'), 'utf8');
   const providerMatches = code.match(/line\.startsWith\('\/providers'\)/g) || [];
   assert.equal(providerMatches.length, 1, 'Only one /provider handler block should exist');
-  assert.ok(code.includes('removeProvider(found ? found.id : target)'));
+  assert.ok(code.includes('runProviderWizard({ rl, backendUrl: config.url })'));
+  assert.ok(code.includes('removeStoredProvider(parts[2], { backendUrl: config.url })'));
 });
 
 // BUG-04: REPL slash commands

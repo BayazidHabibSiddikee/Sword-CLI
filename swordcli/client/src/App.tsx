@@ -11,6 +11,7 @@ import { AuthGate } from '@/components/auth-gate'
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
 import AgentConfigPage  from '@/pages/AgentConfigPage'
+import AgentPage from '@/pages/AgentPage'
 import AgentArchitecturePage from '@/pages/AgentArchitecturePage'
 import MissionsPage     from '@/pages/MissionsPage'
 import SecurityLabPage  from '@/pages/SecurityLabPage'
@@ -20,6 +21,7 @@ import UsagePage        from '@/pages/UsagePage'
 import KnowledgePage    from '@/pages/KnowledgePage'
 import ConnectionsPage  from '@/pages/ConnectionsPage'
 import SettingsPage     from '@/pages/SettingsPage'
+import CronPage from '@/pages/CronPage'
 
 const queryClient = new QueryClient()
 const isDesktopApp = typeof window !== 'undefined' && (window as any).__FREEAPI_DESKTOP__ === true
@@ -123,6 +125,8 @@ function Shell() {
               <Route path="/"            element={<Navigate to="/workbench" replace />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
               <Route path="/agents"      element={<AgentConfigPage />} />
+              <Route path="/sessions"    element={<AgentPage />} />
+              <Route path="/cron"        element={<CronPage />} />
               <Route path="/architecture" element={<AgentArchitecturePage />} />
               <Route path="/missions"    element={<MissionsPage />} />
               <Route path="/security"    element={<SecurityLabPage />} />

@@ -108,7 +108,7 @@ function modelSession(session: SwordSession): AgentSessionRow {
   return {
     id: session.id, title: session.title, workdir: session.workdir, model: session.model,
     system_prompt: null, max_turns: 1, tool_allow: '[]', tool_deny: '[]',
-    shell_timeout_ms: null, character: null, voice: 'en-gb', created_at: now, updated_at: now,
+    shell_timeout_ms: null, character: null, voice: 'en-gb', created_at: now, updated_at: now, revision: 0,
   };
 }
 

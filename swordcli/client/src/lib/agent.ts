@@ -80,8 +80,8 @@ export async function createSession(body: {
 }
 
 export async function getSession(id: string): Promise<AgentSession & { recentMessages: AgentMessageRow[] }> {
-  return apiFetch<{ data: AgentSession & { recentMessages: AgentMessageRow[] } }>(`/api/agent/sessions/${id}`)
-    .then((r) => r.data)
+  return apiFetch<{ data: { session: AgentSession; messages: AgentMessageRow[] } }>(`/api/agent/sessions/${id}/history`)
+    .then((r) => ({ ...r.data.session, recentMessages: r.data.messages }))
 }
 
 export async function patchSession(
