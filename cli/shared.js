@@ -89,6 +89,6 @@ export function recentContext(messages, budget = 60000) {
     if (size > budget) break;
     if (history[i].role === 'user') start = i;
   }
-  if (history.length && start === history.length) throw new Error('Latest turn too large for context; start a new shared session');
-  return history.slice(start);
+  if (size > budget && start === history.length) throw new Error('Latest turn too large for context; start a new shared session');
+  return history.slice(start === history.length ? 0 : start);
 }
