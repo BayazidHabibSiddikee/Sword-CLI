@@ -29,10 +29,23 @@ export function createSharedClient(provider) {
     if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Invalid session id');
     return `/sessions/${id}`;
   }
-  function adapt(session, messages = []) {
-    if (!session || typeof session.id !== 'string' || !Array.isArray(messages) || !Number.isSafeInteger(session.revision)) {
+  function adapt(session, rows = []) {
+    if (!session || typeof session.id !== 'string' || !Array.isArray(rows) || !Number.isSafeInteger(session.revision)) {
       throw new Error('Invalid shared agent session');
     }
+    const messages = rows.map(row => {
+      let toolCalls;
+      if (typeof row.tool_calls === 'string') {
+        try { toolCalls = JSON.parse(row.tool_calls); } catch { toolCalls = null; }
+      } else toolCalls = row.tool_calls;
+      return {
+        role: row.role === 'developer' ? 'system' : row.role,
+        content: row.content ?? '',
+        ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
+        ...(row.tool_call_id ? { tool_call_id: row.tool_call_id } : {}),
+        ...(row.name ? { name: row.name } : {}),
+      };
+    });
     return { ...session, mode: 'coding', messages, revision: session.revision };
   }
   async function history(id) {
