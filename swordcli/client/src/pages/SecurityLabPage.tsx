@@ -6,6 +6,8 @@
 import { Shield, AlertTriangle, Lock, Search, FileText, Wifi } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
+import { useQuery } from '@tanstack/react-query'
+import { apiFetch } from '@/lib/api'
 
 interface ToolCard {
   name: string
@@ -29,7 +31,13 @@ const SECURITY_TOOLS: ToolCard[] = [
 ]
 
 export default function SecurityLabPage() {
-  const installed = SECURITY_TOOLS.filter(t => t.installed).length
+  const inventory = useQuery({
+    queryKey: ['security', 'tools'],
+    queryFn: () => apiFetch<{ data: { tools: Array<{ name: string; installed: boolean; executable: string | null }> } }>('/api/agent/security-tools').then(r => r.data.tools),
+    refetchInterval: 60000,
+  })
+  const detected = new Map((inventory.data ?? []).map(tool => [tool.name, tool]))
+  const installed = SECURITY_TOOLS.filter(t => t.name === 'web_search' || detected.get(t.name)?.installed).length
   const total = SECURITY_TOOLS.length
 
   return (
@@ -59,7 +67,10 @@ export default function SecurityLabPage() {
             <Badge variant="secondary" className="font-mono text-[0.6rem]">{installed}/{total} installed</Badge>
           </div>
           <div className="space-y-1.5">
-            {SECURITY_TOOLS.map(tool => (
+            {SECURITY_TOOLS.map(tool => {
+              const live = detected.get(tool.name)
+              const ready = tool.name === 'web_search' || Boolean(live?.installed)
+              return (
               <div key={tool.name}
                 className="flex items-center gap-3 rounded-md border border-border p-3">
                 <tool.icon className={`h-3.5 w-3.5 shrink-0 ${tool.installed ? 'text-[var(--signal)]' : 'text-muted-foreground/40'}`} />
@@ -72,14 +83,16 @@ export default function SecurityLabPage() {
                   </div>
                   <p className="font-mono text-[0.65rem] text-muted-foreground">{tool.purpose}</p>
                 </div>
-                {tool.installed ? (
-                  <span className="font-mono text-[0.65rem] text-[var(--signal)]">ready</span>
+                {ready ? (
+                  <span className="font-mono text-[0.65rem] text-[var(--signal)]">{inventory.isLoading ? 'checking…' : 'detected'}</span>
                 ) : (
                   <span className="font-mono text-[0.65rem] text-muted-foreground/50">not installed</span>
                 )}
               </div>
-            ))}
+              )
+            })}
           </div>
+          {inventory.isError && <p className="text-xs text-destructive">Tool detection unavailable: {(inventory.error as Error).message}</p>}
           <div className="rounded-md border border-dashed border-border p-3">
             <p className="font-mono text-xs text-muted-foreground mb-1.5">Install missing tools:</p>
             <code className="font-mono text-xs text-[var(--signal)]">sword doctor</code>
