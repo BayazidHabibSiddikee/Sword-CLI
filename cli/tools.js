@@ -1296,6 +1296,7 @@ async function runSandboxed(args, cwd, signal, timeout) {
  */
 function resolveCommandPath(command, cwd, env = process.env) {
   const hasSeparator = command.includes('/') || (sep === '\\' && command.includes('\\'));
+  const isWindowsNpm = process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command);
   const extensions = process.platform === 'win32'
     ? (env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
     : [''];
@@ -1305,32 +1306,24 @@ function resolveCommandPath(command, cwd, env = process.env) {
   const pathDirs = isAbsolute(command) || hasSeparator
     ? [isAbsolute(command) ? '' : cwd]
     : String(env.PATH ?? '').split(delimiter).filter(Boolean);
-  // setup-node and several Windows Node distributions place npm.cmd beside
-  // node.exe. Some CI/service PATHs omit that directory, so resolve the shim
-  // from the active Node installation as a deterministic fallback.
-  const nodeToolDirs = process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)
-    ? [dirname(process.execPath)]
-    : [];
-  const dirs = [...new Set([...pathDirs, ...nodeToolDirs])];
+  if (isWindowsNpm) {
+    const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
+    const cliCandidates = [
+      /^npx/i.test(command) ? null : env.npm_execpath,
+      join(dirname(process.execPath), 'node_modules', 'npm', 'bin', cliName),
+      ...pathDirs.map(dir => join(dir, 'node_modules', 'npm', 'bin', cliName)),
+    ];
+    for (const candidate of cliCandidates) {
+      if (candidate && existsSync(candidate)) return candidate;
+    }
+    return null;
+  }
+  const dirs = pathDirs;
   for (const dir of dirs) {
     for (const name of names) {
       const candidate = dir ? join(dir, name) : name;
       try { if (statSync(candidate).isFile()) return candidate; }
       catch { /* not this candidate; keep looking */ }
-    }
-  }
-  // Some Node installations ship npm's JS CLI but omit the npm.cmd shim from
-  // PATH (common in service/CI environments). Return the conventional shim
-  // path only after verifying the CLI itself exists; commandRaw and the
-  // Windows Sandbox planner then invoke that CLI through node.exe, shell-free.
-  if (process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)) {
-    // npm sets npm_execpath to the exact CLI script even when npm.cmd is not
-    // present on PATH. Prefer this authoritative path for the current install.
-    if (!/^npx/i.test(command) && env.npm_execpath && existsSync(env.npm_execpath)) return env.npm_execpath;
-    const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-    for (const dir of nodeToolDirs) {
-      const cli = join(dir, 'node_modules', 'npm', 'bin', cliName);
-      if (existsSync(cli)) return join(dir, /^npx/i.test(command) ? 'npx.cmd' : 'npm.cmd');
     }
   }
   return null;
@@ -1344,14 +1337,17 @@ function commandRaw(wrapped, cwd, signal, timeout) {
     // node.exe so run_command remains shell-free and argument-safe.
     if (process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)) {
       const shim = resolveCommandPath(command, cwd);
-      if (shim && /\.cmd$/i.test(shim)) {
-        const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-        const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
-        if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
-      } else if (shim && /\.js$/i.test(shim)) {
-        command = process.execPath;
-        args = [shim, ...args];
+      if (!shim) {
+        const error = new Error(`spawn ${wrapped.command} ENOENT`);
+        error.code = 'ENOENT';
+        error.errno = -2;
+        error.syscall = 'spawn';
+        error.path = wrapped.command;
+        reject(error);
+        return;
       }
+      command = process.execPath;
+      args = [shim, ...args];
     }
     const child = spawn(command, args, { cwd, shell: false, detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8', TERM: process.env.TERM || 'dumb' } });
