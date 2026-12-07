@@ -243,6 +243,10 @@ agentRouter.delete('/sessions/:id', (req: Request, res: Response) => {
     sendError(res, 404, 'Agent session not found');
     return;
   }
+  if (isAgentSessionBusy(session.id)) {
+    sendError(res, 409, 'Cannot delete a running agent session');
+    return;
+  }
   const db = getDb();
   db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
   db.prepare('DELETE FROM agent_sessions WHERE id = ?').run(session.id);
