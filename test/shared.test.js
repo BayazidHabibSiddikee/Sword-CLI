@@ -22,7 +22,7 @@ test('shared sessions use the agent database API and refuse stale writes', async
   assert.equal((await client.createSession({ title: 'demo', workdir: '/tmp/demo' })).id, id);
   assert.equal((await client.getSession(id)).revision, 0);
   assert.match(await client.context(id, 'a'.repeat(400)), /Shared agent history/);
-  assert.ok(requests.every(r => r.url.startsWith('/sessions/')) || requests[0].url === '/sessions');
+  assert.ok(requests.every(r => r.url.startsWith('/api/agent/sessions')));
   await assert.rejects(client.saveMessages(id, [], 0), /409/);
   await assert.rejects(client.getSession('../escape'), /session id/i);
 });
