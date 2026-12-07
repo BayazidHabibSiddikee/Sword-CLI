@@ -1524,7 +1524,10 @@ async function main() {
           provider.key = custom.key;
         }
         provider.model = targetModel;
-        if (shared) shared.model = targetModel;
+        if (shared) {
+          try { shared = await client.updateSession(shared.id, { model: targetModel }); }
+          catch (error) { console.error(`[sword] Model switch is active in this TUI but could not be synced to the web session: ${safe(error?.message ?? error)}`); }
+        }
         console.error(`Active model switched to: ${targetModel}`);
       } else {
         console.error(`\nModels:`);
