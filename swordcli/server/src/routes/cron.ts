@@ -30,7 +30,10 @@ let scheduler: NodeJS.Timeout | null = null;
 function fieldSet(source: string, min: number, max: number, sunday = false): Set<number> {
   const values = new Set<number>();
   for (const part of source.split(',')) {
-    const [rangePart, stepPart] = part.split('/');
+    if (!part) throw new Error('Cron list contains an empty item');
+    const segments = part.split('/');
+    if (segments.length > 2) throw new Error('Invalid cron step syntax');
+    const [rangePart, stepPart] = segments;
     const step = stepPart === undefined ? 1 : Number(stepPart);
     if (!Number.isInteger(step) || step < 1) throw new Error('Cron steps must be positive integers');
     let start: number, end: number;
@@ -79,7 +82,7 @@ function localMinute(date: Date, timezone: string) {
   };
 }
 
-function matchesCron(expression: string, now: Date, timezone: string): boolean {
+export function matchesCron(expression: string, now: Date, timezone: string): boolean {
   const cron = parseCron(expression);
   const local = localMinute(now, timezone);
   const dayMatch = cron.day.has(local.day);
