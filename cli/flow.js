@@ -800,7 +800,7 @@ async function main() {
     const backendUrl = new URL(config.url);
     localAgentBackend = backendUrl.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(backendUrl.hostname) && backendUrl.port === '3553';
   } catch { /* free fallback has no shared backend URL */ }
-  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
+  let useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
   if (useShared && values.continue && values.session && !values['shared-session']) {
     values['import-session'] = values.session;
     values.session = undefined;
@@ -821,10 +821,15 @@ async function main() {
       if (shared && shared.workdir !== cwd) throw new Error(`Shared session belongs to another workspace. Restart with --cwd ${safe(shared.workdir)}`);
       if (shared && values['import-session']) shared = await client.saveMessages(shared.id, await loadSession(cwd, values['import-session']), shared.revision);
     } catch (error) {
-      if (!interactive) throw error;
-      console.error(`[sword] Shared session unavailable (${safe(error?.message ?? error)}) — continuing with a local session.`);
+      if (!interactive && values['shared-session']) throw error;
+      if (values['import-session']) {
+        values.session = values['import-session'];
+        values['import-session'] = undefined;
+      }
+      console.error(`[sword] Shared session unavailable (${safe(error?.message ?? error)}) — continuing locally.`);
       shared = null;
       client = null;
+      useShared = false;
     }
   }
   await ensureSkillBlock(cwd);
