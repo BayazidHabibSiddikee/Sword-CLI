@@ -16,6 +16,7 @@ export interface AgentSessionRow {
   voice: string;
   created_at: string;
   updated_at: string;
+  revision: number;
 }
 
 export interface AgentMessageRow {
