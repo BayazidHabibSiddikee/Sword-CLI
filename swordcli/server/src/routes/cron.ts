@@ -8,6 +8,7 @@ import { getDb } from '../db/index.js';
 import { sendOk, sendError } from '../lib/envelope.js';
 import { runAgentTurn } from '../agent/loop.js';
 import type { AgentSessionRow } from '../agent/types.js';
+import { lockAgentSession, unlockAgentSession } from '../agent/session-lock.js';
 
 interface ScheduledJob {
   id: string;
@@ -92,8 +93,8 @@ function safeTimezone(value: string): string {
   catch { throw new Error('Timezone must be a valid IANA timezone, e.g. Asia/Dhaka'); }
 }
 
-function startRun(job: ScheduledJob): void {
-  if (activeJobs.has(job.id)) return;
+function startRun(job: ScheduledJob): boolean {
+  if (activeJobs.has(job.id) || !lockAgentSession(job.session_id)) return false;
   activeJobs.add(job.id);
   const db = getDb();
   const runId = Number(db.prepare(
@@ -127,8 +128,10 @@ function startRun(job: ScheduledJob): void {
         finished_at = datetime('now') WHERE id = ?`)
         .run(error ? 'failed' : 'completed', output, error, runId);
       activeJobs.delete(job.id);
+      unlockAgentSession(job.session_id);
     }
   })();
+  return true;
 }
 
 function schedulerTick(): void {
@@ -219,7 +222,7 @@ cronRouter.post('/:id/run', (req: Request, res: Response) => {
   const job = getDb().prepare('SELECT * FROM scheduled_jobs WHERE id = ?').get(req.params.id as string) as ScheduledJob | undefined;
   if (!job) { sendError(res, 404, 'Scheduled job not found'); return; }
   if (activeJobs.has(job.id)) { sendError(res, 409, 'This job is already running'); return; }
-  startRun(job);
+  if (!startRun(job)) { sendError(res, 409, 'The agent session is already running'); return; }
   sendOk(res, { started: true });
 });
 
