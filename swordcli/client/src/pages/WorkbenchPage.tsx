@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import {
-  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench,
+  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench, MessageSquare,
   ArrowUpRight, Terminal,
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
@@ -51,6 +51,7 @@ const SETUP_AREAS = [
 ]
 
 const WORK_AREAS = [
+  { to: '/sessions', icon: MessageSquare, title: 'Shared Sessions', description: 'Continue the same persistent agent conversations from the web or terminal.' },
   { to: '/missions', icon: ShieldCheck, title: 'Missions', description: 'Review tracked objectives, findings, and mission artifacts.' },
   { to: '/security', icon: ShieldCheck, title: 'Security Lab', description: 'Inspect the security workspace and its authorization controls.' },
   { to: '/engineering', icon: Wrench, title: 'Engineering Lab', description: 'Check engineering tool availability and supported adapters.' },
@@ -70,7 +71,7 @@ export default function WorkbenchPage() {
           <div className="min-w-0 space-y-2">
             <p className="text-sm font-semibold">One platform. Two deliberate interfaces.</p>
             <p className="max-w-3xl text-sm text-muted-foreground">
-              Use this web workbench to configure providers, agent settings, documents, APIs, MCP servers, and integrations. Use the Sword TUI for conversations, tool approvals, coding, research, and agentic execution.
+              Use this web workbench to configure providers, agent settings, documents, APIs, MCP servers, and integrations. Use Shared Sessions in the browser or Sword TUI to continue the same agent conversations, with the same stored history and tool events.
             </p>
             <div className="flex flex-wrap items-center gap-2 pt-1">
               <code className="rounded-md border bg-background px-2.5 py-1.5 text-xs">node sword.mjs</code>
@@ -132,7 +133,7 @@ export default function WorkbenchPage() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Configuration synchronization is still evolving. MCP is shared with the TUI; agent session settings are editable here, while persistent global agent profiles and unified knowledge/skill stores remain planned integration work.
+        Shared sessions use the same local agent database as the TUI. Remote agent execution remains disabled unless a separately secured remote-sharing design is enabled.
       </p>
     </div>
   )
