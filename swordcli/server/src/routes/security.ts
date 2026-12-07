@@ -50,16 +50,16 @@ securityRouter.post('/engagements/:id/scans', (req: Request, res: Response) => {
   const inserted = db.prepare("INSERT INTO security_scan_runs (engagement_id, status) VALUES (?, 'running')").run(engagement.id);
   const runId = Number(inserted.lastInsertRowid);
   const child = spawn('nmap', ['-n', '-sT', '-sV', '--top-ports', '100', '--max-retries', '1', '--host-timeout', '120s', '-oN', '-', '--', engagement.target], { shell: false, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
-  let output = ''; let errorOutput = ''; let settled = false; let timeout: NodeJS.Timeout;
+  let output = ''; let errorOutput = ''; let settled = false; let timeout: NodeJS.Timeout | undefined;
   const finish = (status: string, error: string | null) => {
-    if (settled) return; settled = true; clearTimeout(timeout);
+    if (settled) return; settled = true; if (timeout) clearTimeout(timeout);
     db.prepare("UPDATE security_scan_runs SET status = ?, output = ?, error = ?, finished_at = datetime('now') WHERE id = ?").run(status, output.slice(0, 1000000), error, runId);
     res.status(status === 'completed' ? 200 : 500).json({ scan: { id: runId, status, output: output.slice(0, 1000000), error } });
   };
   timeout = setTimeout(() => { child.kill('SIGTERM'); finish('timed_out', 'Nmap exceeded the 130-second execution limit.'); }, 130000);
-  child.stdout.setEncoding('utf8'); child.stderr.setEncoding('utf8');
-  child.stdout.on('data', chunk => { output += chunk; if (Buffer.byteLength(output, 'utf8') > 1000000) { child.kill('SIGTERM'); finish('failed', 'Scan output exceeded the 1 MB safety limit.'); } });
-  child.stderr.on('data', chunk => { errorOutput = (errorOutput + chunk).slice(-12000); });
-  child.on('error', error => finish('failed', error.code === 'ENOENT' ? 'Nmap is not installed on the companion API host.' : error.message));
+  child.stdout?.setEncoding('utf8'); child.stderr?.setEncoding('utf8');
+  child.stdout?.on('data', chunk => { output += chunk; if (Buffer.byteLength(output, 'utf8') > 1000000) { child.kill('SIGTERM'); finish('failed', 'Scan output exceeded the 1 MB safety limit.'); } });
+  child.stderr?.on('data', chunk => { errorOutput = (errorOutput + chunk).slice(-12000); });
+  child.on('error', error => finish('failed', (error as NodeJS.ErrnoException).code === 'ENOENT' ? 'Nmap is not installed on the companion API host.' : error.message));
   child.on('close', code => { if (settled) return; if (code === 0) finish('completed', null); else finish('failed', errorOutput.trim() || ('Nmap exited with status ' + code + '.')); });
 });
