@@ -1278,7 +1278,7 @@ function resolveCommandPath(command, cwd, env = process.env) {
   // setup-node and several Windows Node distributions place npm.cmd beside
   // node.exe. Some CI/service PATHs omit that directory, so resolve the shim
   // from the active Node installation as a deterministic fallback.
-  const nodeToolDirs = process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)
+  const nodeToolDirs = process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)
     ? [dirname(process.execPath)]
     : [];
   const dirs = [...new Set([...pathDirs, ...nodeToolDirs])];
@@ -1293,7 +1293,7 @@ function resolveCommandPath(command, cwd, env = process.env) {
   // PATH (common in service/CI environments). Return the conventional shim
   // path only after verifying the CLI itself exists; commandRaw and the
   // Windows Sandbox planner then invoke that CLI through node.exe, shell-free.
-  if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+  if (process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)) {
     // npm sets npm_execpath to the exact CLI script even when npm.cmd is not
     // present on PATH. Prefer this authoritative path for the current install.
     if (!/^npx/i.test(command) && env.npm_execpath && existsSync(env.npm_execpath)) return env.npm_execpath;
@@ -1312,13 +1312,13 @@ function commandRaw(wrapped, cwd, signal, timeout) {
     let args = [...wrapped.args];
     // npm/npx are Windows .cmd shims. Invoke their JavaScript entry points with
     // node.exe so run_command remains shell-free and argument-safe.
-    if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+    if (process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)) {
       const shim = resolveCommandPath(command, cwd);
-      if (shim && /\\.cmd$/i.test(shim)) {
+      if (shim && /\.cmd$/i.test(shim)) {
         const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
         const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
         if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
-      } else if (shim && /\\.js$/i.test(shim)) {
+      } else if (shim && /\.js$/i.test(shim)) {
         command = process.execPath;
         args = [shim, ...args];
       }

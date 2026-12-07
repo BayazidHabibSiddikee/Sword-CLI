@@ -67,6 +67,18 @@ test('npm.cmd is normalized to node.exe plus the npm CLI JavaScript entry point'
   ]);
 });
 
+test('npm CLI JavaScript path is normalized to node.exe', () => {
+  const npmCli = 'C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js';
+  const normalized = normalizeWindowsCommand({
+    command: 'npm',
+    args: ['--version'],
+    commandPath: npmCli,
+    nodeExecutable: node,
+  });
+  assert.equal(normalized.executable, node);
+  assert.deepEqual(normalized.args, [npmCli, '--version']);
+});
+
 test('Windows Sandbox config disables network and host peripheral redirection', () => {
   const config = buildWindowsSandboxConfig({
     mappings: [
