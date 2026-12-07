@@ -883,7 +883,35 @@ async function main() {
       }
     }
   } catch { mcpServers = []; mcpDefinitions = []; }
-  const toolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const allToolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const toolDefs = [...allToolDefs];
+  function sharedToolList(value) {
+    if (Array.isArray(value)) return value.filter(v => typeof v === 'string');
+    if (typeof value !== 'string') return [];
+    try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed.filter(v => typeof v === 'string') : []; }
+    catch { return []; }
+  }
+  function sharedToolAllowed(name) {
+    if (!shared) return true;
+    const normalized = String(name).startsWith('mcp__')
+      ? String(name).replace(/^mcp__/, 'mcp.').replace(/__/g, '.')
+      : String(name);
+    const aliases = { list_files: ['list_dir'], search_files: ['search_file'], run_command: ['run_shell'] };
+    const candidates = [normalized, ...(aliases[normalized] ?? [])];
+    const matches = list => candidates.some(candidate =>
+      list.includes(candidate) || (candidate.startsWith('mcp.') && list.includes('mcp.' + candidate.split('.')[1]))
+    );
+    const denied = sharedToolList(shared.tool_deny);
+    if (matches(denied)) return false;
+    if (shared.tool_allow !== null && shared.tool_allow !== undefined) {
+      return matches(sharedToolList(shared.tool_allow));
+    }
+    return true;
+  }
+  function applySharedToolPolicy() {
+    const visible = allToolDefs.filter(def => sharedToolAllowed(def.function.name));
+    toolDefs.splice(0, toolDefs.length, ...visible);
+  }
   // Local, append-only usage accounting (.sword/usage.jsonl, mode 0600). Best-effort:
   // a failed accounting write must never break a turn, so recordTurn is fire-and-forget.
   const usage = createUsageTracker({ cwd, provider: useG4f ? 'g4f' : 'openai-compatible' });
@@ -1080,7 +1108,7 @@ async function main() {
     const allowed = requested ? requested.filter(n => READONLY_TOOLS.has(n)) : [...READONLY_TOOLS];
     if (!allowed.length) return { summary: '', steps: 0, error: 'task: no read-only tools selected' };
     const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name));
-    const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [] });
+    const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [], toolPolicy: shared ? sharedToolAllowed : null });
     const safeExecute = async (toolName, args) => READONLY_TOOLS.has(toolName)
       ? subExecute(toolName, args)
       : { error: `task sub-agent is read-only; ${toolName} is not permitted` };
@@ -1126,6 +1154,8 @@ async function main() {
       if (shared) {
         shared = await client.getSession(shared.id);
         replaceAll(history, shared.messages); // refresh in place; never rebind `history`
+        applySharedToolPolicy();
+        if (shared.model) provider.model = shared.model;
       }
       const context = shared ? await client.context(shared.id, prompt) : '';
       const prior = shared ? recentContext(history) : history;
@@ -1160,7 +1190,7 @@ async function main() {
       lastTeamAggregate = null;
       if (teamMode) {
         if (!values.json && interactive) console.error(chalk.dim(`\n[Team] Round-robin discussion starting (${teamRounds} round(s))...\n`));
-        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
+        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner, toolPolicy: shared ? sharedToolAllowed : null });
         lastExecute = execute;
         const discussion = [];
         let teamHistory = [...inputs];
