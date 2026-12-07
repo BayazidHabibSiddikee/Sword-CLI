@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 test('CLI resumes shared history, injects retrieval, and saves only actual messages', async t => {
   const { spawn } = await import('node:child_process');
   const id = '00000000-0000-4000-8000-000000000001';
-  const original = [{ role: 'user', content: 'earlier goal' }, { role: 'assistant', content: 'earlier result' }];
+  const original = [{ role: 'user', content: 'earlier goal' }, { role: 'assistant', content: 'old-reference-marker' }];
   let saved, received;
   const session = { id, title: 'test', workdir: process.cwd(), mode: 'coding', model: 'fixture', messages: original, revision: 3 };
   const server = createServer(async (req, res) => {
@@ -19,11 +19,16 @@ test('CLI resumes shared history, injects retrieval, and saves only actual messa
       received = JSON.parse(body);
       res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'new answer' } }] })); return;
     }
-    if (req.method === 'PUT') {
+    if (req.url === `/api/agent/sessions/${id}/history` && req.method === 'PUT') {
       saved = JSON.parse(body);
-      res.end(JSON.stringify({ success: true, data: { session: { ...session, messages: saved.messages, revision: 4 } } })); return;
+      const messages = saved.messages.map((m, i) => ({ ...m, seq: i + 1, tool_calls: m.tool_calls ? JSON.stringify(m.tool_calls) : null }));
+      res.end(JSON.stringify({ success: true, data: { session: { ...session, revision: 4 }, messages } })); return;
     }
-    res.end(JSON.stringify({ success: true, data: req.url.includes('/context') ? { context: 'old-reference-marker' } : { session } }));
+    if (req.url === `/api/agent/sessions/${id}/history`) {
+      const messages = original.map((m, i) => ({ ...m, seq: i + 1, tool_calls: null, tool_call_id: null, name: null }));
+      res.end(JSON.stringify({ success: true, data: { session, messages } })); return;
+    }
+    res.writeHead(404); res.end(JSON.stringify({ success: false, error: 'not found' }));
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
   const child = spawn(process.execPath, [fileURLToPath(new URL('../cli/flow.js', import.meta.url)), '--shared-session', id, '--prompt', 'next goal', '--json'], {
