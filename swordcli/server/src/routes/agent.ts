@@ -8,6 +8,7 @@
  * local host, matching every other /api/* route in this app.
  */
 import crypto from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Router } from 'express';
@@ -294,6 +295,28 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     busySessions.delete(session.id);
     if (!res.writableEnded) res.end();
   }
+});
+
+// ---- Local security-tool inventory -----------------------------------------
+agentRouter.get('/security-tools', (_req: Request, res: Response) => {
+  const inventory = [
+    { name: 'nmap', binary: 'nmap', purpose: 'Network discovery and port scanning', authorization: 'active' },
+    { name: 'nikto', binary: 'nikto', purpose: 'Web server configuration assessment', authorization: 'active' },
+    { name: 'ffuf', binary: 'ffuf', purpose: 'Web content discovery', authorization: 'active' },
+    { name: 'sslscan', binary: 'sslscan', purpose: 'TLS configuration analysis', authorization: 'passive' },
+    { name: 'semgrep', binary: 'semgrep', purpose: 'Static application security testing', authorization: 'local' },
+    { name: 'gitleaks', binary: 'gitleaks', purpose: 'Secret scanning in repositories', authorization: 'local' },
+    { name: 'trivy', binary: 'trivy', purpose: 'Dependency and container vulnerability scanning', authorization: 'local' },
+    { name: 'tshark', binary: 'tshark', purpose: 'Packet capture and protocol analysis', authorization: 'local-network' },
+    { name: 'yara', binary: 'yara', purpose: 'File and malware pattern matching', authorization: 'local' },
+    { name: 'checksec', binary: 'checksec', purpose: 'Binary hardening inspection', authorization: 'local' },
+    { name: 'radare2', binary: 'r2', purpose: 'Reverse engineering and binary analysis', authorization: 'local' },
+  ].map(tool => {
+    const found = spawnSync('which', [tool.binary], { encoding: 'utf8', timeout: 1500 });
+    const executable = found.status === 0 ? found.stdout.trim().split('\n')[0] : null;
+    return { ...tool, installed: Boolean(executable), executable };
+  });
+  sendOk(res, { tools: inventory, checkedAt: new Date().toISOString() });
 });
 
 // ---- Tool catalog -----------------------------------------------------------
