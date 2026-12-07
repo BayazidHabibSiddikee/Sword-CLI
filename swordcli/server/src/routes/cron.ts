@@ -50,7 +50,7 @@ function fieldSet(source: string, min: number, max: number, sunday = false): Set
 }
 
 function parseCron(expression: string) {
-  const fields = expression.trim().split(/\\s+/);
+  const fields = expression.trim().split(/\s+/);
   if (fields.length !== 5) throw new Error('Use a five-field cron expression: minute hour day month weekday');
   return {
     minute: fieldSet(fields[0], 0, 59),
@@ -184,7 +184,7 @@ cronRouter.post('/', (req: Request, res: Response) => {
   try {
     parseCron(data.cron);
     const timezone = safeTimezone(data.timezone);
-    if (!path.isAbsolute(data.workdir) || data.workdir.includes('\\0')) throw new Error('Working directory must be an absolute path');
+    if (!path.isAbsolute(data.workdir) || data.workdir.includes('\0')) throw new Error('Working directory must be an absolute path');
     const workdir = path.resolve(data.workdir);
     fs.mkdirSync(workdir, { recursive: true });
     const db = getDb();
