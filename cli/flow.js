@@ -1161,7 +1161,7 @@ async function main() {
         shared = await client.getSession(shared.id);
         replaceAll(history, shared.messages); // refresh in place; never rebind `history`
         applySharedToolPolicy();
-        if (shared.model) provider.model = shared.model;
+        provider.model = shared.model || selectedModel;
       }
       const context = shared ? await client.context(shared.id, prompt) : '';
       const prior = shared ? recentContext(history) : history;
