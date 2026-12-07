@@ -227,7 +227,7 @@ export default function AgentPage() {
     <div>
       <PageHeader
         title="Agent"
-        description="Run tasks with a coding agent — tool calls, shell, files, and MCP tools inside a sandboxed workdir."
+        description="Shared session history and text-only web turns. Continue tool execution from the Sword TUI."
         actions={
           <div className="flex items-center gap-2">
             {selectedId && (
@@ -247,6 +247,8 @@ export default function AgentPage() {
           </div>
         }
       />
+
+      <div className="mb-5 rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-3 text-xs text-muted-foreground">Web turns are text-only in this build. Use the Sword TUI for file, shell, MCP, and security tools; the transcript stays shared between both interfaces.</div>
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] gap-6">
         {/* ---- Session list ---- */}
@@ -280,7 +282,7 @@ export default function AgentPage() {
             <div className="flex items-center gap-2 px-1 pb-2">
               <Wrench className="size-3.5" />
               <p className="font-mono text-[11px] text-muted-foreground">
-                Tools {selectedId ? '' : '(default)'}
+                TUI tool catalog {selectedId ? '' : '(default)'}
               </p>
             </div>
             <div className="space-y-1 max-h-[220px] overflow-y-auto">
@@ -325,7 +327,7 @@ export default function AgentPage() {
               {transcript.length === 0 && !streaming && (
                 <div className="h-full flex flex-col items-center justify-center text-center py-10">
                   <Bot className="size-8 text-muted-foreground mb-3" />
-                  <p className="text-sm text-muted-foreground">Send a task to the agent. It will use file, shell, RAG and memory tools to complete it.</p>
+                  <p className="text-sm text-muted-foreground">Send a message from the web, then continue with approved tools in the Sword TUI.</p>
                 </div>
               )}
               {transcript.map((item) => {
