@@ -23,6 +23,7 @@ import { loadMcpConfig, saveMcpConfig, closeAllMcpClients, mcpConfigPath, type M
 import type { AgentSessionRow } from '../agent/types.js';
 
 export const agentRouter = Router();
+const busySessions = new Set<string>();
 
 // ---- Session config validation -------------------------------------------
 
@@ -133,6 +134,68 @@ agentRouter.get('/sessions/:id', (req: Request, res: Response) => {
   sendOk(res, { ...publicSession(session), recentMessages: recent.reverse() });
 });
 
+// Full transcript bridge used by the TUI. Both interfaces share agent_messages;
+// optimistic revisions prevent a stale terminal from overwriting a web turn.
+agentRouter.get('/sessions/:id/history', (req: Request, res: Response) => {
+  const session = getSessionRow(req.params.id as string);
+  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
+  const messages = getDb().prepare(
+    'SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC'
+  ).all(session.id);
+  sendOk(res, { session: publicSession(session), messages });
+});
+
+const historyMessageSchema = z.object({
+  role: z.enum(['system', 'developer', 'user', 'assistant', 'tool']),
+  content: z.union([z.string(), z.null()]).optional(),
+  tool_calls: z.array(z.unknown()).optional(),
+  tool_call_id: z.string().optional(),
+  name: z.string().optional(),
+}).passthrough();
+
+agentRouter.put('/sessions/:id/history', (req: Request, res: Response) => {
+  const session = getSessionRow(req.params.id as string);
+  if (!session) { sendError(res, 404, 'Agent session not found'); return; }
+  if (busySessions.has(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
+  const parsed = z.object({
+    revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1),
+    messages: z.array(historyMessageSchema).max(2000),
+  }).safeParse(req.body);
+  if (!parsed.success) {
+    sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
+    return;
+  }
+  const { revision, messages } = parsed.data;
+  if (Buffer.byteLength(JSON.stringify(messages), 'utf8') > 1024 * 1024) {
+    sendError(res, 413, 'Session history exceeds 1MB', { retryable: false });
+    return;
+  }
+  const db = getDb();
+  const replace = db.transaction(() => {
+    const current = getSessionRow(session.id);
+    if (!current || current.revision !== revision) return false;
+    db.prepare('DELETE FROM agent_messages WHERE session_id = ?').run(session.id);
+    const insert = db.prepare(`
+      INSERT INTO agent_messages (session_id, seq, role, content, tool_calls, tool_call_id, name)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    messages.forEach((message, index) => {
+      const role = message.role === 'developer' ? 'system' : message.role;
+      insert.run(
+        session.id, index + 1, role, typeof message.content === 'string' ? message.content : '',
+        message.tool_calls?.length ? JSON.stringify(message.tool_calls) : null,
+        message.tool_call_id ?? null, message.name ?? null,
+      );
+    });
+    db.prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
+    return true;
+  }).immediate();
+  if (!replace) { sendError(res, 409, 'Session revision conflict; reload the latest history before saving'); return; }
+  const updated = getSessionRow(session.id)!;
+  const saved = db.prepare('SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC').all(session.id);
+  sendOk(res, { session: publicSession(updated), messages: saved });
+});
+
 agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   const session = getSessionRow(req.params.id as string);
   if (!session) {
@@ -205,21 +268,32 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
 
+  if (busySessions.has(session.id)) {
+    sendError(res, 409, 'This agent session is already running in another interface');
+    return;
+  }
+  busySessions.add(session.id);
+  // Increment before execution so an open TUI snapshot cannot overwrite a
+  // message that the web interface has just started processing.
+  getDb().prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
   const abort = new AbortController();
-  // NOTE: req 'close' fires as soon as the request BODY is consumed (Node 16+),
-  // which would abort every turn immediately — the disconnect signal is the
-  // RESPONSE closing early.
   res.on('close', () => {
     if (!res.writableEnded) abort.abort();
   });
 
-  await runAgentTurn({
-    session,
-    userMessage: content,
-    signal: abort.signal,
-    onEvent: emit,
-  });
-  res.end();
+  try {
+    await runAgentTurn({
+      session: getSessionRow(session.id)!,
+      userMessage: content,
+      signal: abort.signal,
+      onEvent: emit,
+    });
+  } catch (error) {
+    emit({ type: 'error', error: (error as Error).message || 'Agent turn failed' });
+  } finally {
+    busySessions.delete(session.id);
+    if (!res.writableEnded) res.end();
+  }
 });
 
 // ---- Tool catalog -----------------------------------------------------------
