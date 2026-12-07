@@ -16,7 +16,7 @@ export function builtinTools(): AgentTool[] {
   return [...fileTools, ...shellTools, ...ragTools, ...memoryTools, ...videoTools, ...voiceTools];
 }
 
-function isAllowed(name: string, allow: string[], deny: string[]): boolean {
+function isAllowed(name: string, allow: string[], deny: string[], allowListConfigured: boolean): boolean {
   if (deny.length > 0) {
     // deny matches on exact name or on an mcp.<server>.* prefix
     if (deny.includes(name)) return false;
@@ -25,8 +25,8 @@ function isAllowed(name: string, allow: string[], deny: string[]): boolean {
       if (deny.includes(server)) return false;
     }
   }
-  // An allow-list only restricts when it's non-empty; empty/null = allow all.
-  if (allow.length > 0) {
+  // null means unrestricted legacy/default access; an explicit [] means deny all.
+  if (allowListConfigured) {
     return allow.includes(name) || (name.startsWith('mcp.') && allow.includes(`mcp.${name.split('.')[1]}`));
   }
   return true;
@@ -42,7 +42,7 @@ export function catalogForSession(
   const allow = jsonList(session.tool_allow);
   const deny = jsonList(session.tool_deny);
   const tools = [...builtinTools(), ...(includeMcp ? mcpTools() : [])];
-  return tools.filter((t) => isAllowed(t.name, allow, deny));
+  return tools.filter((t) => isAllowed(t.name, allow, deny, session.tool_allow !== null));
 }
 
 /** Resolve a tool by name from the (already filtered) catalog. */
