@@ -216,7 +216,7 @@ export default function SecurityLabPage() {
               { n: 2, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'For authorized remote work: define targets, exclusions, authorization reference, and time window.' },
               { n: 3, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, and forensics skills.' },
               { n: 4, title: 'Passive recon first', cmd: 'DNS / WHOIS / certificate checks', desc: 'Keep passive information gathering separate from active probing.' },
-              { n: 5, title: 'Active scan adapters', cmd: 'nmap / nikto / ffuf', desc: 'Inventory only in this build; active scan execution is not connected yet.' },
+              { n: 5, title: 'Active scan adapters', cmd: 'nmap / nikto / ffuf', desc: 'Fixed, single-IP Nmap profile below; Nikto and FFUF remain inventory-only.' },
               { n: 6, title: 'Export report', cmd: '/mission report <id>', desc: 'Export the current engagement report from the TUI.' },
             ].map(step => (
               <li key={step.n} className="flex gap-3">
