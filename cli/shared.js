@@ -46,7 +46,7 @@ export function createSharedClient(provider) {
         ...(row.name ? { name: row.name } : {}),
       };
     });
-    return { ...session, mode: 'coding', messages, revision: session.revision };
+    return { ...session, messages, revision: session.revision };
   }
   async function history(id) {
     const data = await call('GET', route(id) + '/history');
