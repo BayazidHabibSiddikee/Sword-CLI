@@ -65,7 +65,7 @@ export default function CronPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title="Cron Scheduler" description="Schedule recurring SwordCLI tasks on this machine. Jobs run locally and remain available after the web page closes." />
+      <PageHeader title="Cron Scheduler" description="Schedule recurring SwordCLI tasks on this machine. The companion API must be running at scheduled times; job definitions and run history persist across restarts." />
       <div className="rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-4">
         <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-[var(--signal)]" /> Local scheduler · persistent SQLite jobs</div>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
