@@ -785,7 +785,9 @@ async function main() {
     const reason = swordEnv?._swordG4fReason ? ` (${swordEnv._swordG4fReason})` : '';
     console.error(`[SwordCLI] No Sword backend detected${reason} — using g4f (free) as provider.\n`);
   }
-  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']));
+  const backendUrl = new URL(config.url);
+  const localAgentBackend = backendUrl.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(backendUrl.hostname) && backendUrl.port === '3553';
+  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || localAgentBackend);
   if ((useShared && values.session) || (values['import-session'] && (!values.shared || values['shared-session']))) throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
   const teamRounds = parseTeamRounds(values['team-rounds']);
   if (values.free && !values.model) {
