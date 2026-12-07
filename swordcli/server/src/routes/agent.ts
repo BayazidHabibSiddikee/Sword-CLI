@@ -22,9 +22,9 @@ import { speak } from '../agent/voice.js';
 import { catalogForSession } from '../agent/registry.js';
 import { loadMcpConfig, saveMcpConfig, closeAllMcpClients, mcpConfigPath, type McpConfig } from '../agent/mcp-client.js';
 import type { AgentSessionRow } from '../agent/types.js';
+import { isAgentSessionBusy, lockAgentSession, unlockAgentSession } from '../agent/session-lock.js';
 
 export const agentRouter = Router();
-const busySessions = new Set<string>();
 
 // ---- Session config validation -------------------------------------------
 
@@ -140,6 +140,7 @@ agentRouter.get('/sessions/:id', (req: Request, res: Response) => {
 agentRouter.get('/sessions/:id/history', (req: Request, res: Response) => {
   const session = getSessionRow(req.params.id as string);
   if (!session) { sendError(res, 404, 'Agent session not found'); return; }
+  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
   const messages = getDb().prepare(
     'SELECT * FROM agent_messages WHERE session_id = ? ORDER BY seq ASC'
   ).all(session.id);
@@ -157,7 +158,7 @@ const historyMessageSchema = z.object({
 agentRouter.put('/sessions/:id/history', (req: Request, res: Response) => {
   const session = getSessionRow(req.params.id as string);
   if (!session) { sendError(res, 404, 'Agent session not found'); return; }
-  if (busySessions.has(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
+  if (isAgentSessionBusy(session.id)) { sendError(res, 409, 'Agent session is currently running'); return; }
   const parsed = z.object({
     revision: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER - 1),
     messages: z.array(historyMessageSchema).max(2000),
@@ -257,7 +258,7 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     return;
   }
 
-  if (busySessions.has(session.id)) {
+  if (!lockAgentSession(session.id)) {
     sendError(res, 409, 'This agent session is already running in another interface');
     return;
   }
@@ -273,7 +274,6 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     if (res.writableEnded) return;
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
-  busySessions.add(session.id);
   // Increment before execution so an open TUI snapshot cannot overwrite a
   // message that the web interface has just started processing.
   getDb().prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(session.id);
@@ -292,7 +292,7 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
   } catch (error) {
     emit({ type: 'error', error: (error as Error).message || 'Agent turn failed' });
   } finally {
-    busySessions.delete(session.id);
+    unlockAgentSession(session.id);
     if (!res.writableEnded) res.end();
   }
 });
