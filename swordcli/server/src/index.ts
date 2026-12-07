@@ -5,6 +5,7 @@ import { initDb } from './db/index.js';
 import { startHealthChecker, stopHealthChecker } from './services/health.js';
 import { assertRemoteBindSafety } from './middleware/auth.js';
 import { startCatalogSync, stopCatalogSync } from './services/catalog-sync.js';
+import { startCronScheduler, stopCronScheduler } from './routes/cron.js';
 
 const PORT = process.env.PORT ?? 3553;
 // Dual-stack ('::') by default so the dashboard is reachable over both IPv4
@@ -27,6 +28,7 @@ async function main() {
     console.log(`Proxy endpoint: http://${display}:${PORT}/v1/chat/completions`);
     startHealthChecker();
     startCatalogSync();
+    startCronScheduler();
   };
 
   const server = app.listen(Number(PORT), HOST, onReady(HOST));
@@ -42,6 +44,7 @@ async function main() {
     console.log(`\n[server] ${signal} received — shutting down`);
     stopHealthChecker();
     stopCatalogSync();
+    stopCronScheduler();
     server.close(() => process.exit(0));
     server.closeIdleConnections?.();
     // Hard deadline: keep-alive clients must not block the next dev run.
