@@ -7,7 +7,8 @@
   "scripts": {
     "dev": "node src/index.js",
     "start": "node src/index.js",
-    "export-key": "node src/export-key.js"
+    "export-key": "node src/export-key.js",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "better-sqlite3": "^12.10.0",

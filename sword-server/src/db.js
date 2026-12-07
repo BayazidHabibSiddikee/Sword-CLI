@@ -121,6 +121,14 @@ export function setSetting(key, value) {
   getDb().prepare('INSERT INTO settings(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
 }
 
+/** Close the process-wide SQLite connection so Windows can remove or replace the DB file. */
+export function closeDb() {
+  if (!db) return;
+  const current = db;
+  db = null;
+  current.close();
+}
+
 /** Import provider keys from the freellmapi DB (one-time copy, then independent). */
 export function importFromFreeDb(freeDbPath, encryptionKeyHex) {
   if (!freeDbPath || !fs.existsSync(freeDbPath)) return { imported: 0, reason: 'no freellmapi db found' };

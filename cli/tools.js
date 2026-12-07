@@ -1,12 +1,14 @@
-import { lstat, readFile, readdir, mkdir, writeFile, rename, rm, realpath } from 'node:fs/promises';
-import { statSync, existsSync } from 'node:fs';
+import { lstat, readFile, readdir, mkdir, writeFile, rename, rm } from 'node:fs/promises';
+import { statSync, existsSync, realpathSync } from 'node:fs';
+import { realpath } from 'node:fs/promises';
 import { resolve, relative, sep, join, dirname, basename, isAbsolute, delimiter, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fetchWeb, fetchWebRendered } from './webFetch.js';
 import { loadSkill as _loadSkill } from './externalSkills.js';
-import { buildArgv, degrade as degradeSandbox, detect as detectSandbox } from './sandbox.js';
+import { buildArgv, degrade as degradeSandbox, detect as detectSandbox, windowsSandboxPath } from './sandbox.js';
+import { runWindowsSandbox } from './windowsSandbox.js';
 import { isMcpToolName, isMcpMutating, dispatchMcpCall, MCP_CONNECT_TIMEOUT_MS, MCP_CALL_TIMEOUT_MS } from './mcp/dispatch.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -97,8 +99,11 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
-  const root = resolve(cwd);
+export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null, skillLoader = _loadSkill }) {
+  // Windows temp/home paths can contain valid 8.3 aliases (for example RUNNER~1).
+  // Resolve the actual directory once so every later scope check and filesystem
+  // operation uses the same canonical root instead of rejecting a valid alias.
+  const root = realpathSync(resolve(cwd));
   const ragDbPath = ragDb;
   let snapshots = new Map();
   // Hold a live reference, not a copy: the approval prompt mutates `grants` as the
@@ -141,6 +146,12 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const full = resolve(root, input);
     const rel = relative(root, full);
     if (rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Path outside project');
+    // `root` was resolved with realpathSync at construction. Re-resolving it
+    // asynchronously on every access can return a different 8.3/long-path spelling
+    // on Windows (for example RUNNER~1 vs the expanded profile name). Keep the
+    // canonical root stable and ensure it remains a real directory, not a link.
+    const rootInfo = await lstat(root);
+    if (!rootInfo.isDirectory() || rootInfo.isSymbolicLink()) throw new Error('Project root is no longer a safe directory');
     // On macOS, /tmp is a symlink to /private/tmp. Resolve both sides so the
     // canonical comparison never fails on symlinked system temp directories.
     const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
@@ -466,7 +477,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
       const skillName = text(args.skill_name, 'skill_name');
       // Disallow paths and other suspicious characters to prevent accidental file reads.
       if (/[/\\:\*\?\<\>\|]/.test(skillName)) throw new Error('skill_name must be a plain identifier (no path separators or special characters)');
-      const result = await _loadSkill(skillName);
+      const result = await skillLoader(skillName);
       if (!result) return { loaded: false, name: skillName };
       const truncated = result.content.length > TOOL_OUTPUT_CHARS;
       return { loaded: true, name: result.name, source: result.source, size: result.size, content: truncated ? truncateMiddle(result.content) : result.content, truncated };
@@ -1210,6 +1221,33 @@ async function runSandboxed(args, cwd, signal, timeout) {
     capability = { kind: 'none', reason: 'sandbox probe failed' };
   }
   const kind = capability?.kind ?? 'none';
+  if (kind === 'windows-sandbox') {
+    const commandPath = resolveCommandPath(args.command, cwd);
+    if (!commandPath) {
+      const error = new Error(`spawn ${args.command} ENOENT`);
+      error.code = 'ENOENT';
+      error.errno = -2;
+      error.syscall = 'spawn';
+      error.path = args.command;
+      throw error;
+    }
+    const result = await runWindowsSandbox({
+      command: args.command,
+      args: args.args,
+      commandPath,
+      cwd,
+      signal,
+      timeout,
+      sandboxExecutable: windowsSandboxPath(),
+    });
+    return { ...result, sandbox: 'windows-sandbox' };
+  }
+  // An explicitly requested backend must fail closed when unavailable. Never turn
+  // SWORDCLI_SANDBOX=windows-sandbox (or another forced backend) into raw execution.
+  const forcedSandbox = String(process.env.SWORDCLI_SANDBOX ?? 'auto').trim().toLowerCase();
+  if (kind === 'none' && forcedSandbox !== 'auto' && forcedSandbox !== 'none') {
+    throw new Error(`Requested sandbox backend ${forcedSandbox} is unavailable: ${capability?.reason ?? 'probe failed'}. Refusing to run this command unsandboxed.`);
+  }
   // `none` spawns the command directly: no wrapper, no retry, raw errors.
   if (kind === 'none') {
     const result = await commandRaw({ command: args.command, args: args.args }, cwd, signal, timeout);
@@ -1258,15 +1296,29 @@ async function runSandboxed(args, cwd, signal, timeout) {
  */
 function resolveCommandPath(command, cwd, env = process.env) {
   const hasSeparator = command.includes('/') || (sep === '\\' && command.includes('\\'));
+  const isWindowsNpm = process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command);
   const extensions = process.platform === 'win32'
     ? (env.PATHEXT || '.COM;.EXE;.BAT;.CMD').split(';').filter(Boolean)
     : [''];
   const names = process.platform === 'win32' && !extname(command)
     ? [command, ...extensions.map(ext => command + ext.toLowerCase()), ...extensions.map(ext => command + ext.toUpperCase())]
     : [command];
-  const dirs = isAbsolute(command) || hasSeparator
+  const pathDirs = isAbsolute(command) || hasSeparator
     ? [isAbsolute(command) ? '' : cwd]
     : String(env.PATH ?? '').split(delimiter).filter(Boolean);
+  if (isWindowsNpm) {
+    const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
+    const cliCandidates = [
+      /^npx/i.test(command) ? null : env.npm_execpath,
+      join(dirname(process.execPath), 'node_modules', 'npm', 'bin', cliName),
+      ...pathDirs.map(dir => join(dir, 'node_modules', 'npm', 'bin', cliName)),
+    ];
+    for (const candidate of cliCandidates) {
+      if (candidate && existsSync(candidate)) return candidate;
+    }
+    return null;
+  }
+  const dirs = pathDirs;
   for (const dir of dirs) {
     for (const name of names) {
       const candidate = dir ? join(dir, name) : name;
@@ -1283,13 +1335,19 @@ function commandRaw(wrapped, cwd, signal, timeout) {
     let args = [...wrapped.args];
     // npm/npx are Windows .cmd shims. Invoke their JavaScript entry points with
     // node.exe so run_command remains shell-free and argument-safe.
-    if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
+    if (process.platform === 'win32' && /^(npm|npx)(\.cmd)?$/i.test(command)) {
       const shim = resolveCommandPath(command, cwd);
-      if (shim && /\\.cmd$/i.test(shim)) {
-        const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-        const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
-        if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
+      if (!shim) {
+        const error = new Error(`spawn ${wrapped.command} ENOENT`);
+        error.code = 'ENOENT';
+        error.errno = -2;
+        error.syscall = 'spawn';
+        error.path = wrapped.command;
+        reject(error);
+        return;
       }
+      command = process.execPath;
+      args = [shim, ...args];
     }
     const child = spawn(command, args, { cwd, shell: false, detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, LANG: process.env.LANG || 'C.UTF-8', TERM: process.env.TERM || 'dumb' } });

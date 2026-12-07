@@ -237,7 +237,7 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
   const docs = compressTurns(head);
   if (!docs.length) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
   await ensureRagDb();
-  const { RagEngine } = await import(join(__dirname, './brain/rag.js')).catch(() => null);
+  const { RagEngine } = await import(new URL('./brain/rag.js', import.meta.url)).catch(() => null);
   if (!RagEngine) return { archived: 0, keepCount: messages.length, kept: messages.slice(), reason: 'RagEngine unavailable' };
   const engine = new RagEngine(RAG_DB_PATH);
   let written = 0;

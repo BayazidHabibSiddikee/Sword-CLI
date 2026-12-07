@@ -92,26 +92,35 @@ function parseFrontmatter(text) {
 
 function scanDir(dirPath) {
   const entries = [];
-  try {
-    const names = readdirSync(dirPath, { recursive: true });
-    for (const rel of names) {
-      if (!rel.endsWith('/SKILL.md') && !rel.endsWith('\\SKILL.md')) continue;
-      const fullPath = join(dirPath, rel);
-      // Skip symlinks (including symlinked dirs).
+  const pending = [dirPath];
+  while (pending.length) {
+    const current = pending.pop();
+    let children;
+    try { children = readdirSync(current, { withFileTypes: true }); }
+    catch { continue; } // missing or unreadable directory
+    for (const child of children) {
+      // Never follow symlinks, including directory links. Checking only the final
+      // SKILL.md path is insufficient because lstat follows symlinked parents.
+      if (child.isSymbolicLink()) continue;
+      const fullPath = join(current, child.name);
+      if (child.isDirectory()) {
+        pending.push(fullPath);
+        continue;
+      }
+      if (!child.isFile() || child.name !== 'SKILL.md') continue;
       let st;
       try { st = lstatSync(fullPath); } catch { continue; }
-      if (st.isSymbolicLink()) continue;
-      if (st.size > MAX_SIZE_BYTES) continue;
+      if (st.isSymbolicLink() || st.size > MAX_SIZE_BYTES) continue;
       let content;
       try { content = readFileSync(fullPath, 'utf8'); } catch { continue; }
       if (looksInjected(content)) continue;
       const meta = parseFrontmatter(content);
       if (!meta) continue;
-      const name = String(meta.name || rel.split('/').pop().replace(/\.md$/, '')).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+      const name = String(meta.name || child.name.replace(/\\.md$/, '')).toLowerCase().replace(/[^a-z0-9-_]/g, '-');
       if (!name) continue;
       entries.push({ name, desc: truncateDescription(String(meta.description || '')), source: dirPath, fullPath, size: st.size });
     }
-  } catch { /* directory unreadable, skip silently */ }
+  }
   return entries;
 }
 
@@ -126,12 +135,13 @@ export function invalidateSkillCache() {
 }
 
 /** Discover all skills and return a compact index sorted alphabetically. */
-export async function discoverSkills() {
+export async function discoverSkills({ dirs = SKILL_DIRS } = {}) {
+  const useCache = dirs === SKILL_DIRS;
   const now = Date.now();
-  if (_cache && now - _cacheTime < CACHE_TTL_MS) return _cache;
+  if (useCache && _cache && now - _cacheTime < CACHE_TTL_MS) return _cache;
   const seen = new Set();
   const out = [];
-  for (const dir of SKILL_DIRS) {
+  for (const dir of dirs) {
     if (!dir || !existsSync(dir)) continue;
     for (const entry of scanDir(dir)) {
       if (seen.has(entry.name)) continue;
@@ -140,8 +150,10 @@ export async function discoverSkills() {
     }
   }
   out.sort((a, b) => a.name.localeCompare(b.name));
-  _cache = out;
-  _cacheTime = now;
+  if (useCache) {
+    _cache = out;
+    _cacheTime = now;
+  }
   return out;
 }
 

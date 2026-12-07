@@ -197,10 +197,13 @@ async function ensureSwordcliApi() {
     await new Promise(r => setTimeout(r, 500));
   }
   if (info.open) {
+    const inspectPort = process.platform === 'win32'
+      ? `Get-NetTCPConnection -LocalPort ${SWORDCLI_PORT} | Select-Object LocalAddress,LocalPort,State,OwningProcess`
+      : `ss -ltnp | grep ${SWORDCLI_PORT}`;
     throw new Error(
       `port :${SWORDCLI_PORT} is held by something that is NOT the swordcli API ` +
-      `(no /v1/models, /api/agent or /api/sword). Find it with: ss -ltnp | grep ${SWORDCLI_PORT} → kill <pid>, ` +
-      `then run: node sword.mjs up`);
+      `(no /v1/models, /api/agent or /api/sword). Inspect it with: ${inspectPort}, ` +
+      `then stop the owning process and run: node sword.mjs up`);
   }
   mkdirSync(PID_DIR, { recursive: true });
   const out = openSync(join(PID_DIR, 'swordcli.log'), 'a');
