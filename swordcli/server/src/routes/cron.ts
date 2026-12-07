@@ -97,6 +97,7 @@ function startRun(job: ScheduledJob): boolean {
   if (activeJobs.has(job.id) || !lockAgentSession(job.session_id)) return false;
   activeJobs.add(job.id);
   const db = getDb();
+  db.prepare("UPDATE agent_sessions SET revision = revision + 1, updated_at = datetime('now') WHERE id = ?").run(job.session_id);
   const runId = Number(db.prepare(
     "INSERT INTO scheduled_job_runs (job_id, status) VALUES (?, 'running')"
   ).run(job.id).lastInsertRowid);
