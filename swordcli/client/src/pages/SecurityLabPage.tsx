@@ -73,7 +73,7 @@ export default function SecurityLabPage() {
               return (
               <div key={tool.name}
                 className="flex items-center gap-3 rounded-md border border-border p-3">
-                <tool.icon className={`h-3.5 w-3.5 shrink-0 ${tool.installed ? 'text-[var(--signal)]' : 'text-muted-foreground/40'}`} />
+                <tool.icon className={`h-3.5 w-3.5 shrink-0 ${ready ? 'text-[var(--signal)]' : 'text-muted-foreground/40'}`} />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <span className="font-mono text-xs font-medium">{tool.name}</span>
