@@ -1,11 +1,12 @@
 import { Link } from 'react-router-dom'
 import {
-  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench, MessageSquare,
+  Activity, BookOpen, Bot, KeyRound, Plug, Settings2, ShieldCheck, Wrench, MessageSquare, Clock3,
   ArrowUpRight, Terminal,
 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 
 const SETUP_AREAS = [
+  { to: '/cron', icon: Clock3, title: 'Cron Scheduler', description: 'Schedule recurring local tasks and inspect their execution history.', meta: 'Automation' },
   {
     to: '/agents',
     icon: Bot,
