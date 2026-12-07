@@ -287,6 +287,8 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
       session: getSessionRow(session.id)!,
       userMessage: content,
       signal: abort.signal,
+      includeMcp: false,
+      toolsEnabled: false,
       onEvent: emit,
     });
   } catch (error) {
