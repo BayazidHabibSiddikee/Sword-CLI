@@ -46,8 +46,9 @@ function ask(rl, prompt) {
 async function askSecret(rl, prompt) {
   const writer = rl._writeToOutput;
   try {
+    process.stderr.write(prompt);
     rl._writeToOutput = () => {};
-    return (await rl.question(prompt)).trim();
+    return (await rl.question('')).trim();
   } finally {
     rl._writeToOutput = writer;
     process.stderr.write('\n');
