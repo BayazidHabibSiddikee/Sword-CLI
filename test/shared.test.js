@@ -33,6 +33,8 @@ test('recent context retains entire tool groups and rejects oversized turns', ()
   const messages = [...first, ...recent];
   assert.deepEqual(recentContext(messages, 300), recent);
   assert.equal(messages.length, 6);
+  const assistantOnly = [{ role: 'assistant', content: 'Project memory from the shared session' }];
+  assert.deepEqual(recentContext(assistantOnly), assistantOnly);
   assert.throws(() => recentContext(recent, 2), /too large/i);
 });
 
