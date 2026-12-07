@@ -1,9 +1,9 @@
 # SwordCLI RC1 Release Manifest
 
 - **Release Version / Tag**: `0.2.1-rc1` (`@swordcli/server@0.2.1`)
-- **Artifact Source**: Image built from local commit `814c53f56800280859f2406b0e9b8bea3d71e1f1` on `feat/shared-agent-sessions-cron-security` (not pushed); RC1 hardening, `.trivyignore`, and release records squashed onto `release/rc1-hardening` at `2f5d1ea` and finalized in the tagged commit.
+- **Artifact Source**: `10afa96` on `release/rc1-hardening` (rebuilt `swordcli:rc1-remediated` and re-scanned with Trivy; manifest updated in the tagged commit).
 - **Docker Image**: `swordcli:rc1-remediated`
-- **Local Image Configuration ID**: `sha256:fdeca4910af2ca375415f783ba997574de0bc78e224c995e84771d9b024edbbc`
+- **Local Image Configuration ID**: `sha256:7d13fe4aac21f73d304845bf627b9c39d580089e1d25a384e7ae03e6da139269`
 - **Registry Manifest Digest**: `N/A` (local build; not yet pushed to a registry)
 - **Base OS**: Debian `12.15` (Bookworm)
 - **Node.js (Host build/test runtime)**: `v26.13.1` (tested on Node.js `26.x`)
