@@ -109,11 +109,12 @@ export default function SecurityLabPage() {
           <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Authorized workflow</p>
           <ol className="space-y-3">
             {[
-              { n: 1, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'Sets scope, auth reference, and time window.' },
-              { n: 2, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, forensics-ir skills.' },
-              { n: 3, title: 'Passive recon first', cmd: 'What DNS records does example.com have?', desc: 'No auth needed for whois/dig/certificate inspection.' },
-              { n: 4, title: 'Active scan (adapter integration pending)', cmd: 'nmap / nikto / ffuf', desc: 'No active scan is launched by this build; scope enforcement must be wired into each adapter first.' },
-              { n: 5, title: 'Export report', cmd: '/mission report <id>', desc: 'Markdown report with findings and evidence.' },
+              { n: 1, title: 'Audit local source code', cmd: '/code-audit', desc: 'Read-only local analysis; no remote target traffic.' },
+              { n: 2, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'For authorized remote work: define targets, exclusions, authorization reference, and time window.' },
+              { n: 3, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, and forensics skills.' },
+              { n: 4, title: 'Passive recon first', cmd: 'DNS / WHOIS / certificate checks', desc: 'Keep passive information gathering separate from active probing.' },
+              { n: 5, title: 'Active scan adapters', cmd: 'nmap / nikto / ffuf', desc: 'Inventory only in this build; active scan execution is not connected yet.' },
+              { n: 6, title: 'Export report', cmd: '/mission report <id>', desc: 'Export the current engagement report from the TUI.' },
             ].map(step => (
               <li key={step.n} className="flex gap-3">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-[var(--signal)/30%] font-mono text-[0.65rem] text-[var(--signal)]">{step.n}</span>
