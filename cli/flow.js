@@ -912,6 +912,7 @@ async function main() {
     const visible = allToolDefs.filter(def => sharedToolAllowed(def.function.name));
     toolDefs.splice(0, toolDefs.length, ...visible);
   }
+  if (shared) applySharedToolPolicy();
   // Local, append-only usage accounting (.sword/usage.jsonl, mode 0600). Best-effort:
   // a failed accounting write must never break a turn, so recordTurn is fire-and-forget.
   const usage = createUsageTracker({ cwd, provider: useG4f ? 'g4f' : 'openai-compatible' });
