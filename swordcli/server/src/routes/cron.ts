@@ -119,6 +119,7 @@ function startRun(job: ScheduledJob): boolean {
           userMessage: job.prompt,
           signal: controller.signal,
           includeMcp: false,
+          toolsEnabled: false,
           onEvent: event => {
             if (event.type === 'token') output = (output + event.delta).slice(-100000);
             if (event.type === 'error') error = event.error;
