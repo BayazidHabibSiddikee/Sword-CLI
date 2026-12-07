@@ -32,7 +32,7 @@ test('CLI resumes shared history, injects retrieval, and saves only actual messa
   });
   server.listen(0, '127.0.0.1'); await once(server, 'listening'); t.after(() => server.close());
   const child = spawn(process.execPath, [fileURLToPath(new URL('../cli/flow.js', import.meta.url)), '--shared-session', id, '--prompt', 'next goal', '--json'], {
-    env: { ...process.env, SWORDCLI_BASE_URL: '', OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: 'fixture' }, stdio: ['ignore', 'pipe', 'pipe']
+    env: { ...process.env, SWORDCLI_BASE_URL: '', SWORDCLI_SESSION_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, SWORDCLI_TOKEN: 'fixture', OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: 'fixture' }, stdio: ['ignore', 'pipe', 'pipe']
   });
   let out = '', err = ''; child.stdout.on('data', c => { out += c; }); child.stderr.on('data', c => { err += c; });
   const [code] = await once(child, 'close');
