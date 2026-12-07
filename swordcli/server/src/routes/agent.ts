@@ -204,6 +204,10 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
     sendError(res, 404, 'Agent session not found');
     return;
   }
+  if (isAgentSessionBusy(session.id)) {
+    sendError(res, 409, 'Agent session is currently running');
+    return;
+  }
   const parsed = sessionPatchSchema.safeParse(req.body);
   if (!parsed.success) {
     sendError(res, 400, parsed.error.errors.map((e) => e.message).join(', '), { retryable: false });
@@ -226,6 +230,7 @@ agentRouter.patch('/sessions/:id', (req: Request, res: Response) => {
   if (data.voice !== undefined) { updates.push('voice = ?'); values.push(data.voice); }
 
   if (updates.length > 0) {
+    updates.push('revision = revision + 1');
     updates.push("updated_at = datetime('now')");
     db.prepare(`UPDATE agent_sessions SET ${updates.join(', ')} WHERE id = ?`).run(...values, session.id);
   }
