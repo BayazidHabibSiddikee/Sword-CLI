@@ -32,22 +32,31 @@ test('root npm run sword forwards --help to the CLI', async () => {
 });
 test('root launcher preserves project cwd and forwards task arguments', async t => {
   let received, saved;
-  const session = { id: '00000000-0000-4000-8000-000000000001', messages: [], revision: 0, workdir: root.replace(/\/$/, ''), mode: 'marketing-video', model: 'fixture' };
+  const session = { id: '00000000-0000-4000-8000-000000000001', revision: 0, workdir: root.replace(/[\\/]+$/, ''), model: 'fixture', tool_allow: null, tool_deny: '[]' };
   const server = createServer(async (req, res) => {
     let body = '';
     for await (const chunk of req) body += chunk;
     res.setHeader('Content-Type', 'application/json');
-    if (req.url.startsWith('/api/sword/')) {
-      if (req.method === 'PUT') saved = JSON.parse(body);
-      res.end(JSON.stringify({ success: true, data: req.url.includes('/context') ? { context: 'Project memory' } : { session } }));
-      return;
+    if (req.url === '/api/agent/sessions' && req.method === 'POST') {
+      res.end(JSON.stringify({ success: true, data: session })); return;
     }
-    // Model discovery issues GET /v1/models with an empty body.
-    if (!body && !req.url.startsWith('/api/sword/')) {
+    if (req.url === `/api/agent/sessions/${session.id}/history` && req.method === 'PUT') {
+      saved = JSON.parse(body);
+      const messages = saved.messages.map((m, i) => ({ ...m, seq: i + 1, tool_calls: m.tool_calls ? JSON.stringify(m.tool_calls) : null }));
+      res.end(JSON.stringify({ success: true, data: { session: { ...session, revision: 1 }, messages } })); return;
+    }
+    if (req.url === `/api/agent/sessions/${session.id}/history`) {
+      const messages = [{ seq: 1, role: 'assistant', content: 'Project memory', tool_calls: null, tool_call_id: null, name: null }];
+      res.end(JSON.stringify({ success: true, data: { session, messages } })); return;
+    }
+    if (req.url === '/v1/models') {
       res.end(JSON.stringify({ object: 'list', data: [] })); return;
     }
-    received = JSON.parse(body);
-    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Launcher works' } }] }));
+    if (req.url === '/v1/chat/completions') {
+      received = JSON.parse(body);
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'Launcher works' } }] })); return;
+    }
+    res.writeHead(404); res.end(JSON.stringify({ success: false, error: 'not found' }));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
