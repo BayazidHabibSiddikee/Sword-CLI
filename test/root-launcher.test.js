@@ -68,7 +68,7 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
     SWORDCLI_BASE_URL: 'http://127.0.0.1:3101/v1', SWORDCLI_TOKEN: 'fixture', OPENAI_MODEL: 'fixture'
   });
   assert.equal(result.code, 0, result.stderr);
-  assert.equal(JSON.parse(result.stdout).response, 'Launcher works');
+  assert.equal(JSON.parse(result.stdout).response, 'Launcher works', result.stderr);
   assert.ok(received.messages[0].content.includes(`Project directory: ${root.replace(/\/$/, '')}\n`));
   assert.match(received.messages[0].content, /marketing-video/);
   assert.equal(received.messages.at(-1).content, 'Plan a campaign');
