@@ -800,7 +800,7 @@ async function main() {
     const backendUrl = new URL(config.url);
     localAgentBackend = backendUrl.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(backendUrl.hostname) && backendUrl.port === '3553';
   } catch { /* free fallback has no shared backend URL */ }
-  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || localAgentBackend);
+  const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
   if (useShared && values.continue && values.session && !values['shared-session']) {
     values['import-session'] = values.session;
     values.session = undefined;
