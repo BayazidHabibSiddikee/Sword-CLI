@@ -800,7 +800,13 @@ async function main() {
     localAgentBackend = backendUrl.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(backendUrl.hostname) && backendUrl.port === '3553';
   } catch { /* free fallback has no shared backend URL */ }
   const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']) || localAgentBackend);
-  if ((useShared && values.session) || (values['import-session'] && (!values.shared || values['shared-session']))) throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
+  if (useShared && values.continue && values.session && !values['shared-session']) {
+    values['import-session'] = values.session;
+    values.session = undefined;
+  }
+  if ((useShared && values.session) || (values['import-session'] && ((!values.shared && !localAgentBackend) || values['shared-session']))) {
+    throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
+  }
   // Prefer a strong tool-capable model over the backend's balanced auto-routing.
   const selectedModel = useG4f ? 'auto' : await resolveModel(config, values.model);
   let client = useShared ? createSharedClient(config) : null;
