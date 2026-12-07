@@ -96,10 +96,11 @@ test('BUG-13: createTools creates mcp execution hook', async () => {
   assert.equal(typeof execute.mcp, 'function');
 });
 
-// BUG-14: createRequire in cli/langgraph-agent.js
-test('BUG-14: createRequire available in cli/langgraph-agent.js', () => {
-  const code = readFileSync(join(ROOT, 'cli', 'langgraph-agent.js'), 'utf8');
-  assert.ok(code.includes('createRequire'));
+// BUG-14: LangGraph agent imports resolve and expose the agent factory.
+test('BUG-14: LangGraph agent imports resolve', async () => {
+  const { buildAgent, LangGraphAgent } = await import('../cli/langgraph-agent.js');
+  assert.equal(typeof buildAgent, 'function');
+  assert.equal(typeof LangGraphAgent, 'function');
 });
 
 // BUG-15: removeServer checks hasOwnProperty in cli/mcpManage.js
