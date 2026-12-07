@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X } from 'lucide-react'
+import { Bot, Plus, Trash2, Wrench, Settings2, Save, Loader2, Terminal, X, Copy } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -314,9 +314,10 @@ export default function AgentPage() {
           <div className="rounded-3xl border bg-card flex flex-col min-h-[420px] max-h-[60vh]">
             <div className="px-4 py-2 border-b flex items-center gap-2">
               <Terminal className="size-3.5 text-muted-foreground" />
-              <span className="text-xs text-muted-foreground">
+              <span className="min-w-0 flex-1 truncate text-xs text-muted-foreground">
                 {session ? `${session.workdir} · ${session.model ?? 'auto'} · ${session.max_turns} max turns${session.character ? ` · 👤 ${session.character}` : ''}` : 'Select or create a session'}
               </span>
+              {session && <Button variant="ghost" size="icon" className="size-7 shrink-0" title="Copy session ID for sword --shared-session" aria-label="Copy session ID" onClick={() => void navigator.clipboard.writeText(session.id)}><Copy className="size-3.5" /></Button>}
               {streaming && <Badge className="ml-auto"><Loader2 className="size-3 animate-spin mr-1" /> running</Badge>}
             </div>
 
