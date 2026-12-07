@@ -201,7 +201,7 @@ cronRouter.post('/', (req: Request, res: Response) => {
     db.transaction(() => {
       db.prepare(`INSERT INTO agent_sessions
         (id, title, workdir, model, system_prompt, max_turns, tool_allow, tool_deny, shell_timeout_ms, character, voice)
-        VALUES (?, ?, ?, NULL, NULL, 8, '[]', '[]', NULL, NULL, '')`)
+        VALUES (?, ?, ?, NULL, NULL, 8, NULL, '[]', NULL, NULL, '')`)
         .run(sessionId, `Scheduled: ${data.title}`, workdir);
       db.prepare(`INSERT INTO scheduled_jobs
         (id, title, prompt, cron_expr, timezone, workdir, session_id)
