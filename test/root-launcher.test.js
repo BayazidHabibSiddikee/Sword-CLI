@@ -66,7 +66,7 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
     SWORD_API_PORT: String(server.address().port),
     SWORD_BACKEND_PORT: String(server.address().port),
     SWORD_WEB_PORT: String(server.address().port),
-    OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture'
+    OPENAI_API_KEY: 'fixture', OPENAI_MODEL: 'fixture'
   });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).response, 'Launcher works');
