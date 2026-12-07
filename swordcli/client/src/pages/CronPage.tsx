@@ -69,7 +69,7 @@ export default function CronPage() {
       <div className="rounded-xl border border-[var(--signal)/25%] bg-[var(--signal)/5%] p-4">
         <div className="flex items-center gap-2 text-sm font-semibold"><CalendarClock className="size-4 text-[var(--signal)]" /> Local scheduler · persistent SQLite jobs</div>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          Scheduled jobs currently run with tools disabled. They can research and produce text results, but cannot execute shell commands, edit files, or perform network scans. Each job has a persistent session you can open from Shared Sessions.
+          Scheduled jobs currently run with all tools disabled. They can generate text responses, but cannot read project files, browse the web, execute shell commands, edit files, or perform network scans. Each job has a persistent session you can open from Shared Sessions.
         </p>
       </div>
 
