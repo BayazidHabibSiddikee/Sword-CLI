@@ -28,6 +28,20 @@ test('file tools refuse traversal, symlinks, secrets, binary and invalid args', 
   await assert.rejects(execute('unknown', {}));
   await assert.rejects(execute('search_files', { query: '' }));
 });
+test('shared session tool policy blocks execution as well as tool advertisement', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-tool-policy-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  await writeFile(join(cwd, 'hello.txt'), 'secret to this session');
+  const execute = createTools({
+    cwd,
+    approve: async () => true,
+    toolPolicy: name => name !== 'read_file' && name !== 'write_file',
+  });
+  const read = await execute('read_file', { path: 'hello.txt' });
+  assert.match(read.error, /disabled by this shared session/);
+  await assert.rejects(execute.batch('write_file', [{ id: 'one', path: 'new.txt', content: 'x' }]), /disabled by this shared session/);
+});
+
 test('all side effects default deny', async t => {
   const { execute } = await fixture(t);
   await assert.rejects(execute('write_file', { path: 'new', content: 'x' }), /denied/);
