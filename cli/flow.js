@@ -821,7 +821,7 @@ async function main() {
       if (shared && shared.workdir !== cwd) throw new Error(`Shared session belongs to another workspace. Restart with --cwd ${safe(shared.workdir)}`);
       if (shared && values['import-session']) shared = await client.saveMessages(shared.id, await loadSession(cwd, values['import-session']), shared.revision);
     } catch (error) {
-      if (!interactive && values['shared-session']) throw error;
+      if (values['shared-session']) throw error;
       if (values['import-session']) {
         values.session = values['import-session'];
         values['import-session'] = undefined;
