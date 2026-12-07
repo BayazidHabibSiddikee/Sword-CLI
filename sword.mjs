@@ -208,6 +208,7 @@ async function ensureSwordcliApi() {
     cwd: SWORDCLI_SERVER_DIR, detached: true, stdio: ['ignore', out, out],
     env: {
       ...process.env, PORT: SWORDCLI_PORT, HOST: '127.0.0.1', NODE_ENV: 'production',
+      FREEAPI_ENV_PATH: process.env.FREEAPI_ENV_PATH || join(ROOT, '.env'),
       CLIENT_DIST: join(SWORDCLI_CLIENT_DIR, 'dist'),
     },
   });
@@ -382,7 +383,8 @@ OPTIONS
 SUBCOMMANDS
   sword doctor                 Diagnose local stack; prints exact fix steps
   sword up / down / status     Start/stop/check the local backend stack
-  sword tui                    Character Flow multi-agent TUI
+  sword tui                    Launch the main agent TUI (same as sword)
+  sword character-flow         Launch the legacy Character Flow TUI
   sword lab [status]           Engineering Lab: check installed tools
   sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
@@ -522,18 +524,29 @@ if (cmd === 'mcp') {
   process.exit(await runMcpCommand(process.argv.slice(2)));
 }
 if (cmd === 'tui') {
-  // Launch the Character Flow TUI directly — no backend stack needed.
+  // One supported TUI: use the same agent interface as the default sword command.
+  const child = spawn(process.execPath, [join(ROOT, 'sword.mjs'), 'agent', ...process.argv.slice(3)], {
+    stdio: 'inherit', cwd: process.cwd(), env: process.env,
+  });
+  const code = await new Promise(resolve => {
+    child.once('exit', value => resolve(value ?? 1));
+    child.once('error', () => resolve(1));
+  });
+  process.exit(code);
+}
+if (cmd === 'character-flow') {
+  // Explicit compatibility entry point for the older Character Flow TUI.
   const tuiPath = join(ROOT, 'cli', 'tui.js');
   if (!existsSync(tuiPath)) {
-    console.error(`sword tui: cli/tui.js not found at ${tuiPath}`);
+    console.error(`sword character-flow: legacy TUI not found at ${tuiPath}`);
     process.exit(1);
   }
   const code = await new Promise(resolve => {
     const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
-      stdio: 'inherit', cwd: process.cwd(),
+      stdio: 'inherit', cwd: process.cwd(), env: process.env,
     });
-    child.on('exit', code => resolve(code ?? 1));
-    child.on('error', () => resolve(1));
+    child.once('exit', value => resolve(value ?? 1));
+    child.once('error', () => resolve(1));
   });
   process.exit(code);
 }

@@ -63,6 +63,16 @@ Installer management commands:
 ~/.sword-cli/scripts/install.sh --uninstall
 ```
 
+The dependency installer can also be run independently from the installed copy:
+
+```bash
+~/.sword-cli/scripts/install-dependencies.sh --all
+~/.sword-cli/scripts/install-dependencies.sh --system-only
+~/.sword-cli/scripts/install-dependencies.sh --npm-only
+```
+
+`--all` installs system prerequisites, all three npm projects, and builds the companion API and web UI. The installer preserves an existing valid encryption key and generates one on first setup.
+
 ### Manual setup
 
 ```bash
@@ -81,9 +91,12 @@ npm link
 # Start the companion API and Web UI on localhost
 ./sword.mjs up
 
-# Start the interactive CLI
+# Start the interactive agent TUI (both commands open the same interface)
 sword
 sword tui
+
+# Optional legacy Character Flow interface
+sword character-flow
 ```
 
 The companion service is intended for local use. Keep it bound to localhost; do not expose it to a public network. Remote session sharing and remote agent execution are not part of this preview.
