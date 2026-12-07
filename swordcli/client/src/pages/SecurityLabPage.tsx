@@ -82,6 +82,7 @@ export default function SecurityLabPage() {
                     )}
                   </div>
                   <p className="font-mono text-[0.65rem] text-muted-foreground">{tool.purpose}</p>
+                  {!ready && tool.installHint && <p className="mt-1 font-mono text-[0.6rem] text-muted-foreground/70">{tool.installHint}</p>}
                 </div>
                 {ready ? (
                   <span className="font-mono text-[0.65rem] text-[var(--signal)]">{inventory.isLoading ? 'checking…' : 'detected'}</span>
@@ -98,9 +99,8 @@ export default function SecurityLabPage() {
             <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground">This page detects local binaries only. It does not launch scans; engagement-aware execution adapters and evidence collection are a separate implementation step.</p>
           </div>
           <div className="rounded-md border border-dashed border-border p-3">
-            <p className="font-mono text-xs text-muted-foreground mb-1.5">Install missing tools:</p>
-            <code className="font-mono text-xs text-[var(--signal)]">sword doctor</code>
-            <p className="font-mono text-xs text-muted-foreground mt-1">Prints exact install commands for your system.</p>
+            <p className="font-mono text-xs text-muted-foreground mb-1.5">Install hints</p>
+            <p className="font-mono text-xs text-muted-foreground">Examples are shown beside missing tools. Package availability varies by distribution; refresh this page after installing.</p>
           </div>
         </section>
 
