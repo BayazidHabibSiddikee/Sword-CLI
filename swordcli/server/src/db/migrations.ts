@@ -49,6 +49,7 @@ export function migrateDbSchema(db: Database.Database) {
   migrateAgentV1(db);
   migrateAgentV2(db);
   migrateAgentV3SharedRevision(db);
+  migrateCronV1(db);
   ensureUnifiedKey(db);
 }
 
@@ -106,6 +107,36 @@ function migrateAgentV3SharedRevision(db: Database.Database) {
   if (!cols.some((c) => c.name === 'revision')) {
     db.exec('ALTER TABLE agent_sessions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
   }
+}
+
+/** Persistent local scheduler and execution history. */
+function migrateCronV1(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS scheduled_jobs (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      prompt TEXT NOT NULL,
+      cron_expr TEXT NOT NULL,
+      timezone TEXT NOT NULL DEFAULT 'UTC',
+      workdir TEXT NOT NULL,
+      session_id TEXT NOT NULL REFERENCES agent_sessions(id) ON DELETE RESTRICT,
+      enabled INTEGER NOT NULL DEFAULT 1,
+      last_run_key TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_scheduled_jobs_enabled ON scheduled_jobs(enabled);
+    CREATE TABLE IF NOT EXISTS scheduled_job_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      job_id TEXT NOT NULL REFERENCES scheduled_jobs(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'running',
+      output TEXT NOT NULL DEFAULT '',
+      error TEXT,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')),
+      finished_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_scheduled_job_runs_job ON scheduled_job_runs(job_id, id DESC);
+  `);
 }
 
 /** Phase 1 industry architecture: episodic colleague memories. */
