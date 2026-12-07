@@ -44,7 +44,7 @@ export default function SecurityLabPage() {
     <div>
       <PageHeader
         title="Security Lab"
-        description="Authorized penetration testing and security assessment workspace."
+        description="Authorized engagements, local tool readiness, evidence, and assessment reports. Active scan adapters are not connected yet."
       />
 
       {/* Auth notice — always visible */}
@@ -94,6 +94,10 @@ export default function SecurityLabPage() {
           </div>
           {inventory.isError && <p className="text-xs text-destructive">Tool detection unavailable: {(inventory.error as Error).message}</p>}
           <div className="rounded-md border border-dashed border-border p-3">
+            <p className="font-mono text-xs font-medium">Integration status</p>
+            <p className="mt-1 font-mono text-[0.65rem] text-muted-foreground">This page detects local binaries only. It does not launch scans; engagement-aware execution adapters and evidence collection are a separate implementation step.</p>
+          </div>
+          <div className="rounded-md border border-dashed border-border p-3">
             <p className="font-mono text-xs text-muted-foreground mb-1.5">Install missing tools:</p>
             <code className="font-mono text-xs text-[var(--signal)]">sword doctor</code>
             <p className="font-mono text-xs text-muted-foreground mt-1">Prints exact install commands for your system.</p>
@@ -108,7 +112,7 @@ export default function SecurityLabPage() {
               { n: 1, title: 'Create an engagement', cmd: '/mission new "Site audit" --mode security', desc: 'Sets scope, auth reference, and time window.' },
               { n: 2, title: 'Switch to security mode', cmd: '/mode security', desc: 'Loads network-recon, web-security, forensics-ir skills.' },
               { n: 3, title: 'Passive recon first', cmd: 'What DNS records does example.com have?', desc: 'No auth needed for whois/dig/certificate inspection.' },
-              { n: 4, title: 'Active scan (approved targets only)', cmd: 'Run an nmap port scan on 10.0.0.1', desc: 'Agent confirms scope before execution.' },
+              { n: 4, title: 'Active scan (adapter integration pending)', cmd: 'nmap / nikto / ffuf', desc: 'No active scan is launched by this build; scope enforcement must be wired into each adapter first.' },
               { n: 5, title: 'Export report', cmd: '/mission report <id>', desc: 'Markdown report with findings and evidence.' },
             ].map(step => (
               <li key={step.n} className="flex gap-3">
