@@ -226,7 +226,7 @@ export default function AgentPage() {
   return (
     <div>
       <PageHeader
-        title="Agent"
+        title="Shared Sessions"
         description="Shared session history and text-only web turns. Continue tool execution from the Sword TUI."
         actions={
           <div className="flex items-center gap-2">
