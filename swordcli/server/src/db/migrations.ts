@@ -50,6 +50,7 @@ export function migrateDbSchema(db: Database.Database) {
   migrateAgentV2(db);
   migrateAgentV3SharedRevision(db);
   migrateCronV1(db);
+  migrateSecurityV1(db);
   ensureUnifiedKey(db);
 }
 
@@ -139,6 +140,23 @@ function migrateCronV1(db: Database.Database) {
   `);
 }
 
+/** Authorized, time-bounded security engagements and auditable scan runs. */
+function migrateSecurityV1(db: Database.Database) {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS security_engagements (
+      id TEXT PRIMARY KEY, target TEXT NOT NULL, authorization_statement TEXT NOT NULL,
+      created_by INTEGER, status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL DEFAULT (datetime('now')), expires_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_engagements_status ON security_engagements(status, expires_at);
+    CREATE TABLE IF NOT EXISTS security_scan_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT, engagement_id TEXT NOT NULL REFERENCES security_engagements(id) ON DELETE CASCADE,
+      status TEXT NOT NULL DEFAULT 'running', output TEXT NOT NULL DEFAULT '', error TEXT,
+      started_at TEXT NOT NULL DEFAULT (datetime('now')), finished_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_scan_runs_engagement ON security_scan_runs(engagement_id, id DESC);
+  `);
+}
 /** Phase 1 industry architecture: episodic colleague memories. */
 function migrateMemoriesV1(db: Database.Database) {
   db.exec(`

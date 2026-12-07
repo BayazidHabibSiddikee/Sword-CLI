@@ -1533,31 +1533,22 @@ async function main() {
       return;
     }
     if (line.startsWith('/providers') || line.startsWith('/provider')) {
-      const parts = line.split(/\s+/);
-      const sub = parts[1] || '';
-      const { listProviders, addProvider, removeProvider } = await import('./providers.js');
-      if (!sub || sub === 'list' || sub === 'ls') {
-        const custom = listProviders();
-        console.error(`\nProviders:\n  local   ${config.url || 'http://127.0.0.1:3101/v1'}\n  g4f     anonymous fallback\n  remote  SWORDCLI_BASE_URL / OPENAI_BASE_URL`);
-        if (custom.length) {
-          for (const p of custom) console.error(`  custom  [${p.id || p.name}] ${p.name} -> ${p.baseUrl} (model: ${p.model || 'default'})`);
-        }
-        console.error(`\nModels:\n  current: ${provider.model}\n  config: --model, SWORD_MODEL, or backend auto-routing\n\nUsage: /provider add <name> <baseUrl> <apiKey> <model>\n       /provider remove <id>\n`);
-      } else if (sub === 'add' && parts[2] && parts[3] && parts[4]) {
-        const name = parts[2];
-        const baseUrl = parts[3];
-        const apiKey = parts[4];
-        const model = parts[5] || '';
-        addProvider({ name, baseUrl, apiKey, model });
-        console.error(`Provider added: ${name}`);
+      const parts = line.trim().split(/\s+/);
+      const sub = (parts[1] || 'list').toLowerCase();
+      const { runProviderWizard, listStoredProviders, removeStoredProvider } = await import('./providerWizard.js');
+      if (sub === 'setup' || sub === 'add') {
+        await runProviderWizard({ rl, backendUrl: config.url });
+      } else if (sub === 'list' || sub === 'ls') {
+        const rows = await listStoredProviders({ backendUrl: config.url });
+        console.error('\nSwordCLI encrypted provider store:');
+        if (!rows.length) console.error('  No provider keys configured yet.');
+        for (const row of rows) console.error(`  [${row.id}] ${row.platform} · ${row.label || 'unnamed'} · ${row.maskedKey} · ${row.enabled ? 'enabled' : 'disabled'} · ${row.status}`);
+        console.error(`\nActive model: ${provider.model}\nUsage: /provider setup | /provider remove <key-id>\n`);
       } else if (sub === 'remove' && parts[2]) {
-        const target = parts[2];
-        const existing = listProviders();
-        const found = existing.find(p => p.id === target || p.name === target);
-        removeProvider(found ? found.id : target);
-        console.error(`Provider removed`);
+        await removeStoredProvider(parts[2], { backendUrl: config.url });
+        console.error('Provider credential removed from SwordCLI encrypted storage.');
       } else {
-        console.error('Usage: /provider list | add <name> <baseUrl> <apiKey> <model> | remove <id>');
+        console.error('Usage: /provider list | setup | remove <key-id>');
       }
       return;
     }
