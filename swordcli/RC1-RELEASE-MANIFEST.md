@@ -13,7 +13,7 @@
 
 - **Server Tests (`swordcli/server`)**: `SWORDCLI_DOCKER_SCANNER_TESTS=1 npm test` — 61/61 test files passed (**510 passed**, 0 skipped).
 - **Isolated Semgrep Docker Test**: `SWORDCLI_DOCKER_SCANNER_TESTS=1 npm test -- src/__tests__/services/security-tools.test.ts` — **7/7 passed** (6.94s).
-- **Root / CLI Tests**: `npm test` — **535 passed**, 2 skipped, 0 failed.
+- **Root / CLI Tests**: `npm test` — **560 passed**, 2 skipped, 0 failed.
 - **Builds & Lint**:
   - `swordcli/server`: `npm run build` (`tsc`) passed.
   - `swordcli/client`: `npm run lint` (`eslint .`) and `npm run build` (`tsc -b && vite build`) passed.
