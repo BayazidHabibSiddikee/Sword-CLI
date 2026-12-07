@@ -1107,7 +1107,7 @@ async function main() {
     const requested = Array.isArray(tools) && tools.length ? tools : null;
     const allowed = requested ? requested.filter(n => READONLY_TOOLS.has(n)) : [...READONLY_TOOLS];
     if (!allowed.length) return { summary: '', steps: 0, error: 'task: no read-only tools selected' };
-    const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name));
+    const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name) && (!shared || sharedToolAllowed(d.function.name)));
     const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [], toolPolicy: shared ? sharedToolAllowed : null });
     const safeExecute = async (toolName, args) => READONLY_TOOLS.has(toolName)
       ? subExecute(toolName, args)
