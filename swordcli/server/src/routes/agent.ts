@@ -256,6 +256,11 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     return;
   }
 
+  if (busySessions.has(session.id)) {
+    sendError(res, 409, 'This agent session is already running in another interface');
+    return;
+  }
+
   res.writeHead(200, {
     'Content-Type': 'text/event-stream',
     'Cache-Control': 'no-cache',
@@ -267,11 +272,6 @@ agentRouter.post('/sessions/:id/messages', async (req: Request, res: Response) =
     if (res.writableEnded) return;
     res.write(`data: ${JSON.stringify(ev)}\n\n`);
   };
-
-  if (busySessions.has(session.id)) {
-    sendError(res, 409, 'This agent session is already running in another interface');
-    return;
-  }
   busySessions.add(session.id);
   // Increment before execution so an open TUI snapshot cannot overwrite a
   // message that the web interface has just started processing.
