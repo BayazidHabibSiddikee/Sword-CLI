@@ -98,6 +98,7 @@ export default function AgentPage() {
     queryKey: ['agent', 'session', selectedId],
     queryFn: () => getSession(selectedId!),
     enabled: !!selectedId,
+    refetchInterval: streaming ? false : 3000,
   })
   useEffect(() => {
     if (session?.recentMessages) {
@@ -116,6 +117,7 @@ export default function AgentPage() {
   const { data: sessionsData } = useQuery({
     queryKey: ['agent', 'sessions'],
     queryFn: listSessions,
+    refetchInterval: 5000,
   })
   const sessions = sessionsData?.sessions ?? []
 
