@@ -23,6 +23,7 @@ function Centered({ children }: { children: ReactNode }) {
 function AuthForm({ mode, onAuthed }: { mode: 'setup' | 'login'; onAuthed: () => void }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [setupToken, setSetupToken] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -35,7 +36,7 @@ function AuthForm({ mode, onAuthed }: { mode: 'setup' | 'login'; onAuthed: () =>
     try {
       const res = await apiFetch<{ token: string }>(isSetup ? '/api/auth/setup' : '/api/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, ...(isSetup && setupToken ? { setupToken } : {}) }),
       })
       setToken(res.token)
       onAuthed()
@@ -85,6 +86,19 @@ function AuthForm({ mode, onAuthed }: { mode: 'setup' | 'login'; onAuthed: () =>
               placeholder={isSetup ? 'at least 8 characters' : 'your password'}
             />
           </div>
+          {isSetup && (
+            <div className="space-y-1.5">
+              <Label className="text-xs" htmlFor="auth-setup-token">Remote setup token (if required)</Label>
+              <Input
+                id="auth-setup-token"
+                type="password"
+                autoComplete="off"
+                value={setupToken}
+                onChange={e => setSetupToken(e.target.value)}
+                placeholder="Provided by the server owner"
+              />
+            </div>
+          )}
           {error && <p className="text-destructive text-xs">{error}</p>}
           <Button type="submit" className="w-full" disabled={busy || !email || !password}>
             {busy ? (isSetup ? 'Creating…' : 'Signing in…') : isSetup ? 'Create account' : 'Sign in'}

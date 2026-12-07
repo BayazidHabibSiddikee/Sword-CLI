@@ -3,6 +3,7 @@ import './env.js';
 import { createApp } from './app.js';
 import { initDb } from './db/index.js';
 import { startHealthChecker, stopHealthChecker } from './services/health.js';
+import { assertRemoteBindSafety } from './middleware/auth.js';
 import { startCatalogSync, stopCatalogSync } from './services/catalog-sync.js';
 
 const PORT = process.env.PORT ?? 3553;
@@ -12,6 +13,7 @@ const PORT = process.env.PORT ?? 3553;
 const HOST = process.env.HOST ?? '127.0.0.1';
 
 async function main() {
+  assertRemoteBindSafety(HOST, process.env);
   initDb();
   const app = createApp();
 

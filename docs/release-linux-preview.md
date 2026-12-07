@@ -23,8 +23,8 @@ Remote `/api/sword` and `/api/agent` requests remain fail-closed. Account/device
 ## Requirements
 
 - Linux
-- Node.js 22+
-- Git and npm
+- A Linux distribution using `apt`, `dnf`, or `pacman`
+- The installer automatically installs Node.js 22+, npm, Git, Python 3, `make`, and C/C++ build tools when missing (administrator privileges may be requested)
 
 ## Install
 

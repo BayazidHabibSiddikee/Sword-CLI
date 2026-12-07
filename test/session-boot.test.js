@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
-import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import { mkdtemp, rm, mkdir, writeFile, realpath } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
@@ -52,7 +52,7 @@ test('boot with corrupt session JSON does not crash and logs gentle warning', as
   await once(server, 'listening');
   const port = server.address().port;
 
-  const tmp = await mkdtemp(join(tmpdir(), 'sword-corrupt-session-'));
+  const tmp = await realpath(await mkdtemp(join(tmpdir(), 'sword-corrupt-session-')));
   t.after(() => rm(tmp, { recursive: true, force: true }));
 
   const flowDir = join(tmp, '.sword');
@@ -73,7 +73,7 @@ test('boot with oversized session file (>1MB) does not crash and starts clean se
   await once(server, 'listening');
   const port = server.address().port;
 
-  const tmp = await mkdtemp(join(tmpdir(), 'sword-oversized-session-'));
+  const tmp = await realpath(await mkdtemp(join(tmpdir(), 'sword-oversized-session-')));
   t.after(() => rm(tmp, { recursive: true, force: true }));
 
   const flowDir = join(tmp, '.sword');
@@ -95,7 +95,7 @@ test('boot with valid session loads prior messages cleanly', async t => {
   await once(server, 'listening');
   const port = server.address().port;
 
-  const tmp = await mkdtemp(join(tmpdir(), 'sword-valid-session-'));
+  const tmp = await realpath(await mkdtemp(join(tmpdir(), 'sword-valid-session-')));
   t.after(() => rm(tmp, { recursive: true, force: true }));
 
   const flowDir = join(tmp, '.sword');
@@ -118,7 +118,7 @@ test('character-flow cli/flow.js also handles corrupt session gracefully', async
   await once(server, 'listening');
   const port = server.address().port;
 
-  const tmp = await mkdtemp(join(tmpdir(), 'char-flow-corrupt-'));
+  const tmp = await realpath(await mkdtemp(join(tmpdir(), 'char-flow-corrupt-')));
   t.after(() => rm(tmp, { recursive: true, force: true }));
 
   const flowDir = join(tmp, '.sword');

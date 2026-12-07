@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand-mark'
 import { SidebarNav } from '@/components/sidebar-nav'
 import { CommandPalette } from '@/components/command-palette'
+import { AuthGate } from '@/components/auth-gate'
 
 // Pages
 import WorkbenchPage    from '@/pages/WorkbenchPage'
@@ -149,7 +150,7 @@ function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter basename={import.meta.env.BASE_URL}>
-        <Shell />
+        <AuthGate><Shell /></AuthGate>
       </BrowserRouter>
     </QueryClientProvider>
   )

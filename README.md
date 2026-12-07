@@ -44,8 +44,8 @@ SwordCLI is a general technical workspace, not a replacement for engineering jud
 
 ## Requirements
 
-- **Node.js 22+** (`>=22`)
-- **Git**
+- Linux with `apt`, `dnf`, or `pacman`
+- The installer automatically installs Node.js 22+, npm, Git, Python 3, and the native C/C++ build toolchain when missing. It uses the detected system package manager and may request administrator privileges.
 
 ## Installation
 
@@ -68,10 +68,10 @@ Installer management commands:
 ```bash
 git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
 cd Sword-CLI
-npm install
-npm install --prefix swordcli/server
-npm install --prefix swordcli/client
-npm run build --prefix swordcli/client
+npm ci
+npm ci --prefix sword-server
+npm ci --prefix swordcli
+npm run build --prefix swordcli
 npm link
 ```
 

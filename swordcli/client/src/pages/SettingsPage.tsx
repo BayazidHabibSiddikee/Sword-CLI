@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
-import { useMutation, useQuery } from '@tanstack/react-query'
-import { Save, TestTube, Bot } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Save, TestTube, Bot, Copy, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Switch } from '@/components/ui/switch'
+import { apiFetch } from '@/lib/api'
 
 // Types
 interface Settings {
@@ -20,40 +21,147 @@ interface Settings {
   bookmarks?: { autoArchive: boolean; maxAgeDays: number }
 }
 
+interface DeviceToken {
+  id: number
+  name: string
+  prefix: string
+  created_at: string
+  last_used_at: string | null
+}
+
+function DeviceTokensPanel() {
+  const queryClient = useQueryClient()
+  const [name, setName] = useState('')
+  const [createdToken, setCreatedToken] = useState('')
+  const [error, setError] = useState('')
+  const devices = useQuery({
+    queryKey: ['device-tokens'],
+    queryFn: () => apiFetch<{ devices: DeviceToken[] }>('/api/auth/device-tokens'),
+  })
+  const create = useMutation({
+    mutationFn: () => apiFetch<{ token: string; device: DeviceToken }>('/api/auth/device-tokens', {
+      method: 'POST',
+      body: JSON.stringify({ name: name.trim() }),
+    }),
+    onSuccess: result => {
+      setCreatedToken(result.token)
+      setName('')
+      setError('')
+      void queryClient.invalidateQueries({ queryKey: ['device-tokens'] })
+    },
+    onError: (cause: Error) => setError(cause.message),
+  })
+  const revoke = useMutation({
+    mutationFn: (id: number) => apiFetch(`/api/auth/device-tokens/${id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      setCreatedToken('')
+      setError('')
+      void queryClient.invalidateQueries({ queryKey: ['device-tokens'] })
+    },
+    onError: (cause: Error) => setError(cause.message),
+  })
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>CLI device tokens</CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Create a revocable credential for the TUI. Remote session access remains disabled until explicit session sharing is ready.
+          The full token is shown only once and is not stored in the browser.
+        </p>
+      </CardHeader>
+      <CardContent className="space-y-4">
+        <form className="flex flex-col gap-2 sm:flex-row" onSubmit={event => {
+          event.preventDefault()
+          if (name.trim()) create.mutate()
+        }}>
+          <Input
+            aria-label="Device name"
+            value={name}
+            onChange={event => setName(event.target.value)}
+            placeholder="e.g. Main workstation"
+            maxLength={80}
+            required
+          />
+          <Button type="submit" disabled={create.isPending || !name.trim()}>
+            {create.isPending ? 'Creating…' : 'Create token'}
+          </Button>
+        </form>
+        {createdToken && (
+          <div className="space-y-2 rounded-lg border border-amber-500/40 bg-amber-500/5 p-3">
+            <p className="text-sm font-medium">Copy this token now; it cannot be shown again.</p>
+            <code className="block break-all rounded bg-background p-2 text-xs">{createdToken}</code>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="outline" size="sm" onClick={() => {
+                void navigator.clipboard.writeText(createdToken).catch((cause: Error) => setError(`Could not copy token: ${cause.message}`))
+              }}>
+                <Copy className="mr-1.5 h-4 w-4" /> Copy token
+              </Button>
+              <Button variant="ghost" size="sm" onClick={() => setCreatedToken('')}>Hide token</Button>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              When remote sessions are enabled, configure it as <code>SWORDCLI_SESSION_TOKEN</code> on the TUI host.
+            </p>
+          </div>
+        )}
+        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+        {devices.isLoading && <p className="text-sm text-muted-foreground">Loading device tokens…</p>}
+        {devices.isError && <p role="alert" className="text-sm text-destructive">{(devices.error as Error).message}</p>}
+        {devices.data?.devices.length === 0 && <p className="text-sm text-muted-foreground">No device tokens yet.</p>}
+        {devices.data?.devices.map(device => (
+          <div key={device.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-3">
+            <div className="min-w-0">
+              <p className="font-medium">{device.name}</p>
+              <p className="font-mono text-xs text-muted-foreground">{device.prefix}… · created {device.created_at}</p>
+              <p className="text-xs text-muted-foreground">
+                {device.last_used_at ? `Last used ${device.last_used_at}` : 'Never used'}
+              </p>
+            </div>
+            <Button
+              variant="destructive"
+              size="sm"
+              disabled={revoke.isPending}
+              onClick={() => revoke.mutate(device.id)}
+            >
+              <Trash2 className="mr-1.5 h-4 w-4" /> Revoke
+            </Button>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  )
+}
+
 function loadSettings(): Promise<Settings> {
-  return fetch('/api/settings').then(r => r.ok ? r.json() : {})
+  return apiFetch<Settings>('/api/settings')
 }
 
 function saveSettings(settings: Settings): Promise<void> {
-  return fetch('/api/settings', {
+  return apiFetch<void>('/api/settings', {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(settings),
-  }).then(r => { if (!r.ok) throw new Error('Failed to save') })
+  })
 }
 
 function testSmtp(config: Settings['smtp']): Promise<{ ok: boolean; message: string }> {
-  return fetch('/api/settings/test-smtp', {
+  return apiFetch<{ ok: boolean; message: string }>('/api/settings/test-smtp', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
-  }).then(r => r.json())
+  })
 }
 
 function testImap(config: Settings['imap']): Promise<{ ok: boolean; message: string }> {
-  return fetch('/api/settings/test-imap', {
+  return apiFetch<{ ok: boolean; message: string }>('/api/settings/test-imap', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
-  }).then(r => r.json())
+  })
 }
 
 function testTelegram(config: Settings['telegram']): Promise<{ ok: boolean; message: string }> {
-  return fetch('/api/settings/test-telegram', {
+  return apiFetch<{ ok: boolean; message: string }>('/api/settings/test-telegram', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(config),
-  }).then(r => r.json())
+  })
 }
 
 export default function SettingsPage() {
@@ -122,6 +230,7 @@ export default function SettingsPage() {
 
   const tabs = [
     { id: 'integrations', label: 'Integrations', icon: 'plug' },
+    { id: 'devices', label: 'Devices', icon: 'key' },
     { id: 'bookmarks', label: 'Bookmarks', icon: 'book' },
     { id: 'routines', label: 'Routines', icon: 'clock' },
     { id: 'appearance', label: 'Appearance', icon: 'palette' },
@@ -136,7 +245,7 @@ export default function SettingsPage() {
 
       <div className="space-y-6">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-5">
             {tabs.map(t => (
               <TabsTrigger key={t.id} value={t.id}>{t.label}</TabsTrigger>
             ))}
@@ -286,6 +395,10 @@ export default function SettingsPage() {
                 </div>
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="devices" className="space-y-4">
+            <DeviceTokensPanel />
           </TabsContent>
 
           {/* Bookmarks & Knowledge */}

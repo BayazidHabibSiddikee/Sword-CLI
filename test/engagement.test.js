@@ -182,3 +182,67 @@ test('stopNow sets emergencyStop and pauses the engagement', async () => {
     assert.equal(checkScope(eng, 't.com').allowed, false);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+
+test('checkScope fails closed when authorization reference is missing', () => {
+  const eng = new Engagement({ cwd: '/tmp', title: 'T', targets: ['owned.example'] });
+  const result = checkScope(eng, 'owned.example');
+  assert.equal(result.allowed, false);
+  assert.match(result.reason, /Authorization reference is missing/);
+});
+
+test('checkScope fails closed when no allowlisted targets exist', () => {
+  const eng = new Engagement({ cwd: '/tmp', title: 'T', authRef: 'approval-123', targets: [] });
+  const result = checkScope(eng, 'owned.example');
+  assert.equal(result.allowed, false);
+  assert.match(result.reason, /no allowlisted targets/);
+});
+
+test('checkScope enforces the permitted technique level', () => {
+  const passiveOnly = new Engagement({ cwd: '/tmp', title: 'T', authRef: 'approval-123', targets: ['owned.example'] });
+  assert.equal(checkScope(passiveOnly, 'owned.example', 'passive').allowed, true);
+  assert.equal(checkScope(passiveOnly, 'owned.example', 'active').allowed, false);
+
+  const active = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['owned.example'], permittedTechniques: ['passive', 'active']
+  });
+  assert.equal(checkScope(active, 'owned.example', 'active').allowed, true);
+});
+
+test('checkScope rejects empty and malformed CIDR targets', () => {
+  const eng = new Engagement({ cwd: '/tmp', title: 'T', authRef: 'approval-123', targets: ['10.0.0.0/24'] });
+  assert.equal(checkScope(eng, '').allowed, false);
+  assert.equal(checkScope(eng, '10.0.0.1', 'passive').allowed, true);
+  const malformed = new Engagement({ cwd: '/tmp', title: 'T', authRef: 'approval-123', targets: ['10.0.0.0/24abc'] });
+  assert.equal(checkScope(malformed, '10.0.0.1').allowed, false);
+});
+
+test('checkScope rejects invalid engagement time-window dates', () => {
+  const eng = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['owned.example'], windowStart: 'not-a-date'
+  });
+  const result = checkScope(eng, 'owned.example');
+  assert.equal(result.allowed, false);
+  assert.match(result.reason, /window start is invalid/);
+});
+
+
+test('checkScope does not treat a malformed CIDR as an exact host entry', () => {
+  const eng = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['10.0.0.0/24abc']
+  });
+  assert.equal(checkScope(eng, '10.0.0.0').allowed, false);
+  assert.equal(checkScope(eng, '10.0.0.1').allowed, false);
+});
+
+test('checkScope normalizes URL paths and ports to the scoped hostname', () => {
+  const eng = new Engagement({
+    cwd: '/tmp', title: 'T', authRef: 'approval-123',
+    targets: ['https://owned.example']
+  });
+  assert.equal(checkScope(eng, 'https://owned.example:8443/admin').allowed, true);
+  assert.equal(checkScope(eng, 'https://owned.example.attacker.test').allowed, false);
+});

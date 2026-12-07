@@ -5,6 +5,8 @@ import { getDb, getUnifiedApiKey, initDb } from '../../db/index.js';
 import { createSwordSession, getSwordSession, saveSwordMessages } from '../../services/sword-memory.js';
 import { runLlmTurn, type AgentStreamEvent } from '../../agent/llm.js';
 import { runAgentTurn } from '../../agent/loop.js';
+import { createUser } from '../../services/auth.js';
+import { createDeviceToken } from '../../services/device-tokens.js';
 
 vi.mock('../../agent/llm.js', () => ({ runLlmTurn: vi.fn() }));
 vi.mock('../../agent/loop.js', () => ({ runAgentTurn: vi.fn() }));
@@ -53,6 +55,12 @@ function seed(mode: 'coding' | 'marketing-video' = 'coding', dir = workdir) {
 }
 
 describe('Sword authenticated sessions API', () => {
+  it('does not let device tokens read sessions before explicit sharing exists', async () => {
+    const user = createUser('device-owner@example.test', 'secure-password');
+    const { token } = createDeviceToken(user.userId, 'Test device');
+    expect((await api('GET', '/sessions', undefined, `Bearer ${token}`)).status).toBe(403);
+  });
+
   it('requires Bearer auth on every endpoint and does not reveal the key', async () => {
     const id = seed().id;
     for (const [method, path] of [

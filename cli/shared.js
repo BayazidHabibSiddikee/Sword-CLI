@@ -1,11 +1,20 @@
 export function createSharedClient(provider) {
   const endpoint = new URL(provider.url);
-  if (!['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) && endpoint.protocol !== 'https:') throw new Error('Remote backend requires HTTPS');
+  const hostname = endpoint.hostname.toLowerCase();
+  const localBackend = ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(hostname);
+  if (!localBackend && endpoint.protocol !== 'https:') throw new Error('Remote backend requires HTTPS');
+
+  const explicitSessionToken = process.env.SWORDCLI_SESSION_TOKEN?.trim();
+  if (!localBackend && !explicitSessionToken) {
+    throw new Error('Remote shared sessions require SWORDCLI_SESSION_TOKEN; provider/backend API credentials are never reused for session authentication.');
+  }
+  // The legacy unified API key is retained only for the loopback backend.
+  const sessionToken = explicitSessionToken || provider.key;
   const base = endpoint.pathname.endsWith('/api/sword') ? endpoint.href.replace(/\/+$/, '') : endpoint.href.replace(/\/v1\/chat\/completions$/, '/api/sword').replace(/\/+$/, '');
   async function call(method, route, body) {
     const response = await fetch(`${base}${route}`, {
       method, redirect: 'error', signal: AbortSignal.timeout(15000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${provider.key}` },
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${sessionToken}` },
       body: body === undefined ? undefined : JSON.stringify(body)
     });
     if (!response.ok) throw new Error(`Shared backend HTTP ${response.status}; for 409 reload the session before retrying; for 404 restart the updated backend`);

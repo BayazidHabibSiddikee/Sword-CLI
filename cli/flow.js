@@ -37,7 +37,8 @@ import {
   approvePrompt, statusLine, markdownLite, closestCommand,
   banner, safe, thinkingIndicator, initBottomBar, setBottomBar, buildBarText, copyToTerminalClipboard
 } from './ui.js';
-import { FindingsStore, makeFinding } from './audit/findings.js';
+import { FindingsStore } from './audit/findings.js';
+import { scanCodebase } from './audit/codeScanner.js';
 import { exportJson } from './audit/export_json.js';
 import { exportSarif } from './audit/export_sarif.js';
 import { exportMarkdown } from './audit/export_markdown.js';
@@ -115,7 +116,7 @@ registerCommand(createCommand('audit-export', {
     }
     if (!findings.length) {
       console.error('\nNo findings recorded in this session yet.');
-      console.error('Record findings via /pentest, /recon, or /scan (authorized targets only).\n');
+      console.error('Starting a workflow does not create a finding; only verified evidence should be recorded.\n');
       return;
     }
     if (outfile) {
@@ -148,21 +149,7 @@ registerCommand(createCommand('pentest', {
       `Penetration test target: ${target}\n` +
       `  Requires: explicit written permission + defined scope (rules of engagement).\n` +
       `  Confirm you own this target or hold written authorization before proceeding.\n`);
-    const finding = makeFinding({
-      title: 'Authorized penetration test engagement initiated',
-      severity: 'info',
-      category: 'reconnaissance',
-      target,
-      description: 'Penetration test engagement started for authorized target. Record findings via /scan and /recon.',
-      evidence: 'User-initiated /pentest command',
-      remediation: 'Document all findings and remediate per scope.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No test was run and no finding was recorded. Create a security engagement with written authorization, explicit targets, exclusions, permitted techniques, and a time window before connecting an execution adapter.');
   },
 }));
 registerCommand(createCommand('recon', {
@@ -180,21 +167,7 @@ registerCommand(createCommand('recon', {
       `Reconnaissance target: ${target}\n` +
       `  Requires: explicit written permission + defined scope.\n` +
       `  Passive recon only unless explicit active-testing authorization is granted.\n`);
-    const finding = makeFinding({
-      title: 'Authorized reconnaissance initiated',
-      severity: 'low',
-      category: 'reconnaissance',
-      target,
-      description: 'Reconnaissance engagement started for authorized target.',
-      evidence: 'User-initiated /recon command',
-      remediation: 'Document discovered assets and attack surface.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No reconnaissance was run and no finding was recorded. Reconnaissance adapters must validate an active engagement before execution.');
   },
 }));
 registerCommand(createCommand('scan', {
@@ -212,23 +185,67 @@ registerCommand(createCommand('scan', {
       `Vulnerability scan target: ${target}\n` +
       `  Requires: explicit written permission + defined scope + rate limits.\n` +
       `  Scan only targets you own or are contracted to test.\n`);
-    const finding = makeFinding({
-      title: 'Authorized vulnerability scan initiated',
-      severity: 'medium',
-      category: 'vulnerability',
-      target,
-      description: 'Vulnerability scan engagement started for authorized target.',
-      evidence: 'User-initiated /scan command',
-      remediation: 'Record discovered vulnerabilities and remediate.',
-      references: [],
-      authorized: true,
-      scopeValidated: true,
-    });
-    findingsStore.add(finding);
-    console.error(chalk.green(`Finding recorded: ${finding.id} (${finding.severity})`));
-    console.error(`Export via: /audit-export json|sarif|md [outfile]\n`);
+    console.error('No vulnerability scan was run and no finding was recorded. Scanning is not implemented by this command yet; do not treat this as a completed assessment.');
   },
 }));
+
+registerCommand(createCommand('code-audit', {
+  description: 'Run a local, read-only source-code security audit',
+  handler: async (args = '') => {
+    const baseCwd = _replCtx?.cwd;
+    if (!baseCwd) {
+      console.error('Code audit is available after the SwordCLI session has initialized.');
+      return;
+    }
+    const tokens = String(args).match(/"[^"]*"|'[^']*'|\\S+/g) || [];
+    let outputName = null;
+    const targetParts = [];
+    for (let index = 0; index < tokens.length; index++) {
+      const token = tokens[index];
+      if (token === '--out') {
+        outputName = tokens[++index] || null;
+      } else if (token.startsWith('--out=')) {
+        outputName = token.slice(6);
+      } else {
+        targetParts.push(token.replace(/^["']|["']$/g, ''));
+      }
+    }
+    const targetPath = targetParts.join(' ').trim() || '.';
+    try {
+      const report = await scanCodebase(resolve(baseCwd, targetPath));
+      console.log(chalk.bold('\nSwordCLI Local Code Audit'));
+      console.log(`  Files scanned: ${report.scannedFiles} / ${report.visitedFiles} candidate files`);
+      console.log(`  Findings: ${report.summary.findings}  |  Critical: ${report.summary.bySeverity.critical}  High: ${report.summary.bySeverity.high}  Medium: ${report.summary.bySeverity.medium}  Low: ${report.summary.bySeverity.low}`);
+      if (!report.findings.length) {
+        console.log(chalk.green('  No configured heuristic patterns matched.'));
+      } else {
+        for (const item of report.findings.slice(0, 60)) {
+          const severity = item.severity.toUpperCase().padEnd(8);
+          const line = `  [${severity}] ${item.id} ${item.file}:${item.line} — ${item.title}`;
+          console.log(item.severity === 'critical' || item.severity === 'high'
+            ? chalk.red(line)
+            : item.severity === 'medium' ? chalk.yellow(line) : chalk.gray(line));
+          console.log(`           ${item.evidence}`);
+        }
+        if (report.findings.length > 60) console.log(`  ... ${report.findings.length - 60} additional finding(s) omitted from terminal output.`);
+      }
+      if (outputName) {
+        const safeName = basename(outputName).replace(/[^a-zA-Z0-9._-]/g, '_');
+        if (!safeName || safeName === '.' || safeName === '..') throw new Error('Invalid report filename');
+        const directory = join(baseCwd, '.sword');
+        await mkdir(directory, { recursive: true, mode: 0o700 });
+        const reportPath = join(directory, safeName.endsWith('.json') ? safeName : safeName + '.json');
+        await writeFile(reportPath, JSON.stringify(report, null, 2), { mode: 0o600 });
+        console.log(chalk.green(`\n  Report saved: ${reportPath}`));
+      }
+      console.log(chalk.gray('\n  Heuristic review only. Verify findings manually; this is not a penetration test.'));
+      console.log(chalk.gray(`  Skipped: ${JSON.stringify(report.skipped)}\n`));
+    } catch (error) {
+      console.error(chalk.red(`Code audit failed: ${error instanceof Error ? error.message : String(error)}`));
+    }
+  },
+}));
+
 
 // ── RAG + Session singletons ───────────────────────────────────────────────────
 const __dirname = import.meta.dirname; // Node ≥20.6; safe in this project

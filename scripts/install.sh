@@ -5,44 +5,230 @@ REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.gi
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
 WORKBENCH_URL="http://127.0.0.1:3553"
+INITIAL_PATH="${PATH:-}"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m[sword]\033[0m %s\n" "$*"; }
 err()  { printf "\033[1;31m[sword]\033[0m %s\n" "$*" >&2; }
 
-check_prereqs() {
-  if ! command -v git >/dev/null 2>&1; then
-    err "git is required but not installed."
-    exit 1
+run_as_root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    err "Administrator privileges are required to install Linux build prerequisites."
+    err "Run this installer with sudo available, or install the listed packages manually."
+    return 1
   fi
+}
+
+missing_build_tools() {
+  local tool
+  for tool in git python3 make cc c++ curl; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      return 0
+    fi
+  done
+  return 1
+}
+
+node_is_22_plus() {
+  command -v node >/dev/null 2>&1 || return 1
+  local major
+  major="$(node -p "process.versions.node.split('.')[0]" 2>/dev/null)" || return 1
+  [ "$major" -ge 22 ]
+}
+
+install_nodesource_node22() {
+  local manager="$1"
+  local setup_script
+  setup_script="$(mktemp)"
+
+  info "Installing Node.js 22 or newer..."
+  local setup_url=""
+  case "$manager" in
+    apt) setup_url="https://deb.nodesource.com/setup_22.x" ;;
+    dnf) setup_url="https://rpm.nodesource.com/setup_22.x" ;;
+  esac
+
+  if ! curl -fsSL "$setup_url" -o "$setup_script"; then
+    rm -f "$setup_script"
+    err "Could not download the Node.js 22 repository setup."
+    return 1
+  fi
+
+  if ! run_as_root bash "$setup_script"; then
+    rm -f "$setup_script"
+    return 1
+  fi
+  rm -f "$setup_script"
+
+  case "$manager" in
+    apt) run_as_root apt-get install -y nodejs ;;
+    dnf) run_as_root dnf install -y nodejs ;;
+  esac
+}
+
+install_system_prereqs() {
+  local distro="unknown"
+  if [ -r /etc/os-release ]; then
+    # shellcheck disable=SC1091
+    . /etc/os-release
+    distro="${PRETTY_NAME:-${ID:-unknown}}"
+  fi
+
+  local manager=""
+  if command -v apt-get >/dev/null 2>&1; then
+    manager="apt"
+  elif command -v dnf >/dev/null 2>&1; then
+    manager="dnf"
+  elif command -v pacman >/dev/null 2>&1; then
+    manager="pacman"
+  else
+    err "Unsupported Linux package manager. SwordCLI's installer supports apt, dnf, and pacman."
+    return 1
+  fi
+
+  info "Detected $distro using $manager."
+
+  case "$manager" in
+    apt)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools..."
+        run_as_root apt-get update
+        run_as_root apt-get install -y git python3 build-essential curl ca-certificates
+      fi
+      if ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        install_nodesource_node22 "$manager"
+      fi
+      ;;
+    dnf)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools..."
+        run_as_root dnf install -y git python3 make gcc gcc-c++ curl ca-certificates
+      fi
+      if ! node_is_22_plus; then
+        install_nodesource_node22 "$manager"
+      fi
+      ;;
+    pacman)
+      if missing_build_tools || ! node_is_22_plus || ! command -v npm >/dev/null 2>&1; then
+        info "Installing Linux build tools and Node.js..."
+        run_as_root pacman -Syu --needed --noconfirm git python base-devel curl ca-certificates nodejs npm
+      fi
+      ;;
+  esac
+
+  local tool
+  for tool in git python3 make cc c++ curl; do
+    if ! command -v "$tool" >/dev/null 2>&1; then
+      err "Required tool '$tool' is still missing after package installation."
+      return 1
+    fi
+  done
+
+  if ! node_is_22_plus; then
+    err "Node.js 22+ could not be installed automatically on this system."
+    return 1
+  fi
+  if ! command -v npm >/dev/null 2>&1; then
+    err "npm is still missing after Node.js installation."
+    return 1
+  fi
+
+  info "System ready: Node.js $(node -v), npm $(npm -v), native build tools installed."
+}
+
+check_runtime_prereqs() {
   if ! command -v node >/dev/null 2>&1; then
-    err "Node.js 22+ is required but not installed."
-    exit 1
+    err "Node.js 22+ is required."
+    return 1
   fi
+
   local major
   major="$(node -p "process.versions.node.split('.')[0]")"
   if [ "$major" -lt 22 ]; then
     err "Node.js 22+ is required (found v$(node -v))."
-    exit 1
+    return 1
   fi
+
   if ! command -v npm >/dev/null 2>&1; then
-    err "npm is required but not installed."
-    exit 1
+    err "npm is required."
+    return 1
   fi
 }
 
+check_prereqs() {
+  local install_system_tools="${1:-yes}"
+  if [ "$install_system_tools" = "yes" ]; then
+    install_system_prereqs
+  else
+    if missing_build_tools; then
+      warn "One or more native build prerequisites are missing."
+    fi
+    check_runtime_prereqs
+  fi
+}
+
+install_npm_project() {
+  local project_dir="$1"
+  local project_name="$2"
+
+  if [ ! -f "$project_dir/package.json" ]; then
+    err "$project_name package.json was not found at $project_dir"
+    return 1
+  fi
+  if [ ! -f "$project_dir/package-lock.json" ]; then
+    err "$project_name package-lock.json was not found at $project_dir"
+    return 1
+  fi
+
+  info "Installing $project_name dependencies..."
+  npm ci --prefix "$project_dir"
+}
+
 install_deps() {
-  info "Installing root CLI dependencies..."
-  npm install --prefix "$INSTALL_DIR"
-  if [ -d "$INSTALL_DIR/swordcli/server" ]; then
-    info "Installing companion server dependencies..."
-    npm install --prefix "$INSTALL_DIR/swordcli/server"
+  # The repository contains three independent npm projects. The companion
+  # server and client are workspaces and must be installed together from
+  # swordcli/ so private @swordcli/shared resolves locally instead of from
+  # the public npm registry (which fails with E404).
+  install_npm_project "$INSTALL_DIR" "root CLI"
+  install_npm_project "$INSTALL_DIR/sword-server" "minimal backend"
+  install_npm_project "$INSTALL_DIR/swordcli" "companion workspace"
+
+  info "Building companion API and Web UI..."
+  npm run build --prefix "$INSTALL_DIR/swordcli"
+}
+
+configure_bash_path() {
+  local bashrc="$HOME/.bashrc"
+  local path_line
+
+  mkdir -p "$(dirname "$bashrc")"
+  touch "$bashrc"
+  path_line="export PATH=\"$BIN_DIR:\$PATH\""
+
+  if ! grep -Fqx "$path_line" "$bashrc"; then
+    {
+      printf '\n# SwordCLI command path\n'
+      printf '%s\n' "$path_line"
+    } >> "$bashrc"
+    info "Added $BIN_DIR to ~/.bashrc."
+  else
+    info "$BIN_DIR is already configured in ~/.bashrc."
   fi
-  if [ -d "$INSTALL_DIR/swordcli/client" ]; then
-    info "Installing & building companion Web UI..."
-    npm install --prefix "$INSTALL_DIR/swordcli/client"
-    npm run build --prefix "$INSTALL_DIR/swordcli/client"
-  fi
+
+  # Source the updated Bash configuration for this installer process too.
+  # A child installer cannot change the environment of the terminal that
+  # launched it; new interactive Bash shells will load this PATH automatically.
+  # shellcheck disable=SC1090
+  source "$bashrc" || warn "Some commands in ~/.bashrc returned a non-zero status."
+  case ":${PATH:-}:" in
+    *":$BIN_DIR:"*) ;;
+    *) export PATH="$BIN_DIR:${PATH:-}" ;;
+  esac
+  hash -r 2>/dev/null || true
 }
 
 register_bin() {
@@ -52,9 +238,7 @@ register_bin() {
 exec node "$INSTALL_DIR/sword.mjs" "\$@"
 EOF
   chmod +x "$BIN_DIR/sword"
-  if [[ ":$PATH:" != *":$BIN_DIR:"* ]]; then
-    warn "Add $BIN_DIR to your PATH (e.g. export PATH=\"$BIN_DIR:\$PATH\")."
-  fi
+  configure_bash_path
   info "Registered 'sword' at $BIN_DIR/sword"
 }
 
@@ -67,10 +251,11 @@ init_env() {
 
 cmd_doctor() {
   info "Running Sword-CLI diagnostics..."
-  check_prereqs
-  info "Node.js: $(node -v) | npm: $(npm -v) | git: $(git --version)"
+  check_prereqs no
+  info "Node.js: $(node -v) | npm: $(npm -v) | git: $(git --version 2>/dev/null || echo missing)"
   [ -d "$INSTALL_DIR" ] && info "Install dir: $INSTALL_DIR (OK)" || warn "Install dir missing: $INSTALL_DIR"
   [ -x "$BIN_DIR/sword" ] && info "Binary: $BIN_DIR/sword (OK)" || warn "Binary missing: $BIN_DIR/sword"
+  [ -f "$INSTALL_DIR/swordcli/server/dist/index.js" ] && info "Companion API build: OK" || warn "Companion API not built"
   [ -f "$INSTALL_DIR/swordcli/client/dist/index.html" ] && info "Web UI build: OK" || warn "Web UI not built"
 }
 
@@ -114,6 +299,9 @@ cmd_install() {
   info "Installation complete!"
   info "Workbench URL: $WORKBENCH_URL"
   info "CLI / TUI:     sword | sword tui"
+  if [[ ":$INITIAL_PATH:" != *":$BIN_DIR:"* ]]; then
+    warn "PATH was saved in ~/.bashrc. The current parent terminal cannot inherit changes from this installer; use \"$BIN_DIR/sword\" now or open a new terminal to run \"sword\" directly."
+  fi
 }
 
 case "${1:-install}" in
