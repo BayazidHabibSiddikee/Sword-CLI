@@ -158,6 +158,9 @@ function schedulerTick(): void {
 
 export function startCronScheduler(): void {
   if (scheduler) return;
+  getDb().prepare(`UPDATE scheduled_job_runs SET status = 'interrupted',
+    error = COALESCE(error, 'Scheduler restarted before this run completed'),
+    finished_at = datetime('now') WHERE status = 'running'`).run();
   scheduler = setInterval(schedulerTick, 15000);
   scheduler.unref();
   schedulerTick();
