@@ -63,6 +63,10 @@ export function createSharedClient(provider) {
       return history(data.id);
     },
     getSession: history,
+    updateSession: async (id, patch) => {
+      await call('PATCH', route(id), patch);
+      return history(id);
+    },
     saveMessages: async (id, messages, revision) => {
       const data = await call('PUT', route(id) + '/history', { messages, revision });
       return adapt(data.session, data.messages);
