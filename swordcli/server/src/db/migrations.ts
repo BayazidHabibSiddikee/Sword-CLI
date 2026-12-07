@@ -48,6 +48,7 @@ export function migrateDbSchema(db: Database.Database) {
   migrateMemoriesV1(db);
   migrateAgentV1(db);
   migrateAgentV2(db);
+  migrateAgentV3SharedRevision(db);
   ensureUnifiedKey(db);
 }
 
@@ -96,6 +97,14 @@ function migrateAgentV2(db: Database.Database) {
   }
   if (!cols.some((c) => c.name === 'voice')) {
     db.exec("ALTER TABLE agent_sessions ADD COLUMN voice TEXT NOT NULL DEFAULT ''");
+  }
+}
+
+/** Shared TUI/web session revision for optimistic concurrency. */
+function migrateAgentV3SharedRevision(db: Database.Database) {
+  const cols = db.prepare("PRAGMA table_info(agent_sessions)").all() as { name: string }[];
+  if (!cols.some((c) => c.name === 'revision')) {
+    db.exec('ALTER TABLE agent_sessions ADD COLUMN revision INTEGER NOT NULL DEFAULT 0');
   }
 }
 
