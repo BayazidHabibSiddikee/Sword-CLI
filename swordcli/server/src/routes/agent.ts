@@ -307,7 +307,7 @@ agentRouter.get('/security-tools', (_req: Request, res: Response) => {
     { name: 'semgrep', binary: 'semgrep', purpose: 'Static application security testing', authorization: 'local' },
     { name: 'gitleaks', binary: 'gitleaks', purpose: 'Secret scanning in repositories', authorization: 'local' },
     { name: 'trivy', binary: 'trivy', purpose: 'Dependency and container vulnerability scanning', authorization: 'local' },
-    { name: 'tshark', binary: 'tshark', purpose: 'Packet capture and protocol analysis', authorization: 'local-network' },
+    { name: 'wireshark', binary: 'tshark', purpose: 'Packet capture and protocol analysis', authorization: 'local-network' },
     { name: 'yara', binary: 'yara', purpose: 'File and malware pattern matching', authorization: 'local' },
     { name: 'checksec', binary: 'checksec', purpose: 'Binary hardening inspection', authorization: 'local' },
     { name: 'radare2', binary: 'r2', purpose: 'Reverse engineering and binary analysis', authorization: 'local' },
