@@ -811,12 +811,12 @@ async function main() {
       && ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(backendUrl.hostname)
       && (Boolean(explicitSessionBase) || ['3553', '3101', String(process.env.SWORD_BACKEND_PORT || '3553')].includes(backendUrl.port));
   } catch { /* no valid shared-session backend configured */ }
-  let useShared = !values.local && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue)));
+  let useShared = !values.local && (values.shared || Boolean(values['shared-session']) || (localAgentBackend && (!values.session || values.continue) && (!values['import-session'] || values.continue)));
   if (useShared && values.continue && values.session && !values['shared-session']) {
     values['import-session'] = values.session;
     values.session = undefined;
   }
-  if ((useShared && values.session) || (values['import-session'] && ((!values.shared && !localAgentBackend) || values['shared-session']))) {
+  if ((useShared && values.session) || (values['import-session'] && ((!values.shared && !values.continue) || values['shared-session']))) {
     throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
   }
   // Prefer a strong tool-capable model over the backend's balanced auto-routing.
