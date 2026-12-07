@@ -1,7 +1,7 @@
 # SwordCLI RC1 Release Manifest
 
 - **Release Version / Tag**: `0.2.1-rc1` (`@swordcli/server@0.2.1`)
-- **Artifact Source Commit SHA**: `814c53f56800280859f2406b0e9b8bea3d71e1f1` (Image built from `814c53f`; release manifest and `.trivyignore` committed at `eed5fc5`, finalized in the tagged commit)
+- **Artifact Source**: Image built from local commit `814c53f56800280859f2406b0e9b8bea3d71e1f1` on `feat/shared-agent-sessions-cron-security` (not pushed); RC1 hardening, `.trivyignore`, and release records squashed onto `release/rc1-hardening` at `2f5d1ea` and finalized in the tagged commit.
 - **Docker Image**: `swordcli:rc1-remediated`
 - **Local Image Configuration ID**: `sha256:fdeca4910af2ca375415f783ba997574de0bc78e224c995e84771d9b024edbbc`
 - **Registry Manifest Digest**: `N/A` (local build; not yet pushed to a registry)

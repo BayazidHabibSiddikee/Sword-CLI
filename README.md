@@ -93,7 +93,7 @@ Docker Engine and the Docker Compose plugin are required only for the optional c
 ### Linux native installation
 
 ```sh
-bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/main/scripts/install.sh)
+bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/v0.2.1-rc1/scripts/install.sh)
 ```
 
 The native installation provides the CLI/TUI and companion workspace without requiring Docker.
@@ -120,9 +120,7 @@ docker compose up -d --build
 docker compose ps
 ```
 
-The production service binds to host loopback by default. Do not expose the unauthenticated agent API directly to a public network.
-
-Read [swordcli/DEPLOYMENT.md](swordcli/DEPLOYMENT.md) for environment configuration, backup and recovery, volumes, scanner limitations, upgrades, and rollback.
+The production service binds to host loopback by default. Read [swordcli/DEPLOYMENT.md](swordcli/DEPLOYMENT.md) for environment configuration, backup and recovery, volumes, scanner limitations, upgrades, and rollback.
 
 ## Quick start
 
