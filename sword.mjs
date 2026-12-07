@@ -820,7 +820,7 @@ if (cmd === 'agent') {
   let backendKey = TOKEN;
   if (apiReady === 'started' || apiReady === 'already-running') {
     backendPort = SWORDCLI_PORT;
-    backendKey = await localSwordcliKey();
+    backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
   } else {
     await ensureBackend().catch(() => {});
   }
@@ -873,7 +873,7 @@ const swordcliReady = apiState === 'started' || apiState === 'already-running';
   // The project's own API is the agent's first choice.
   backendState = apiState;
   backendPort = SWORDCLI_PORT;
-  backendKey = await localSwordcliKey();
+  backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
 } else if (String(backendState).startsWith('FAILED')) {
   console.error(`[sword] sword-server ${backendState} — no local API available, agent will use g4f fallback`);
   backendState = 'FAILED';
