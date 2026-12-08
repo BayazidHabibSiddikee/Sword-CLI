@@ -47,7 +47,7 @@ function useDarkMode() {
 
 
 function FirstRunRedirect() {
-  const { data: keys, isLoading, isError } = useQuery<Array<{ enabled: boolean }>>({
+  const { data: keys, isLoading, isError } = useQuery<Array<{ enabled: boolean; status: string }>>({
     queryKey: ['first-run-provider-check'],
     queryFn: () => apiFetch('/api/keys'),
     retry: 1,
@@ -57,7 +57,7 @@ function FirstRunRedirect() {
     return <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Checking SwordCLI setup…</div>
   }
   if (isError) return <Navigate to="/workbench" replace />
-  return <Navigate to={keys?.some(key => key.enabled) ? '/workbench' : '/onboarding'} replace />
+  return <Navigate to={keys?.some(key => key.enabled && key.status === 'healthy') ? '/workbench' : '/onboarding'} replace />
 }
 
 function Shell() {
