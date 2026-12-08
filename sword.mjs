@@ -230,9 +230,11 @@ async function ensureWeb() {
 }
 
 async function providerConfigured() {
+  // Explicit endpoint configuration is an intentional opt-out from the
+  // local provider wizard. Some local OpenAI-compatible servers do not need a key.
   const externalEndpoint =
-    (process.env.OPENAI_BASE_URL && process.env.OPENAI_API_KEY) ||
-    (process.env.SWORDCLI_BASE_URL && process.env.SWORDCLI_TOKEN) ||
+    process.env.OPENAI_BASE_URL ||
+    process.env.SWORDCLI_BASE_URL ||
     process.env.PROXY_HOST;
   if (externalEndpoint) return true;
   try {
