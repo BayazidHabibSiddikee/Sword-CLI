@@ -115,6 +115,7 @@
               </button>
             </div>
             <p class="install-sub">Requires Git, Node.js 22+ and npm. On Linux, Python 3, <code>make</code> and a C++ compiler may be needed if <code>better-sqlite3</code> has no prebuilt binary. The installer does not provision OS packages.</p>
+            <p class="install-sub">After installation, the local Workbench opens for first-run setup: add an AI provider, test its connection, then launch <code>sword</code>. On headless/SSH hosts, use the printed URL with an SSH tunnel. Set <code>SWORD_OPEN_BROWSER=0</code> to skip browser launch.</p>
             <p class="install-sub">Manage your installation: <code>~/.sword-cli/scripts/install.sh --doctor</code> · <code>--update</code> · <code>--uninstall</code>. The companion API and Web UI run locally at <code>http://127.0.0.1:3553</code>.</p>
           </div>
           <div class="install-panel" role="tabpanel" id="inst-docker" aria-labelledby="instbtn-docker" hidden>
