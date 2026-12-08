@@ -241,7 +241,7 @@ async function providerConfigured() {
     });
     if (!response.ok) return null;
     const keys = await response.json();
-    return Array.isArray(keys) && keys.some(key => key?.enabled === true);
+    return Array.isArray(keys) && keys.some(key => key?.enabled === true && key?.status === 'healthy');
   } catch {
     return null; // Do not block headless or custom installations when the local API is unavailable.
   }
