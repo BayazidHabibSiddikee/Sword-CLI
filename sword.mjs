@@ -229,6 +229,34 @@ async function ensureWeb() {
   return 'not-ready (start the companion API first)';
 }
 
+async function providerConfigured() {
+  const externalEndpoint =
+    (process.env.OPENAI_BASE_URL && process.env.OPENAI_API_KEY) ||
+    (process.env.SWORDCLI_BASE_URL && process.env.SWORDCLI_TOKEN) ||
+    process.env.PROXY_HOST;
+  if (externalEndpoint) return true;
+  try {
+    const response = await fetch(`http://127.0.0.1:${SWORDCLI_PORT}/api/keys`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return null;
+    const keys = await response.json();
+    return Array.isArray(keys) && keys.some(key => key?.enabled === true);
+  } catch {
+    return null; // Do not block headless or custom installations when the local API is unavailable.
+  }
+}
+
+function showProviderSetupHint() {
+  const url = `http://127.0.0.1:${SWORDCLI_PORT}/onboarding`;
+  console.error('\n[sword] No AI provider is configured yet.');
+  console.error('[sword] Open the local Workbench to add and test a provider:');
+  console.error(`       ${url}`);
+  console.error('[sword] After at least one provider is enabled, run `sword` again.');
+  console.error('[sword] For SSH, create a tunnel: ssh -L ' +
+    `${SWORDCLI_PORT}:127.0.0.1:${SWORDCLI_PORT} user@host`);
+}
+
 async function ensureOllama() {
   // OPTIONAL — the freeapi cloud provider covers chat on its own, so Ollama is
   // not started unless SWORD_START_OLLAMA=1. If an Ollama instance is already
@@ -522,6 +550,10 @@ if (cmd === 'mcp') {
   process.exit(await runMcpCommand(process.argv.slice(2)));
 }
 if (cmd === 'tui') {
+  if (await providerConfigured() === false) {
+    showProviderSetupHint();
+    process.exit(2);
+  }
   // Launch the Character Flow TUI directly — no backend stack needed.
   const tuiPath = join(ROOT, 'cli', 'tui.js');
   if (!existsSync(tuiPath)) {
@@ -862,6 +894,10 @@ if (!swordcliReady && String(backendState).startsWith('FAILED')) {
   backendState = 'FAILED';
 }
 const webState = await ensureWeb().catch(() => 'skipped');
+if (await providerConfigured() === false) {
+  showProviderSetupHint();
+  process.exit(2);
+}
 console.error(
   `[sword] ollama (${ollamaState}) · swordcli :${SWORDCLI_PORT} (${apiState}) · ` +
   `sword-server :${API_PORT} (${await portOpen(API_PORT, '/health') ? 'ok' : 'down'}) · web :${WEB_PORT} (${webState})`
