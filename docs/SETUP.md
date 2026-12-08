@@ -40,27 +40,48 @@ sword --version    # should print 1.0.0
 
 `npm link` registers the `sword` command with npm's global prefix. On Windows, restart PowerShell if the command is not yet on PATH; check `npm config get prefix` and add that directory to PATH if necessary.
 
-## 3. Start the complete local platform
+## 3. Start the local platform and complete first-run setup
+
+The Linux/macOS installer starts the companion API and Workbench, then attempts to open the local setup page in your browser. The browser launch is optional: on a headless or SSH host, use the printed URL or create an SSH tunnel.
+
+For a manual source install:
 
 ```bash
-node sword.mjs up # builds the companion workspace if needed, then starts production services
+node sword.mjs up
 node sword.mjs status
 node sword.mjs doctor
 ```
 
-Open **http://localhost:3553** in your browser. Use the web workbench to configure the companion platform's providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. MCP servers configured in the web UI are shared with the TUI. Agent profiles, knowledge/documents, and skills are not yet fully unified; see [Platform Guide](PLATFORM_GUIDE.md) for the exact boundaries.
+Open **http://127.0.0.1:3553/**. A fresh installation is routed to the first-run setup guide until at least one enabled provider passes a health check. In the Workbench:
 
-## 4. Run without the full stack
+1. Open **Configure provider** and add an API key, a supported keyless provider, or a custom OpenAI-compatible endpoint.
+2. Return to setup and select **Test providers**.
+3. Confirm that at least one provider reports **Healthy**.
+4. Then launch the agent with `sword` (or `sword tui`).
 
-`sword` works without any background services — it falls back to the g4f free provider for chat, but loses tool support (file read/write, shell commands). For full tool support you need at least `sword-server` running:
+Provider credentials are saved by the companion API and encrypted at rest. Web UI and TUI use the same local provider configuration; do not add the same key to a second CLI configuration file. The Workbench stays bound to loopback by default. Do not expose it directly to the public internet.
+
+The Workbench also manages models, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. MCP servers configured in the web UI are shared with the TUI. Agent profiles, knowledge/documents, and skills are not yet fully unified; see [Platform Guide](PLATFORM_GUIDE.md) for the exact boundaries.
+
+For SSH access, run this on your local computer:
 
 ```bash
-sword --mode dev "explain this codebase"   # starts the local services automatically
+ssh -L 3553:127.0.0.1:3553 user@host
 ```
 
-## 5. Configure a provider (optional but recommended)
+Then open **http://127.0.0.1:3553/** locally.
 
-Add an API key in the web UI at **http://localhost:3553/api/keys**, or set env vars:
+## 4. Run the agent
+
+The agent requires a working provider. If no enabled provider has passed its health check, `sword` and `sword tui` direct you back to the Workbench instead of starting a chat-only session with no usable tools.
+
+```bash
+sword --mode dev "explain this codebase"
+```
+
+## 5. Configure a provider (required unless using an external endpoint)
+
+Add a provider in the Workbench at **http://127.0.0.1:3553/keys**. Use **Get API key** beside a provider to open its official key-management page. You can also set environment variables for an external OpenAI-compatible endpoint:
 
 ```bash
 # macOS / Linux:
