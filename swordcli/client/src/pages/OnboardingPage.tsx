@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, CheckCircle2, Circle, ExternalLink, KeyRound, RefreshCw, ShieldCheck } from 'lucide-react'
 import { apiFetch } from '@/lib/api'
@@ -40,6 +40,7 @@ const providerNames: Record<string, string> = {
 
 export default function OnboardingPage() {
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const { data: keys = [], isLoading, isError } = useQuery<ProviderKey[]>({
     queryKey: ['onboarding-keys'],
     queryFn: () => apiFetch('/api/keys'),
@@ -100,8 +101,8 @@ export default function OnboardingPage() {
           <CheckCircle2 className={hasProvider ? 'size-5 shrink-0 text-emerald-500' : 'size-5 shrink-0 text-muted-foreground/40'} />
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link to="/keys">{hasProvider ? 'Manage providers' : 'Configure provider'} <ArrowRight className="ml-2 size-4" /></Link>
+          <Button onClick={() => navigate('/keys')}>
+            {hasProvider ? 'Manage providers' : 'Configure provider'} <ArrowRight className="ml-2 size-4" />
           </Button>
           <a href="https://swordcli.swordhall.tech/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
             Setup guide <ExternalLink className="size-3" />
@@ -170,8 +171,8 @@ export default function OnboardingPage() {
         </div>
         <div className="rounded-lg border bg-muted/40 p-3 font-mono text-sm">sword</div>
         <div className="flex flex-wrap items-center gap-3">
-          <Button asChild disabled={!hasHealthyProvider}>
-            <Link to="/workbench">Open Workbench <ArrowRight className="ml-2 size-4" /></Link>
+          <Button onClick={() => navigate('/workbench')} disabled={!hasHealthyProvider}>
+            Open Workbench <ArrowRight className="ml-2 size-4" />
           </Button>
           {!hasHealthyProvider && <span className="text-xs text-muted-foreground">Verify at least one provider to enable the next step.</span>}
         </div>
