@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { Moon, Sun, Menu, Command } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { BrandMark } from '@/components/brand-mark'
@@ -20,6 +20,8 @@ import UsagePage        from '@/pages/UsagePage'
 import KnowledgePage    from '@/pages/KnowledgePage'
 import ConnectionsPage  from '@/pages/ConnectionsPage'
 import SettingsPage     from '@/pages/SettingsPage'
+import OnboardingPage   from '@/pages/OnboardingPage'
+import { apiFetch } from '@/lib/api'
 
 declare global {
   interface Window {
@@ -41,6 +43,21 @@ function useDarkMode() {
   useEffect(() => { document.documentElement.classList.toggle('dark', dark) }, [dark])
   const toggle = useCallback(() => setDark(prev => { const n = !prev; localStorage.setItem('theme', n ? 'dark' : 'light'); return n }), [])
   return { dark, toggle }
+}
+
+
+function FirstRunRedirect() {
+  const { data: keys, isLoading, isError } = useQuery<Array<{ enabled: boolean }>>({
+    queryKey: ['first-run-provider-check'],
+    queryFn: () => apiFetch('/api/keys'),
+    retry: 1,
+  })
+
+  if (isLoading) {
+    return <div className="flex min-h-[50vh] items-center justify-center text-sm text-muted-foreground">Checking SwordCLI setup…</div>
+  }
+  if (isError) return <Navigate to="/workbench" replace />
+  return <Navigate to={keys?.some(key => key.enabled) ? '/workbench' : '/onboarding'} replace />
 }
 
 function Shell() {
@@ -126,7 +143,8 @@ function Shell() {
         <main className="flex-1 overflow-y-auto px-5 py-7 sm:px-8">
           <div className="mx-auto max-w-5xl">
             <Routes>
-              <Route path="/"            element={<Navigate to="/workbench" replace />} />
+              <Route path="/"            element={<FirstRunRedirect />} />
+              <Route path="/onboarding" element={<OnboardingPage />} />
               <Route path="/workbench"   element={<WorkbenchPage />} />
               <Route path="/agent"       element={<AgentPage />} />
               <Route path="/cron"        element={<CronPage />} />
