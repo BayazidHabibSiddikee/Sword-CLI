@@ -4,7 +4,8 @@ set -euo pipefail
 REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
-WORKBENCH_URL="http://127.0.0.1:${SWORD_WEB_PORT:-3553}/"
+WORKBENCH_PORT="${SWORD_BACKEND_PORT:-${SWORD_WEB_PORT:-3553}}"
+WORKBENCH_URL="http://127.0.0.1:${WORKBENCH_PORT}/"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m[sword]\033[0m %s\n" "$*"; }
@@ -151,7 +152,7 @@ open_workbench() {
   local ready=0
   info "Waiting for the local Workbench..."
   for _ in {1..30}; do
-    if node -e "fetch('http://127.0.0.1:' + (process.env.SWORD_WEB_PORT || '3553') + '/api/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then
+    if node -e "fetch('http://127.0.0.1:' + (process.env.SWORD_BACKEND_PORT || process.env.SWORD_WEB_PORT || '3553') + '/api/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then
       ready=1
       break
     fi
@@ -179,7 +180,7 @@ open_workbench() {
     info "Opened the Workbench in your browser."
   else
     warn "No graphical browser detected. On a headless/SSH system, open this URL from a browser on the same machine or use an SSH tunnel."
-    info "SSH tunnel example: ssh -L ${SWORD_WEB_PORT:-3553}:127.0.0.1:${SWORD_WEB_PORT:-3553} user@host"
+    info "SSH tunnel example: ssh -L ${WORKBENCH_PORT}:127.0.0.1:${WORKBENCH_PORT} user@host"
   fi
 }
 
