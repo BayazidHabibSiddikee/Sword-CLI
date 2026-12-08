@@ -151,7 +151,8 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 | `SWORD_PERSONA` | — | Default persona (same as `--persona`) |
 | `SWORD_WEB_PORT` | 3553 | Compatibility alias for the companion API + web port |
 | `SWORD_API_PORT` | 3101 | sword-server port |
-| `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port |
+| `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port (takes precedence over `SWORD_WEB_PORT`) |
+| `SWORD_OPEN_BROWSER` | 1 | Set to `0` to skip automatic browser launch after install/update |
 | `PIXELRAG_SEARCH_URL` | :30001 | PixelRAG search endpoint |
 | `PIXELRAG_DIR` | ~/Documents/projects/PixelRAG | PixelRAG install path |
 | `SWORD_CHROMIUM` | auto-detected | Override chromium binary |
