@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
-WORKBENCH_URL="http://127.0.0.1:${SWORD_WEB_PORT:-3553}/onboarding"
+WORKBENCH_URL="http://127.0.0.1:${SWORD_WEB_PORT:-3553}/"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m[sword]\033[0m %s\n" "$*"; }
