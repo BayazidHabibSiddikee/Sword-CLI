@@ -845,7 +845,7 @@ if (cmd === 'agent') {
     `sword-server :${API_PORT} (${await portOpen(API_PORT, '/health') ? 'ok' : 'down'}) · web :${WEB_PORT} (${webState})`
   );
   if (!existsSync(AGENT_JS)) { console.error(`[sword] agent missing: ${AGENT_JS}`); process.exit(1); }
-  const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.PROXY_HOST);
+  const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.SWORDCLI_BASE_URL || process.env.PROXY_HOST);
   const child = spawn(process.execPath, [AGENT_JS, ...rest], {
     stdio: 'inherit', cwd: process.cwd(),
     env: {
@@ -909,7 +909,7 @@ if (String(backendState).startsWith('FAILED')) {
 }
 const args = process.argv.slice(2);
 if (!existsSync(AGENT_JS)) { console.error(`[sword] agent missing: ${AGENT_JS}`); process.exit(1); }
-const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.PROXY_HOST);
+const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.SWORDCLI_BASE_URL || process.env.PROXY_HOST);
 const noApi = String(backendState).startsWith('FAILED');
 const child = spawn(process.execPath, [AGENT_JS, ...args], {
   stdio: 'inherit', cwd: process.cwd(),
