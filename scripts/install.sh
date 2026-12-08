@@ -4,7 +4,7 @@ set -euo pipefail
 REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
-WORKBENCH_URL="http://127.0.0.1:3553"
+WORKBENCH_URL="http://127.0.0.1:${SWORD_WEB_PORT:-3553}/onboarding"
 
 info() { printf "\033[1;32m[sword]\033[0m %s\n" "$*"; }
 warn() { printf "\033[1;33m[sword]\033[0m %s\n" "$*"; }
@@ -141,7 +141,46 @@ cmd_update() {
   init_env
   ensure_encryption_key
   register_bin
-  info "Update complete. Workbench: $WORKBENCH_URL"
+  info "Update complete."
+  (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
+  open_workbench
+}
+
+open_workbench() {
+  local url="$WORKBENCH_URL"
+  local ready=0
+  info "Waiting for the local Workbench..."
+  for _ in {1..30}; do
+    if node -e "fetch('http://127.0.0.1:' + (process.env.SWORD_WEB_PORT || '3553') + '/api/ping').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" >/dev/null 2>&1; then
+      ready=1
+      break
+    fi
+    sleep 1
+  done
+
+  info "Workbench URL: $url"
+  if [ "$ready" -ne 1 ]; then
+    warn "The Workbench is still starting. Open the URL above in your browser when ready."
+    return
+  fi
+  if [ "${SWORD_OPEN_BROWSER:-1}" = "0" ]; then
+    info "Browser launch disabled (SWORD_OPEN_BROWSER=0)."
+    return
+  fi
+
+  if [ -n "${WSL_DISTRO_NAME:-}" ] && command -v cmd.exe >/dev/null 2>&1; then
+    cmd.exe /c start "" "$url" >/dev/null 2>&1 &
+    info "Opened the Workbench in your Windows browser."
+  elif [ "$(uname -s)" = "Darwin" ] && command -v open >/dev/null 2>&1; then
+    open "$url" >/dev/null 2>&1 &
+    info "Opened the Workbench in your browser."
+  elif [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xdg-open >/dev/null 2>&1; then
+    xdg-open "$url" >/dev/null 2>&1 &
+    info "Opened the Workbench in your browser."
+  else
+    warn "No graphical browser detected. On a headless/SSH system, open this URL from a browser on the same machine or use an SSH tunnel."
+    info "SSH tunnel example: ssh -L ${SWORD_WEB_PORT:-3553}:127.0.0.1:${SWORD_WEB_PORT:-3553} user@host"
+  fi
 }
 
 cmd_uninstall() {
@@ -170,8 +209,10 @@ cmd_install() {
   info "Starting Sword-CLI platform..."
   (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
   info "Installation complete!"
-  info "Workbench URL: $WORKBENCH_URL"
-  info "CLI / TUI:     sword | sword tui"
+  open_workbench
+  info "After configuring and testing a provider, start the agent with: sword"
+  info "Workbench: $WORKBENCH_URL"
+  info "CLI / TUI: sword | sword tui"
 }
 
 case "${1:-install}" in
