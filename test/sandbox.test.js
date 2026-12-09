@@ -96,13 +96,13 @@ test('kind none passes the command through untouched and admits it', () => {
 
 test('a runtime ENOENT downgrades once and is reported, never silent', () => {
   resetDetection();
-  const downgraded = degrade({ kind: 'bwrap' }, 'spawn bwrap ENOENT');
+  const downgraded = degrade({ kind: 'bwrap' }, 'spawn bwrap ENOENT', { platform: 'linux' });
   assert.equal(downgraded.kind, 'firejail');
   assert.deepEqual(sandboxDowngrade(), { from: 'bwrap', to: 'firejail', reason: 'spawn bwrap ENOENT' });
-  const again = degrade({ kind: 'firejail' }, 'spawn firejail ENOENT');
+  const again = degrade({ kind: 'firejail' }, 'spawn firejail ENOENT', { platform: 'linux' });
   assert.equal(again.kind, 'none');
   assert.equal(sandboxDowngrade().from, 'firejail');
-  const floored = degrade({ kind: 'none' });
+  const floored = degrade({ kind: 'none' }, undefined, { platform: 'linux' });
   assert.equal(floored.kind, 'none', 'degradation bottoms out at none');
   assert.equal(CAPABILITIES.at(-1).kind, 'none');
   resetDetection();
