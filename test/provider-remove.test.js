@@ -38,7 +38,9 @@ async function mockProvider(t) {
 
 class ReplSession {
   constructor(base, cwd) {
-    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
+    this.child = spawn('script', process.platform === 'darwin'
+      ? ['-q', '/dev/null', process.execPath, CLI]
+      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd,
       env: {
         ...process.env,
