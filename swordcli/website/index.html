@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#09090b">
   <link rel="canonical" href="https://cli.swordhall.tech/">
   <title>SwordCLI — Build, investigate, automate.</title>
-  <meta name="description" content="SwordCLI is an open-source, local-first AI workspace for hackers, engineers, and builders. Work across terminal and web, connect tools, and keep control of your workflow.">
+  <meta name="description" content="SwordCLI is an open-source, local-first AI workspace for security researchers, software developers, embedded engineers, and robotics builders.">
   <meta property="og:title" content="SwordCLI — Build, investigate, automate.">
   <meta property="og:description" content="An open-source, local-first AI workspace for hackers, engineers, and builders.">
   <meta property="og:type" content="website">
@@ -26,7 +26,7 @@
     <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav" id="nav">
       <a href="#capabilities">Capabilities</a>
-      <a href="#workflow">How it works</a>
+      <a href="#security">Security</a>\n      <a href="#engineering">Engineering</a>\n      <a href="#commands">Commands</a>\n      <a href="#workflow">How it works</a>
       <a href="https://github.com/BayazidHabibSiddikee/Sword-CLI/tree/main/docs" target="_blank" rel="noopener">Docs <span aria-hidden="true">↗</span></a>
       <a href="https://github.com/BayazidHabibSiddikee/Sword-CLI/releases" target="_blank" rel="noopener">Releases <span aria-hidden="true">↗</span></a>
       <a class="nav-github" href="https://github.com/BayazidHabibSiddikee/Sword-CLI" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a>
@@ -39,7 +39,7 @@
       <div class="hero-content">
         <div class="eyebrow"><span class="live-dot"></span> OPEN SOURCE <span class="eyebrow-sep">/</span> LOCAL FIRST <span class="eyebrow-sep">/</span> BUILT FOR BUILDERS</div>
         <h1>Build with intent.<br><span>Stay in control.</span></h1>
-        <p class="hero-lede">An AI workspace for hackers, engineers, and curious builders. Bring your tools, models, and projects together — from one terminal-native workflow.</p>
+        <p class="hero-lede">A local-first engineering and security workspace. Audit code, investigate networks you are authorised to test, reverse-engineer binaries, work with embedded systems, and build robotics workflows — from one terminal-native environment.</p>
         <div class="hero-actions">
           <a class="button button-primary" href="#install">Install SwordCLI <span aria-hidden="true">↗</span></a>
           <a class="button button-quiet" href="https://github.com/BayazidHabibSiddikee/Sword-CLI" target="_blank" rel="noopener">Explore the source <span aria-hidden="true">↗</span></a>
@@ -105,6 +105,79 @@
       </div>
     </section>
 
+    <section class="capability-domain section-wrap" id="security">
+      <div class="section-heading">
+        <div><p class="section-kicker">SECURITY RESEARCH / AUTHORISED USE</p><h2>Investigate systems.<br><span>Understand the attack surface.</span></h2></div>
+        <p>Security-focused skill packs guide repeatable workflows, interpret tool output, document evidence, and prioritise remediation. Test only systems you own or have explicit written permission to assess.</p>
+      </div>
+      <div class="domain-grid">
+        <article class="domain-card"><span class="domain-index">SEC / 01</span><div class="domain-icon">⌁</div><h3>Network reconnaissance</h3><p>Map reachable hosts, exposed services, DNS records, service versions, and network topology.</p><div class="tool-chips"><span>nmap</span><span>whois</span><span>dig</span><span>traceroute</span><span>arp-scan</span></div><small>SKILL · network-recon</small></article>
+        <article class="domain-card"><span class="domain-index">SEC / 02</span><div class="domain-icon">⌘</div><h3>Web &amp; API security</h3><p>Review HTTP headers and TLS, fingerprint technology, discover endpoints, and organise scoped application assessments.</p><div class="tool-chips"><span>nikto</span><span>httpx</span><span>sslscan</span><span>ffuf</span><span>WhatWeb</span><span>curl</span></div><small>SKILLS · web-security / api-security / api-recon</small></article>
+        <article class="domain-card"><span class="domain-index">SEC / 03</span><div class="domain-icon">⌗</div><h3>Code &amp; supply-chain audit</h3><p>Review source code, find exposed secrets, inspect dependencies and containers, and audit shell or infrastructure configuration.</p><div class="tool-chips"><span>Semgrep</span><span>Gitleaks</span><span>Trivy</span><span>ShellCheck</span><span>GitHub CLI</span></div><small>SKILLS · code-security / codeaudit</small></article>
+        <article class="domain-card"><span class="domain-index">SEC / 04</span><div class="domain-icon">⌬</div><h3>Reverse engineering</h3><p>Inspect native binaries and firmware, decompile functions, trace program behaviour, and analyse controlled lab artifacts.</p><div class="tool-chips"><span>Ghidra</span><span>GDB</span><span>pwntools</span><span>checksec</span><span>objdump</span><span>ROPgadget</span></div><small>SKILLS · ghidra / reverse-engineering / exploit-dev</small></article>
+        <article class="domain-card"><span class="domain-index">SEC / 05</span><div class="domain-icon">◈</div><h3>Forensics &amp; incident response</h3><p>Inspect metadata and firmware images, identify file signatures, search indicators, and preserve evidence with reproducible notes.</p><div class="tool-chips"><span>exiftool</span><span>binwalk</span><span>YARA</span><span>sha256sum</span><span>strings</span></div><small>SKILL · forensics-ir</small></article>
+        <article class="domain-card"><span class="domain-index">SEC / 06</span><div class="domain-icon">⌁</div><h3>IoT &amp; wireless assessment</h3><p>Inspect BLE devices, MQTT brokers, serial interfaces, Wi-Fi interfaces, and common IoT security boundaries.</p><div class="tool-chips"><span>mosquitto</span><span>bluetoothctl</span><span>minicom</span><span>tio</span><span>Wi-Fi tools</span></div><small>SKILL · iot-wireless</small></article>
+      </div>
+      <p class="domain-note"><strong>Safety boundary:</strong> network discovery, web testing, exploit development, and wireless assessment are for owned systems, CTFs, isolated labs, or engagements with explicit written authorisation. Tool availability depends on the local utilities and optional sidecars installed on your machine.</p>
+    </section>
+
+    <section class="capability-domain engineering-section section-wrap" id="engineering">
+      <div class="section-heading">
+        <div><p class="section-kicker">ENGINEERING / PHYSICAL SYSTEMS</p><h2>From firmware to motion.<br><span>From equations to hardware.</span></h2></div>
+        <p>Engineering skill packs combine calculation scripts, design checks, file-aware workflows, and verification guidance for real electromechanical systems.</p>
+      </div>
+      <div class="domain-grid engineering-grid">
+        <article class="domain-card"><span class="domain-index">ENG / 01</span><div class="domain-icon">⌁</div><h3>Mechatronics &amp; control</h3><p>Evaluate second-order and PID response, damping, overshoot, natural frequency, and settling time.</p><div class="tool-chips"><span>PID checks</span><span>Control response</span><span>Python calculators</span></div><small>SKILL · mechatronics-robotics-engineering-suite</small></article>
+        <article class="domain-card"><span class="domain-index">ENG / 02</span><div class="domain-icon">ϟ</div><h3>Power electronics &amp; circuits</h3><p>Calculate Buck, Boost, and Buck-Boost converter duty cycle, minimum inductance, and output capacitance; review practical circuit constraints.</p><div class="tool-chips"><span>Buck / Boost</span><span>DC-DC sizing</span><span>KiCad</span></div><small>SKILLS · mechatronics suite / kicad-engineer</small></article>
+        <article class="domain-card"><span class="domain-index">ENG / 03</span><div class="domain-icon">⌘</div><h3>Embedded firmware</h3><p>Work through STM32 and ESP32 firmware architecture, PWM timers, UART, encoders, watchdogs, and board bring-up.</p><div class="tool-chips"><span>PlatformIO</span><span>esptool</span><span>OpenOCD</span><span>avrdude</span><span>ESP-IDF</span></div><small>SKILLS · embedded-stm32-esp32 / iot-wireless</small></article>
+        <article class="domain-card"><span class="domain-index">ENG / 04</span><div class="domain-icon">⌬</div><h3>Robotics &amp; kinematics</h3><p>Calculate Denavit–Hartenberg forward kinematics, inspect transforms and end-effector pose, and review URDF joint limits and ROS 2 workflows.</p><div class="tool-chips"><span>DH kinematics</span><span>ROS 2</span><span>URDF</span><span>Gazebo</span></div><small>SKILL · mechatronics-robotics-engineering-suite</small></article>
+        <article class="domain-card"><span class="domain-index">ENG / 05</span><div class="domain-icon">▦</div><h3>PCB &amp; electronics design</h3><p>Inspect KiCad schematics and boards, run ERC/DRC checks, prepare Gerbers, drill files, pick-and-place data, BOMs, and STEP exports.</p><div class="tool-chips"><span>KiCad CLI</span><span>ERC / DRC</span><span>Gerber</span><span>BOM</span><span>STEP</span></div><small>SKILL · kicad-engineer</small></article>
+        <article class="domain-card"><span class="domain-index">ENG / 06</span><div class="domain-icon">◫</div><h3>Mechanical design &amp; DFM</h3><p>Review GD&amp;T, fits, clearances, load paths, CNC constraints, 3D-print tolerances, and manufacturing-ready exports.</p><div class="tool-chips"><span>FreeCAD</span><span>DFMA</span><span>GD&amp;T</span><span>STEP</span><span>STL / 3MF</span></div><small>SKILL · mechanical-design-dfm</small></article>
+      </div>
+      <p class="domain-note">Included calculators and checklists are distinct from external CAD, EDA, firmware, and simulation applications. SwordCLI can guide and orchestrate those workflows when the relevant tools are installed; it is not itself a replacement for KiCad, FreeCAD, ROS 2, or a circuit simulator.</p>
+    </section>
+
+    <section class="command-section" id="commands">
+      <div class="section-wrap">
+        <div class="section-heading">
+          <div><p class="section-kicker">TERMINAL REFERENCE / INTERACTIVE COMMANDS</p><h2>Type <span>/</span> to take control.</h2></div>
+          <p>Use slash commands inside the interactive SwordCLI prompt to manage the session, switch modes, coordinate agents, and start specialised workflows.</p>
+        </div>
+        <div class="command-groups">
+          <article class="command-group"><div class="command-group-head"><span>01</span><h3>Session &amp; context</h3></div>
+            <div class="command-row"><code>/help</code><span>Show the command reference.</span></div>
+            <div class="command-row"><code>/status</code><span>Session, model, context budget, MCP, and skills.</span></div>
+            <div class="command-row"><code>/brain</code><span>Persona, memory, context, and loaded tools.</span></div>
+            <div class="command-row"><code>/session</code><span>Current session and saved sessions.</span></div>
+            <div class="command-row"><code>/history</code><span>Review recent conversation messages.</span></div>
+            <div class="command-row"><code>/clear</code><span>Clear conversation history.</span></div>
+            <div class="command-row"><code>/undo</code><span>Roll back the last approved file-change turn.</span></div>
+          </article>
+          <article class="command-group"><div class="command-group-head"><span>02</span><h3>Models &amp; agents</h3></div>
+            <div class="command-row"><code>/mode [name]</code><span>Switch domains: security, embedded, robotics, design, IoT, sysadmin, dev.</span></div>
+            <div class="command-row"><code>/model [name]</code><span>Show or switch the active model.</span></div>
+            <div class="command-row"><code>/freemodels</code><span>Find free models across configured providers.</span></div>
+            <div class="command-row"><code>/freemodel [id|auto]</code><span>Switch to a free model or auto-select one.</span></div>
+            <div class="command-row"><code>/team [list|add|remove|auto]</code><span>Manage the multi-agent team.</span></div>
+            <div class="command-row"><code>/provider [list|add|remove]</code><span>Manage custom model providers.</span></div>
+            <div class="command-row"><code>/character [name]</code><span>Switch the active persona.</span></div>
+            <div class="command-row"><code>/copy [last|session|TEXT]</code><span>Copy a reply, session ID, or text.</span></div>
+          </article>
+          <article class="command-group"><div class="command-group-head"><span>03</span><h3>Research &amp; workflows</h3></div>
+            <div class="command-row"><code>/web</code><span>Open the local Workbench.</span></div>
+            <div class="command-row"><code>/routine …</code><span>List, add, run, and schedule recurring tasks.</span></div>
+            <div class="command-row"><code>/pentest &lt;target&gt;</code><span>Start an authorised penetration-test engagement.</span></div>
+            <div class="command-row"><code>/recon &lt;target&gt;</code><span>Start scoped reconnaissance.</span></div>
+            <div class="command-row"><code>/scan &lt;target&gt;</code><span>Start an authorised vulnerability-scan workflow.</span></div>
+            <div class="command-row"><code>/audit-export &lt;json|sarif|md&gt;</code><span>Export recorded findings.</span></div>
+            <div class="command-row"><code>/exit · /quit</code><span>Leave the interactive session.</span></div>
+          </article>
+        </div>
+        <div class="mode-strip"><span>DOMAIN MODES</span><code>--mode security</code><code>--mode embedded</code><code>--mode robotics</code><code>--mode design</code><code>--mode iot</code><code>--mode sysadmin</code><code>--mode dev</code></div>
+        <p class="command-footnote">These are interactive prompt commands, not shell commands. Some optional capabilities require their external utilities or services. Run <code>sword doctor</code> to diagnose your local setup; type <code>/help</code> in SwordCLI for the live reference.</p>
+      </div>
+    </section>
+
     <section class="workflow-section" id="workflow">
       <div class="section-wrap workflow-layout">
         <div class="workflow-intro"><p class="section-kicker">THE WORKFLOW</p><h2>Keep the context.<br><span>Move between modes.</span></h2><p>Start in the terminal, continue in the Workbench, and return to the same session. Your workflow stays connected while execution remains local by default.</p></div>
@@ -126,11 +199,11 @@
     </section>
 
     <section class="final-cta">
-      <div class="section-wrap final-cta-inner"><p class="section-kicker">START BUILDING</p><h2>Make your terminal<br><span>work harder.</span></h2><div class="hero-actions"><a class="button button-primary" href="#install">Install SwordCLI <span>↗</span></a><a class="button button-quiet" href="https://github.com/BayazidHabibSiddikee/Sword-CLI" target="_blank" rel="noopener">View on GitHub <span>↗</span></a></div><p class="final-note">Built for hackers and engineers. Open to everyone.</p></div>
+      <div class="section-wrap final-cta-inner"><p class="section-kicker">START BUILDING</p><h2>Make your terminal<br><span>work harder.</span></h2><div class="hero-actions"><a class="button button-primary" href="#install">Install SwordCLI <span>↗</span></a><a class="button button-quiet" href="https://github.com/BayazidHabibSiddikee/Sword-CLI" target="_blank" rel="noopener">View on GitHub <span>↗</span></a></div><p class="final-note">Built for hackers and engineers. Open to everyone.</p><a class="support-link" href="https://swordhall.tech/#fund" target="_blank" rel="noopener">Support independent development <span>↗</span></a></div>
     </section>
   </main>
 
-  <footer class="footer"><div class="section-wrap footer-inner"><a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt=""><span>Sword<span class="brand-accent">CLI</span></span></a><p>Part of <a href="https://swordhall.tech/">Sword Hall</a> · Open source under MIT</p><div><a href="https://github.com/BayazidHabibSiddikee/Sword-CLI">GitHub</a><a href="https://github.com/BayazidHabibSiddikee/Sword-CLI/issues">Issues</a><a href="https://swordhall.tech/support/?product=swordcli">Support</a></div></div></footer>
+  <footer class="footer"><div class="section-wrap footer-inner"><a class="brand" href="/"><img src="/favicon.svg" width="30" height="30" alt=""><span>Sword<span class="brand-accent">CLI</span></span></a><p>Part of <a href="https://swordhall.tech/">Sword Hall</a> · Open source under MIT</p><div><a href="https://github.com/BayazidHabibSiddikee/Sword-CLI">GitHub</a><a href="https://github.com/BayazidHabibSiddikee/Sword-CLI/issues">Issues</a><a href="https://swordhall.tech/support/?product=swordcli">Support</a><a href="https://swordhall.tech/#fund">Donate / Builder’s Fund</a></div></div></footer>
 
   <script>
     const copyButton = document.getElementById('copyCommand');
