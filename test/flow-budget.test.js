@@ -24,7 +24,7 @@ import { PLACEHOLDER_MARK, isPlaceholder } from '../cli/historyArchive.js';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
 const run = promisify(execFile);
-const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = process.platform === 'linux' && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 const answer = content => ({ choices: [{ message: { role: 'assistant', content } }] });
 const NOTICE = '[Context limit reached — oldest turns dropped. Use /status to see the current budget.]';
 
@@ -243,9 +243,7 @@ test('archiving keeps the placeholder stub so a resumed session is honest', asyn
 // ── PTY helper (same pattern as test/tui-persistence.test.js) ─────────────────
 class Repl {
   constructor(opts = {}) {
-    this.child = spawn('script', process.platform === 'darwin'
-      ? ['-q', '/dev/null', process.execPath, CLI]
-      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
+    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd: opts.cwd,
       env: { ...process.env, SWORD_BUDGET_TOKENS: '', ...(opts.env || {}) },
       stdio: ['pipe', 'pipe', 'pipe']
