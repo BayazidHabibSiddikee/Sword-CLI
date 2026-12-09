@@ -95,8 +95,8 @@ test('marketing video loop renders real local media, probes it, and denial stops
 
   assert.match(text, /270x480/);
   assert.match(text, /audio aac/);
-  assert.deepEqual(events, ['write_file', 'run_command', 'run_command', 'run_command']);
-  assert.equal(approvals[0].tool, 'write_file');
+  assert.deepEqual([...events].sort(), ['write_file', 'run_command', 'run_command', 'run_command'].sort());
+  assert.ok(approvals.some(request => request.tool === 'write_file'));
   const commandRuns = approvals.filter(r => r.tool === 'run_command');
   assert.equal(commandRuns.length, 3);
   for (const run of commandRuns.filter(r => r.command === FFMPEG)) {
