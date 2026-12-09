@@ -93,7 +93,7 @@ Docker Engine and the Docker Compose plugin are required only for the optional c
 ### Linux native installation
 
 ```sh
-bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/v0.2.1-rc1/scripts/install.sh)
+curl -fsSL https://cli.swordhall.tech/install | bash
 ```
 
 The native installation provides the CLI/TUI and companion workspace without requiring Docker.

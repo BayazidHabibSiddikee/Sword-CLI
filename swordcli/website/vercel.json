@@ -1,5 +1,35 @@
 {
+  "headers": [
+    {
+      "source": "/install",
+      "headers": [
+        {
+          "key": "Content-Type",
+          "value": "text/plain; charset=utf-8"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300, must-revalidate"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    }
+  ],
   "redirects": [
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "swordcli.swordhall.tech"
+        }
+      ],
+      "destination": "https://cli.swordhall.tech/:path*",
+      "permanent": true
+    },
     {
       "source": "/support.html",
       "destination": "https://swordhall.tech/support/?product=swordcli",
