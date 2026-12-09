@@ -141,14 +141,34 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     const full = resolve(root, input);
     const rel = relative(root, full);
     if (rel === '..' || rel.startsWith(`..${sep}`)) throw new Error('Path outside project');
-    // On macOS, /tmp is a symlink to /private/tmp. Resolve both sides so the
-    // canonical comparison never fails on symlinked system temp directories.
-    const comparable = value => process.platform === 'win32' ? value.replace(/[\\/]+$/, '').toLowerCase() : value;
-    const canonicalRoot = await realpath(root).catch(() => root);
-    const canonicalFull = await realpath(full).catch(() => full);
-    // Confirm the resolved full path is still inside the resolved root
-    const canonicalRel = relative(canonicalRoot, canonicalFull);
-    if (comparable(canonicalRel).startsWith('..')) throw new Error('Path outside project');
+    // Resolve the nearest existing ancestor as well as the project root. On macOS,
+    // mkdtemp() may return /var/... while realpath() returns /private/var/... .
+    // A new target does not exist yet, so realpath(target) alone cannot normalize it.
+    const canonicalize = async value => {
+      let candidate = value;
+      const suffix = [];
+      while (true) {
+        try {
+          const resolved = await realpath(candidate);
+          return resolve(resolved, ...suffix.reverse());
+        } catch (error) {
+          if (error.code !== 'ENOENT' && error.code !== 'ENOTDIR') throw error;
+          const parent = dirname(candidate);
+          if (parent === candidate) throw error;
+          suffix.push(candidate.slice(parent.length + 1));
+          candidate = parent;
+        }
+      }
+    };
+    const comparable = value => process.platform === 'win32'
+      ? value.replace(/[\\/]+$/, '').toLowerCase()
+      : value;
+    const canonicalRoot = await canonicalize(root);
+    const canonicalFull = await canonicalize(full);
+    const canonicalRel = comparable(relative(canonicalRoot, canonicalFull));
+    if (canonicalRel === '..' || canonicalRel.startsWith('..' + sep) || isAbsolute(canonicalRel)) {
+      throw new Error('Path outside project');
+    }
     let current = root;
     for (const part of rel.split(sep).filter(Boolean)) {
       if (blocked(part)) throw new Error('Protected path');
