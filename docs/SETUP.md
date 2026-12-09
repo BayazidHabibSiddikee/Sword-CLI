@@ -13,7 +13,21 @@
 | ffmpeg + ffprobe | recent | Required for video-editing tools |
 | espeak-ng | recent | Required for generated voice notifications |
 
-## Quick install (Linux)\n\nThe recommended native installation uses the official SwordCLI installer hosted on the product domain. It installs the CLI/TUI and local Workbench; Docker is not required.\n\n```bash\ncurl -fsSL https://cli.swordhall.tech/install | bash\n```\n\nThe installer requires Git, Node.js 22 or newer, and npm. Some systems may need Python 3, `make`, and a C/C++ compiler for native dependencies. It creates a local encryption key for the companion service and starts the Workbench for provider setup.\n\nFor updates, diagnostics, and removal, use the installed installer at `~/.sword-cli/scripts/install.sh` with `--update`, `--doctor`, or `--uninstall`.\n\n## Manual source installation\n\n### 1. Clone and install
+## Quick install (Linux)
+
+The recommended native installation uses the official SwordCLI installer hosted on the product domain. It installs the CLI/TUI and local Workbench; Docker is not required.
+
+```bash
+curl -fsSL https://cli.swordhall.tech/install | bash
+```
+
+The installer requires Git, Node.js 22 or newer, and npm. Some systems may need Python 3, `make`, and a C/C++ compiler for native dependencies. It creates a local encryption key for the companion service and starts the Workbench for provider setup.
+
+For updates, diagnostics, and removal, use the installed installer at `~/.sword-cli/scripts/install.sh` with `--update`, `--doctor`, or `--uninstall`.
+
+## Manual source installation
+
+### 1. Clone and install
 
 ```bash
 # On Windows, enable long Git paths before cloning (PowerShell):
