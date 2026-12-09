@@ -12,7 +12,7 @@ import { tmpdir } from 'node:os';
 import { existsSync, readFileSync } from 'node:fs';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
-const hasPty = spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
+const hasPty = process.platform === 'linux' && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function mockProvider(t) {
   const server = createServer(async (req, res) => {
@@ -38,9 +38,7 @@ async function mockProvider(t) {
 
 class ReplSession {
   constructor(base, cwd) {
-    this.child = spawn('script', process.platform === 'darwin'
-      ? ['-q', '/dev/null', process.execPath, CLI]
-      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
+    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd,
       env: {
         ...process.env,
