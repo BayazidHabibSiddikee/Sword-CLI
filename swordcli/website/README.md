@@ -7,15 +7,15 @@ This directory contains the public SwordCLI product website and the hosted nativ
 - Product page: `index.html`
 - Styles: `styles.css`
 - Central support portal: https://swordhall.tech/support/
-- Legacy `support.html` URL permanently redirects to the central portal.
+- The legacy `swordcli.swordhall.tech` hostname permanently redirects to the new product domain, preserving paths.
 
 ## Vercel
 
-The Git-connected Vercel project must use `swordcli/website` as its root directory. No build step is required; this is a static HTML/CSS/JS site.
+The Git-connected Vercel project uses `swordcli/website` as its root directory. No build step is required; this is a static HTML/CSS/JS site.
 
-The extensionless `install` file is a mirror of `scripts/install.sh`. Keep both files in sync whenever the installer changes. `vercel.json` sets the install response content type to `text/plain` and a short cache lifetime so installer updates propagate quickly.
+The extensionless `install` file mirrors `scripts/install.sh`. Keep both files in sync whenever the installer changes. `vercel.json` serves the install response as `text/plain` with a short cache lifetime so installer updates propagate quickly.
 
-The previous `swordcli.swordhall.tech` hostname should remain attached until `cli.swordhall.tech` is verified and the new deployment is confirmed. Then configure the old hostname as a permanent redirect to `https://cli.swordhall.tech`.
+The old hostname remains attached to the same Vercel project and is redirected at the edge to `https://cli.swordhall.tech` after the new domain is verified.
 
 The React companion dashboard is a separate local-first application in `swordcli/client` and is not this static site.
 
