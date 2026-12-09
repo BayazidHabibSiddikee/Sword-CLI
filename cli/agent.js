@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename, lstat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
@@ -332,7 +332,8 @@ export async function loadSession(cwd, name) {
     // Migration: v1 had no version field — treat as v1, upgrade on next save.
     const version = typeof data.version === 'number' ? data.version : 1;
     if (version > SESSION_VERSION) throw new Error(`Session version ${version} is newer than this SwordCLI build (supports up to v${SESSION_VERSION}). Update SwordCLI first.`);
-    if (data.cwd !== cwd || !Array.isArray(data.messages) || data.messages.some(m => !['user', 'assistant', 'tool'].includes(m.role))) throw new Error('Invalid session');
+    const [storedCwd, activeCwd] = await Promise.all([realpath(data.cwd).catch(() => data.cwd), realpath(cwd).catch(() => cwd)]);
+    if (storedCwd !== activeCwd || !Array.isArray(data.messages) || data.messages.some(m => !['user', 'assistant', 'tool'].includes(m.role))) throw new Error('Invalid session');
     return data.messages;
   } catch (error) { if (error.code === 'ENOENT') return []; throw error; }
 }
