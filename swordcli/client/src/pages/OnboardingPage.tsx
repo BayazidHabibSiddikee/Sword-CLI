@@ -104,7 +104,7 @@ export default function OnboardingPage() {
           <Button onClick={() => navigate('/keys')}>
             {hasProvider ? 'Manage providers' : 'Configure provider'} <ArrowRight className="ml-2 size-4" />
           </Button>
-          <a href="https://swordcli.swordhall.tech/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
+          <a href="https://cli.swordhall.tech/" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">
             Setup guide <ExternalLink className="size-3" />
           </a>
         </div>
