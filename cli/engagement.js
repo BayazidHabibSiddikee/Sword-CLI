@@ -48,8 +48,7 @@ export const TECHNIQUES = /** @type {const} */ ([
 function parseCidr(cidr) {
   const [ip, bits] = cidr.split('/');
   if (!ip || bits === undefined) return null;
-  if (!/^\d+$/.test(bits) || !/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) return null;
-  const maskBits = Number(bits);
+  const maskBits = parseInt(bits, 10);
   if (!Number.isInteger(maskBits) || maskBits < 0 || maskBits > 32) return null;
   const octets = ip.split('.').map(Number);
   if (octets.length !== 4 || octets.some(o => !Number.isInteger(o) || o < 0 || o > 255)) return null;
@@ -62,7 +61,6 @@ function parseCidr(cidr) {
 function ipInCidr(ip, cidr) {
   const range = parseCidr(cidr);
   if (!range) return false;
-  if (!/^(?:\d{1,3}\.){3}\d{1,3}$/.test(ip)) return false;
   const octets = ip.split('.').map(Number);
   if (octets.length !== 4 || octets.some(o => !Number.isInteger(o) || o < 0 || o > 255)) return false;
   const addr = (octets[0] << 24 | octets[1] << 16 | octets[2] << 8 | octets[3]) >>> 0;
@@ -70,22 +68,12 @@ function ipInCidr(ip, cidr) {
 }
 
 /** Normalise a target string for scope matching (strip scheme, strip trailing dot/slash). */
-function isCidrTarget(value) {
-  const raw = String(value ?? '').trim();
-  return !/^[a-z][a-z0-9+.-]*:\/\//i.test(raw) && raw.includes('/');
-}
-
 function normaliseTarget(t) {
-  const raw = String(t ?? '').trim();
-  if (!raw) return '';
-  try {
-    const candidate = /^[a-z][a-z0-9+.-]*:\/\//i.test(raw) ? raw : 'https://' + raw;
-    const url = new URL(candidate);
-    if (url.username || url.password) return '';
-    return url.hostname.toLowerCase().replace(/\.$/, '');
-  } catch {
-    return raw.replace(/^https?:\/\//i, '').replace(/\/.*$/, '').replace(/\.$/, '').toLowerCase();
-  }
+  return String(t ?? '').trim()
+    .replace(/^https?:\/\//i, '')
+    .replace(/\/.*$/, '')
+    .replace(/\.$/, '')
+    .toLowerCase();
 }
 
 /**
@@ -95,10 +83,7 @@ function normaliseTarget(t) {
  * @param {string} target — hostname, IP, URL, or CIDR
  * @returns {{ allowed: boolean, reason: string }}
  */
-export function checkScope(engagement, target, technique = 'passive') {
-  if (!engagement?.authRef || !String(engagement.authRef).trim()) return { allowed: false, reason: 'Authorization reference is missing from this engagement' };
-  if (!Array.isArray(engagement.targets) || engagement.targets.length === 0) return { allowed: false, reason: 'Engagement has no allowlisted targets' };
-  if (!TECHNIQUES.includes(technique) || !engagement.permittedTechniques?.includes(technique)) return { allowed: false, reason: 'Requested technique is not permitted by this engagement' };
+export function checkScope(engagement, target) {
   if (engagement.emergencyStop) {
     return { allowed: false, reason: 'Emergency stop is active on this engagement' };
   }
@@ -116,34 +101,26 @@ export function checkScope(engagement, target, technique = 'passive') {
   }
 
   const norm = normaliseTarget(target);
-  if (!norm) return { allowed: false, reason: 'Target is empty or invalid' };
-  for (const [label, value] of [['start', engagement.windowStart], ['end', engagement.windowEnd]]) {
-    if (value && !Number.isFinite(new Date(value).getTime())) return { allowed: false, reason: 'Engagement window ' + label + ' is invalid' };
-  }
 
   // Check exclusions first (deny overrides allow)
   for (const ex of engagement.excludes ?? []) {
-    const isCidrEntry = isCidrTarget(ex);
-    if (isCidrEntry) {
-      if (ipInCidr(norm, ex)) return { allowed: false, reason: `${target} falls within excluded range ${ex}` };
-      continue;
-    }
     const normEx = normaliseTarget(ex);
-    if (normEx && (norm === normEx || norm.endsWith(`.${normEx}`))) {
+    if (norm === normEx || norm.endsWith(`.${normEx}`)) {
       return { allowed: false, reason: `${target} is explicitly excluded from this engagement` };
+    }
+    if (ipInCidr(norm, ex)) {
+      return { allowed: false, reason: `${target} falls within excluded range ${ex}` };
     }
   }
 
   // Check allowlist
   for (const t of engagement.targets ?? []) {
-    const isCidrEntry = isCidrTarget(t);
-    if (isCidrEntry) {
-      if (ipInCidr(norm, t)) return { allowed: true, reason: `${target} is in scope (within CIDR ${t})` };
-      continue;
-    }
     const normT = normaliseTarget(t);
-    if (normT && (norm === normT || norm.endsWith(`.${normT}`))) {
+    if (norm === normT || norm.endsWith(`.${normT}`)) {
       return { allowed: true, reason: `${target} is in scope (matches ${t})` };
+    }
+    if (ipInCidr(norm, t)) {
+      return { allowed: true, reason: `${target} is in scope (within CIDR ${t})` };
     }
   }
 
@@ -174,8 +151,8 @@ export class Engagement extends Mission {
   }
 
   /** True when this target is in scope. Shorthand for checkScope(this, target).allowed. */
-  inScope(target, technique = 'passive') {
-    return checkScope(this, target, technique).allowed;
+  inScope(target) {
+    return checkScope(this, target).allowed;
   }
 
   /** Activate the emergency stop. Saves immediately. */

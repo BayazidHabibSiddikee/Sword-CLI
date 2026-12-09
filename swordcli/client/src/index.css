@@ -94,23 +94,23 @@
 
 .dark {
     /* Obsidian console + electric blue. Not a gray-ified light theme. */
-    --background: oklch(0.075 0.018 255);
-    --foreground: oklch(0.94 0.012 255);
-    --card: oklch(0.105 0.02 255);
-    --card-foreground: oklch(0.94 0.012 255);
-    --popover: oklch(0.105 0.02 255);
-    --popover-foreground: oklch(0.94 0.012 255);
-    --primary: oklch(0.94 0.012 255);
-    --primary-foreground: oklch(0.075 0.018 255);
-    --secondary: oklch(0.15 0.025 255);
-    --secondary-foreground: oklch(0.94 0.012 255);
-    --muted: oklch(0.14 0.02 255);
-    --muted-foreground: oklch(0.63 0.02 255);
-    --accent: oklch(0.17 0.03 255);
-    --accent-foreground: oklch(0.94 0.012 255);
+    --background: oklch(0.085 0 0);
+    --foreground: oklch(0.94 0 0);
+    --card: oklch(0.12 0 0);
+    --card-foreground: oklch(0.94 0 0);
+    --popover: oklch(0.12 0 0);
+    --popover-foreground: oklch(0.94 0 0);
+    --primary: oklch(0.94 0 0);
+    --primary-foreground: oklch(0.085 0 0);
+    --secondary: oklch(0.17 0 0);
+    --secondary-foreground: oklch(0.94 0 0);
+    --muted: oklch(0.15 0 0);
+    --muted-foreground: oklch(0.60 0 0);
+    --accent: oklch(0.17 0 0);
+    --accent-foreground: oklch(0.94 0 0);
     --destructive: oklch(0.65 0.22 24);
-    --border: oklch(1 0.02 255 / 8%);
-    --input: oklch(1 0.02 255 / 12%);
+    --border: oklch(1 0 0 / 7%);
+    --input: oklch(1 0 0 / 11%);
     --ring: oklch(0.65 0.21 250);
     /* Electric blue — same accent as light theme. Obsidian + electric blue
        is the canonical Sword dark visual identity. */
@@ -120,13 +120,13 @@
     --chart-3: oklch(0.55 0 0);
     --chart-4: oklch(0.4 0 0);
     --chart-5: oklch(0.28 0 0);
-    --sidebar: oklch(0.085 0.02 255);
-    --sidebar-foreground: oklch(0.94 0.012 255);
+    --sidebar: oklch(0.09 0 0);
+    --sidebar-foreground: oklch(0.94 0 0);
     --sidebar-primary: oklch(0.70 0.21 250);
     --sidebar-primary-foreground: oklch(0.05 0 0);
-    --sidebar-accent: oklch(0.16 0.03 255);
-    --sidebar-accent-foreground: oklch(0.94 0.012 255);
-    --sidebar-border: oklch(1 0.02 255 / 7%);
+    --sidebar-accent: oklch(0.17 0 0);
+    --sidebar-accent-foreground: oklch(0.94 0 0);
+    --sidebar-border: oklch(1 0 0 / 6%);
     --sidebar-ring: oklch(0.70 0.21 250);
     color-scheme: dark;
 }

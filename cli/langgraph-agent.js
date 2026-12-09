@@ -15,9 +15,10 @@
 // instead of this LangGraph graph. This file stays so the web server (server.js)
 // and any future LangGraph-native paths keep a real implementation to build on.
 
-import { StateGraph, MessagesAnnotation, MemorySaver, START, END } from '@langchain/langgraph';
-import { ChatOpenAI } from '@langchain/openai';
-import { HumanMessage, SystemMessage, AIMessage, ToolMessage } from '@langchain/core/messages';
+import { createRequire } from 'node:module';
+import { randomUUID } from 'node:crypto';
+const require = createRequire(import.meta.url);
+const _require = require;
 const DEFAULT_OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'http://localhost:3001/v1').replace(/\/+$/, '').replace(/\/v1$/, '');
 const DEFAULT_OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 
@@ -73,7 +74,11 @@ async function toolNode(state, config) {
       const args = typeof tc.args === 'string' ? JSON.parse(tc.args) : tc.args;
       let output;
       if (executor && typeof executor === 'function') {
-        output = await executor(tc.name, args);
+        output = await executor(tc.name, args, {
+          sessionId: config?.configurable?.thread_id,
+          requestId: config?.configurable?.request_id,
+          toolCallId: tc.id,
+        });
       } else {
         output = JSON.stringify({ error: `No executor registered for tool: ${tc.name}` });
       }
@@ -126,19 +131,42 @@ export function buildAgent(config = {}) {
   return graph.compile({ checkpointer: new MemorySaver(), maxIterations: 10 });
 }
 
+export function isActiveToolDispatch(context, sessionId, activeRequestIds) {
+  return Boolean(
+    context &&
+    typeof context === 'object' &&
+    !Array.isArray(context) &&
+    context.sessionId === sessionId &&
+    typeof context.requestId === 'string' &&
+    activeRequestIds.has(context.requestId) &&
+    typeof context.toolCallId === 'string' &&
+    context.toolCallId.length > 0 &&
+    context.toolCallId.length <= 256
+  );
+}
+
 // ── Agent class ───────────────────────────────────────────────────────────────
 export class LangGraphAgent {
   constructor(options = {}) {
+    this.threadId = options.threadId || 'default';
+    this.activeRequestIds = new Set();
+    const toolExecutor = options.toolExecutor
+      ? async (name, args, context) => {
+          if (!isActiveToolDispatch(context, this.threadId, this.activeRequestIds)) {
+            throw new Error('Tool execution denied: missing or invalid session approval context');
+          }
+          return options.toolExecutor(name, args, context);
+        }
+      : null;
     this.compiled = buildAgent({
       systemPrompt: options.systemPrompt || '',
       tools: options.tools || [],
       modelName: options.modelName || 'auto',
       maxTokens: options.maxTokens || 4096,
-      toolExecutor: options.toolExecutor || null,
+      toolExecutor,
       provider: options.provider || null,
     });
     this.characterName = options.characterName || 'agent';
-    this.threadId = options.threadId || 'default';
     this.provider = options.provider || null;
   }
 
@@ -148,10 +176,18 @@ export class LangGraphAgent {
 
   /** Run one turn — blocks until final text response */
   async run(userInput) {
-    const result = await this.compiled.invoke(
-      { messages: [new HumanMessage(userInput)] },
-      this.getConfig()
-    );
+    const requestId = randomUUID();
+    this.activeRequestIds.add(requestId);
+    const config = this.getConfig();
+    let result;
+    try {
+      result = await this.compiled.invoke(
+        { messages: [new HumanMessage(userInput)] },
+        { ...config, configurable: { ...config.configurable, request_id: requestId } }
+      );
+    } finally {
+      this.activeRequestIds.delete(requestId);
+    }
     const last = result.messages[result.messages.length - 1];
     return {
       response: last?.content || '(no response)',
@@ -162,14 +198,20 @@ export class LangGraphAgent {
 
   /** Stream: yields { node, data } chunks as they arrive */
   async *stream(userInput) {
+    const requestId = randomUUID();
+    this.activeRequestIds.add(requestId);
     // LangGraph v1.x: stream() returns a Promise that resolves to an async iterator
-    const streamPromise = this.compiled.stream(
-      { messages: [new HumanMessage(userInput)] },
-      this.getConfig()
-    );
-    const streamObj = await streamPromise;
-    for await (const chunk of streamObj) {
-      yield chunk;
+    const config = this.getConfig();
+    try {
+      const streamObj = await this.compiled.stream(
+        { messages: [new HumanMessage(userInput)] },
+        { ...config, configurable: { ...config.configurable, request_id: requestId } }
+      );
+      for await (const chunk of streamObj) {
+        yield chunk;
+      }
+    } finally {
+      this.activeRequestIds.delete(requestId);
     }
   }
 

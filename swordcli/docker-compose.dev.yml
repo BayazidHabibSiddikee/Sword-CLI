@@ -1,0 +1,39 @@
+services:
+  swordcli:
+    image: swordcli:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: development
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: "3553"
+      npm_config_cache: /tmp/npm-cache
+    ports:
+      - "127.0.0.1:${SWORDCLI_DEV_API_PORT:-3553}:3553"
+      - "127.0.0.1:${SWORDCLI_DEV_UI_PORT:-3366}:3366"
+    volumes:
+      - .:/app
+      - swordcli-dev-node-modules:/app/node_modules
+      - swordcli-dev-data:/app/server/data
+      - swordcli-dev-library:/app/data
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=256m
+    init: true
+    stop_grace_period: 35s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: ${SWORDCLI_PIDS_LIMIT:-256}
+    mem_limit: ${SWORDCLI_MEMORY_LIMIT:-1g}
+    cpus: ${SWORDCLI_CPU_LIMIT:-2.0}
+
+volumes:
+  swordcli-dev-node-modules:
+  swordcli-dev-data:
+  swordcli-dev-library:

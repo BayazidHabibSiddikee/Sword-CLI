@@ -1,181 +1,183 @@
 # Contributing to SwordCLI
 
-Thank you for considering a contribution to SwordCLI.
+Thank you for your interest in contributing to SwordCLI! This document provides guidelines for contributing to the project.
 
-## Why this project exists
+## Code of Conduct
 
-SwordCLI aims to give engineers, developers, robotics and embedded-systems builders, researchers, students, makers, system administrators, and ethical hackers a practical AI-powered technical workspace.
+By participating in this project, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
 
-We want to help people understand complex systems, solve engineering and software problems, automate repetitive work, investigate bugs, document knowledge, and build useful tools. Contributions that make the project more reliable, understandable, secure, accessible, and useful for real technical workflows are especially welcome.
+## How to Contribute
 
-You do not need to be an expert to contribute. Clear bug reports, reproducible test cases, documentation improvements, thoughtful questions, and beginner-friendly explanations are valuable contributions.
+### Reporting Bugs
 
-Security-related features and examples must support authorized, responsible work. Do not use SwordCLI or this community to target systems without permission.
+Before submitting a bug report:
+1. Check if the issue already exists in [GitHub Issues](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues)
+2. Use the bug report template
+2. Include:
+   - SwordCLI version (`./sword.mjs --version`)
+   - Operating system and Node.js version
+   - Steps to reproduce
+   - Expected vs actual behavior
+   - Relevant logs/error messages
 
-## Before you start
+### Suggesting Features
 
-- Read the [Code of Conduct](CODE_OF_CONDUCT.md).
-- Check [existing issues](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues) and pull requests to avoid duplicate work.
-- For a substantial feature, open an issue or discussion first so the approach can be agreed before you invest significant time.
-- Never include API keys, tokens, passwords, private keys, personal data, or real customer information in commits, issues, logs, or tests.
+Feature requests are welcome! Please:
+1. Check if the feature already exists or is planned
+2. Describe the problem you're trying to solve
+3. Explain why this feature would be useful
+4. Consider implementation complexity
 
-## Ways to contribute
+### Pull Requests
 
-### Report a bug
+1. **Fork** the repository
+2. **Create a branch**: `git checkout -b feature/your-feature-name`
+3. **Make changes** with clear, focused commits
+3. **Run tests**: `npm test` (must pass)
+4. **Update documentation** if needed
+5. **Submit PR** with a clear description
 
-When opening an issue, include:
-
-1. A short, descriptive title.
-2. SwordCLI version or commit.
-3. Operating system and Node.js version.
-4. Exact steps to reproduce the problem.
-5. Expected behavior and actual behavior.
-6. Relevant, redacted logs or error messages.
-7. Whether the issue is consistent or intermittent.
-
-Search existing issues first and use the repository's issue template when one is available.
-
-### Suggest an improvement
-
-Describe the problem before prescribing a solution. Explain who benefits (for example, embedded developers, robotics builders, software engineers, or security researchers), the expected workflow, and any trade-offs or compatibility concerns.
-
-### Contribute code or documentation
-
-Good starting points include:
-
-- Bug fixes and regression tests.
-- CLI and TUI usability, accessibility, and cross-platform compatibility.
-- Provider integrations and reliable model streaming.
-- MCP, tool, and agent workflows.
-- Local knowledge retrieval, session handling, and data safety.
-- Engineering-oriented workflows for coding, electronics, embedded systems, robotics, and automation.
-- Defensive security tooling and responsible-use safeguards.
-- Installation, troubleshooting, architecture, and beginner-friendly documentation.
-
-## Development setup
-
-SwordCLI requires Node.js 22 or newer and Git.
+## Development Setup
 
 ```bash
+# Clone and install
 git clone https://github.com/BayazidHabibSiddikee/Sword-CLI.git
-cd Sword-CLI
+cd character-flow
+npm install --prefix swordcli
 
-# Install root dependencies
-npm install
-
-# Install companion server and web client dependencies
-npm install --prefix swordcli/server
-npm install --prefix swordcli/client
-
-# Build the web client
-npm run build --prefix swordcli/client
-```
-
-Run the CLI directly during development:
-
-```bash
-node cli/flow.js
-```
-
-Run the full root test suite:
-
-```bash
+# Run tests
 npm test
+
+# Run CLI directly
+node cli/flow.js --prompt "hello"
+
+# Run with live reload (for development)
+node --watch cli/flow.js --prompt "test"
 ```
 
-Run one test file:
+## Code Style
+
+- **TypeScript** for `swordcli/` (run `npm run lint` in `swordcli/`)
+- **ES Modules** throughout (`.mjs` or `"type": "module"`)
+- **ESLint** + **Prettier** (run `npm run lint` and `npm run format`)
+- **Tests**: Write tests for new features in `test/`
+
+### Code Conventions
+
+- **Async/await** over callbacks
+- **Explicit error handling** — no silent failures
+- **Immutability** — prefer `const`, avoid mutation
+- **Pure functions** where possible
+- **Explicit types** in JSDoc for complex functions
+- **No magic numbers** — use named constants
+
+### Commit Messages
+
+Follow [Conventional Commits](https://www.conventionalcommits.org/):
+
+```
+feat: add new tool for downloading books
+fix: fix memory leak in RAG engine
+docs: update README with new tool docs
+test: add tests for download_book tool
+refactor: extract routine logic to cli/routines.js
+```
+
+## Testing
 
 ```bash
-node --experimental-test-module-mocks --test --test-reporter=spec test/tui-persistence.test.js
+# Run all tests
+npm test
+
+# Run specific test file
+node --test test/cli-tools.test.js
+
+# Run with coverage
+npm run test:coverage
+
+# Run specific test pattern
+node --test test/routines.test.js
 ```
 
-Some terminal-interaction tests require a real pseudo-terminal and may be skipped in CI or environments without the required `script` utility. Do not remove or weaken a test merely to make the suite pass; investigate and document the underlying cause.
+### Writing Tests
 
-## Pull request workflow
+- Place tests in `test/` directory
+- Use Node.js built-in `test` module
+- Use `assert` from `node:assert/strict`
+- Mock external dependencies (no network in tests)
+- Test both success and error paths
+- Test edge cases and error conditions
 
-1. Fork the repository.
-2. Create a focused branch:
+Example test structure:
+```javascript
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { myFunction } from '../cli/myModule.js';
 
-   ```bash
-   git checkout -b fix/short-description
-   ```
-
-3. Make the smallest coherent change that solves the problem.
-4. Add or update tests for behavior changes.
-5. Run the relevant tests and builds.
-6. Update documentation when user-facing behavior changes.
-7. Review your diff for unrelated changes, generated files, debug output, and secrets.
-8. Push your branch and open a pull request against `main`.
-
-A pull request should explain:
-
-- What problem it solves.
-- Why the chosen approach is appropriate.
-- How it was tested, including commands and results.
-- Any limitations, compatibility effects, or follow-up work.
-
-Keep pull requests focused. If a change is large, discuss the design before submitting it.
-
-## Code and design guidelines
-
-- Prefer readable, maintainable code over clever shortcuts.
-- Preserve existing behavior unless the change explicitly intends to alter it.
-- Avoid unrelated refactors in bug-fix pull requests.
-- Handle errors explicitly; do not hide failures behind empty success responses.
-- Validate paths, inputs, and external data at trust boundaries.
-- Keep secrets out of source code, fixtures, logs, and documentation.
-- Use asynchronous APIs consistently where appropriate.
-- Add comments to explain non-obvious decisions, not to restate the code.
-- Keep user-facing messages actionable and understandable to beginners.
-- Consider Linux, Windows, and macOS behavior when changing platform-sensitive code.
-- For security-sensitive changes, include negative tests and explain the threat model.
-
-Follow the formatting and conventions already used in the area you are changing. Avoid introducing a new formatter or broad style rewrite without discussion.
-
-## Testing expectations
-
-- Add a regression test for every bug fix when practical.
-- Test both successful and failure paths.
-- Keep tests deterministic and offline where possible.
-- Mock external services rather than relying on live APIs.
-- Do not weaken assertions, add arbitrary delays, or skip tests just to obtain a green result.
-- Run the narrow test first, then the broader relevant suite.
-- Report any test that could not be run and why.
-
-## Commit messages
-
-Use clear, focused commit messages. Conventional Commits are encouraged:
-
-```text
-feat: add provider health command
-fix: keep the prompt active after a completed turn
-docs: explain local setup on Linux
-test: cover Ctrl+D session shutdown
-refactor: isolate session persistence logic
+test('myFunction handles edge case', () => {
+  const result = myFunction('input');
+  assert.equal(result, 'expected');
+});
 ```
 
-## Responsible security research
+## Project Structure
 
-Only test systems you own or have explicit permission to assess. Respect the agreed scope, rate limits, and rules of engagement. Do not submit live credentials, exploit payloads against third-party systems, private data, or unredacted vulnerability details in public issues.
+```
+character-flow/
+├── cli/                    # Main CLI agent
+│   ├── flow.js            # Main entry (REPL, sessions, approvals)
+│   ├── agent.js           # Turn loop, provider config, streaming
+│   ├── tools.js           # All tool definitions + execution logic
+│   ├── prompts.js         # System prompts, personas
+│   ├── routines.js        # Standing scheduled tasks
+│   ├── mcpManage.js       # MCP server management
+│   └── ... (other modules)
+├── swordcli/              # Main API server + web UI (TypeScript)
+├── sword-server/          # Minimal plain-node API (fallback)
+├── test/                  # Test files
+├── docs/                  # Architecture docs
+└── vendor/                # Vendored skills
+```
 
-For a suspected vulnerability in SwordCLI itself, avoid publishing exploit details or secrets in a public issue. Contact the maintainer privately through the [maintainer's GitHub profile](https://github.com/BayazidHabibSiddikee) and provide enough information to reproduce and remediate the issue safely.
+## Adding New Tools
 
-## Project layout
+1. Add tool definition to `cli/tools.js` `toolDefinitions` array
+2. Implement execution logic in `run()` function
+3. Add to `BUILTIN_TOOL_NAMES` in `cli/mcpConfig.js`
+4. Add tests in `test/`
+4. Update documentation in `README.md`
+5. Run `npm test` to verify
 
-The repository is organized around the following areas (paths may evolve as the project develops):
+## Tool Design Principles
 
-- `cli/` — main command-line agent and terminal experience.
-- `swordcli/server/` — companion API server.
-- `swordcli/client/` — companion web interface.
-- `sword-server/` — lightweight server components.
-- `test/` — automated tests.
-- `docs/` — architecture and project documentation.
-- `scripts/` — installation, maintenance, and development scripts.
+- **Explicit approval** — mutations require user approval
+- **Idempotency** — safe to retry
+- **Bounded output** — truncate large outputs
+- **Read-before-write** — enforce reading before editing
+- **Graceful degradation** — return `{ error }` instead of throwing
+- **No silent failures** — explicit errors over silent failures
 
-## Questions
+## Documentation
 
-- Open a [GitHub Discussion](https://github.com/BayazidHabibSiddikee/Sword-CLI/discussions) for questions and design conversations.
-- Open an [Issue](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues) for reproducible bugs and actionable feature requests.
-- Read the [README](README.md) for the project overview and setup instructions.
+- Update `README.md` for user-facing changes
+- Update `docs/` for architecture changes
+- Add JSDoc comments for public APIs
+- Update `--help` text for CLI changes
 
-Thank you for helping make SwordCLI more useful for the people who build, study, repair, and secure technology.
+## Release Process
+
+1. Update version in `package.json`
+2. Update `CHANGELOG.md`
+3. Create git tag: `git tag vX.Y.Z`
+4. Push tag: `git push origin vX.Y.Z`
+5. GitHub Actions will build and publish
+
+## Questions?
+
+- Open a [GitHub Discussion](https://github.com/BayazidHabibSiddikee/Sword-CLI/discussions)
+- Check existing [Issues](https://github.com/BayazidHabibSiddikee/Sword-CLI/issues)
+- Read the [Architecture Docs](docs/)
+
+---
+
+Thank you for contributing to SwordCLI! 🚀

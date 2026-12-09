@@ -67,6 +67,7 @@ describe('agent loop (stub LLM)', () => {
       userMessage: 'make out.txt',
       signal: new AbortController().signal,
       onEvent: (ev) => events.push(ev),
+      approveTool: async () => true,
       includeMcp: false,
       llm,
     });
@@ -112,6 +113,7 @@ describe('agent loop (stub LLM)', () => {
     const summary = await runAgentTurn({
       session, userMessage: 'loop', signal: new AbortController().signal,
       onEvent: (ev) => events.push(ev), includeMcp: false, llm,
+      approveTool: async () => true,
     });
 
     expect(summary).not.toBeNull();
@@ -134,6 +136,7 @@ describe('agent loop (stub LLM)', () => {
     const summary = await runAgentTurn({
       session, userMessage: 'try to escape', signal: new AbortController().signal,
       onEvent: (ev) => events.push(ev), includeMcp: false, llm,
+      approveTool: async () => true,
     });
 
     expect(summary).not.toBeNull();
@@ -164,6 +167,31 @@ describe('agent loop (stub LLM)', () => {
     expect(row).toBeDefined();
     const parsed = JSON.parse(row!.tool_calls);
     expect(parsed[0].function.name).toBe('list_dir');
+  });
+
+  it('does not execute a mutating tool unless the approval callback grants it', async () => {
+    const sessionId = 'loop-approval-denied';
+    seedSession(sessionId, workdir);
+    const session = getDb().prepare('SELECT * FROM agent_sessions WHERE id = ?').get(sessionId) as AgentSessionRow;
+    const target = path.join(workdir, 'denied.txt');
+    const events: AgentSseEvent[] = [];
+
+    await runAgentTurn({
+      session,
+      userMessage: 'write denied.txt',
+      signal: new AbortController().signal,
+      onEvent: (ev) => events.push(ev),
+      approveTool: async () => false,
+      includeMcp: false,
+      llm: makeLlm([
+        done('', [toolCall('denied_call', 'write_file', { path: 'denied.txt', content: 'must not exist' })]),
+        done('The write was denied.', []),
+      ]),
+    });
+
+    expect(fs.existsSync(target)).toBe(false);
+    const result = events.find((event) => event.type === 'tool_result');
+    expect(result).toMatchObject({ type: 'tool_result', ok: false });
   });
 
   it('exposes defaultLlmRunner as the router-backed delegation', () => {

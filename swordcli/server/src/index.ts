@@ -3,9 +3,9 @@ import './env.js';
 import { createApp } from './app.js';
 import { initDb } from './db/index.js';
 import { startHealthChecker, stopHealthChecker } from './services/health.js';
-import { assertRemoteBindSafety } from './middleware/auth.js';
 import { startCatalogSync, stopCatalogSync } from './services/catalog-sync.js';
-import { startCronScheduler, stopCronScheduler } from './routes/cron.js';
+import { startCronScheduler, stopCronScheduler } from './services/cron-scheduler.js';
+import { recoverInterruptedSecurityScans } from './services/security-tools.js';
 
 const PORT = process.env.PORT ?? 3553;
 // Dual-stack ('::') by default so the dashboard is reachable over both IPv4
@@ -14,8 +14,8 @@ const PORT = process.env.PORT ?? 3553;
 const HOST = process.env.HOST ?? '127.0.0.1';
 
 async function main() {
-  assertRemoteBindSafety(HOST, process.env);
   initDb();
+  recoverInterruptedSecurityScans();
   const app = createApp();
 
   // Express invokes this listen callback on ERROR as well as on success (see

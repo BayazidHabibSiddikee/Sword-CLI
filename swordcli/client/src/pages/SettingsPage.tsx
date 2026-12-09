@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Save, TestTube, Bot, Copy, Trash2 } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
@@ -27,6 +27,15 @@ interface DeviceToken {
   prefix: string
   created_at: string
   last_used_at: string | null
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  bookDownload: { defaultDir: './books', defaultSource: 'all', defaultFormat: 'text' },
+  smtp: { host: '', port: 587, user: '', pass: '', secure: false },
+  imap: { host: '', port: 993, user: '', pass: '', tls: true },
+  telegram: { botToken: '', chatId: '' },
+  routines: { defaultSchedule: 'daily', defaultCwd: '.' },
+  bookmarks: { autoArchive: true, maxAgeDays: 30 },
 }
 
 function DeviceTokensPanel() {
@@ -165,14 +174,7 @@ function testTelegram(config: Settings['telegram']): Promise<{ ok: boolean; mess
 }
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<Settings>({
-    bookDownload: { defaultDir: './books', defaultSource: 'all', defaultFormat: 'text' },
-    smtp: { host: '', port: 587, user: '', pass: '', secure: false },
-    imap: { host: '', port: 993, user: '', pass: '', tls: true },
-    telegram: { botToken: '', chatId: '' },
-    routines: { defaultSchedule: 'daily', defaultCwd: '.' },
-    bookmarks: { autoArchive: true, maxAgeDays: 30 },
-  })
+  const [settingsDraft, setSettingsDraft] = useState<Settings | null>(null)
   const [activeTab, setActiveTab] = useState<string>('integrations')
   const [saving, setSaving] = useState(false)
   const [testResult, setTestResult] = useState<{ ok: boolean; message: string } | null>(null)
@@ -183,13 +185,7 @@ export default function SettingsPage() {
     queryFn: loadSettings,
     initialData: undefined,
   })
-
-  // Load initial settings
-  useEffect(() => {
-    if (settingsData) {
-      setSettings(prev => ({ ...prev, ...settingsData }))
-    }
-  }, [settingsData])
+  const settings = settingsDraft ?? { ...DEFAULT_SETTINGS, ...settingsData }
 
   const saveMut = useMutation({
     mutationFn: saveSettings,
@@ -225,7 +221,10 @@ export default function SettingsPage() {
   }
 
   const handleChange = <K extends keyof Settings>(section: K, key: keyof NonNullable<Settings[K]>, value: unknown) => {
-    setSettings(prev => ({ ...prev, [section]: { ...(prev[section] || {}), [key]: value } }))
+    setSettingsDraft(prev => {
+      const current = prev ?? { ...DEFAULT_SETTINGS, ...settingsData }
+      return { ...current, [section]: { ...(current[section] || {}), [key]: value } }
+    })
   }
 
   const tabs = [
@@ -475,7 +474,7 @@ export default function SettingsPage() {
       </div>
 
       <div className="flex justify-end gap-2 pt-4 border-t">
-        <Button variant="outline" onClick={() => setSettings({ ...settings })}>Reset</Button>
+        <Button variant="outline" onClick={() => setSettingsDraft(null)}>Reset</Button>
         <Button onClick={handleSave} disabled={saving}>
           <Save className="mr-2 h-4 w-4" />
           {saving ? 'Saving…' : saved ? 'Saved!' : 'Save Settings'}

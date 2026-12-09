@@ -115,8 +115,3 @@ No security or hardware adapter is production-ready until it has:
 6. fixture-based tests;
 7. usage and safety documentation;
 8. a clear statement of limitations.
-
-
-## 10. Local source-code audit
-
-The built-in `/code-audit` command is a read-only local inspection workflow. It does not require a remote security engagement because it does not connect to or test a remote target. Its output remains a separate heuristic report and must not be marked as an authorized penetration-test finding. See [LOCAL_CODE_AUDIT.md](./LOCAL_CODE_AUDIT.md) for supported checks, bounds, redaction behavior, and limitations.

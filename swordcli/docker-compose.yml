@@ -1,33 +1,53 @@
 services:
   swordcli:
-    image: ghcr.io/tashfeenahmed/swordcli:latest
+    image: ${SWORDCLI_IMAGE:-swordcli:local}
     build:
       context: .
       dockerfile: Dockerfile
+      target: runtime
     env_file:
-      - .env
+      - path: ./.env
+        required: false
     environment:
       NODE_ENV: production
-      PORT: 3553
-    # Bound to localhost by default — SwordCLI is single-user and must not be
-    # exposed to the internet. Set HOST_BIND=0.0.0.0 to reach it from your LAN.
+      HOST: 0.0.0.0
+      PORT: "3553"
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Set ENCRYPTION_KEY in the shell or .env}
     ports:
-      - "${HOST_BIND:-127.0.0.1}:${PORT:-3553}:3553"
+      - "127.0.0.1:${SWORDCLI_PORT:-3553}:3553"
     volumes:
       - swordcli-data:/app/server/data
+      - swordcli-library:/app/data
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    init: true
     restart: unless-stopped
+    stop_grace_period: 35s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: ${SWORDCLI_PIDS_LIMIT:-256}
+    mem_limit: ${SWORDCLI_MEMORY_LIMIT:-1g}
+    cpus: ${SWORDCLI_CPU_LIMIT:-2.0}
     healthcheck:
       test:
-        [
-          "CMD",
-          "node",
-          "-e",
-          "fetch('http://127.0.0.1:3553/api/ping').then((res) => { if (!res.ok) process.exit(1); }).catch(() => process.exit(1));"
-        ]
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3553/api/ping').then((r) => { if (!r.ok) process.exit(1); }).catch(() => process.exit(1));"
       interval: 30s
       timeout: 5s
       start_period: 15s
       retries: 3
+    networks:
+      - swordcli-egress
 
 volumes:
   swordcli-data:
+  swordcli-library:
+
+networks:
+  swordcli-egress:
+    driver: bridge

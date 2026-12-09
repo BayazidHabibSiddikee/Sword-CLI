@@ -1,6 +1,6 @@
 # SwordCLI — Setup Guide
 
-> Release target: source-based platform preview on Windows, macOS, and Linux with Node.js 22+. The cross-platform workflow installs root dependencies and runs the root test suite on all three operating systems. The companion API/web production build and full-stack startup smoke currently run on Linux only; a passing root test matrix does not prove every optional integration is supported on every OS. The separate Electron desktop shell is not a supported installer in this source release.
+> Release target: complete source-based platform preview on Windows, macOS, and Linux with Node.js 22+. The Platform Compatibility workflow tests clean installs, test suites, production builds, and startup on all three operating systems. Do not treat the separate Electron desktop shell as a supported installer in this source release.
 
 ## Requirements
 
@@ -31,19 +31,6 @@ npm ci --prefix sword-server
 npm ci --prefix swordcli
 ```
 
-### Windows native build tools
-
-The current server dependency set includes native SQLite addons. On Windows, install **Visual Studio 2022 Build Tools** with the **Desktop development with C++** workload and Python 3.12 before running `npm ci` if npm reports a `node-gyp` / Visual Studio build error. The Windows CI job is pinned to the Windows Server 2022 image so it uses the stable Visual Studio 2022 toolchain rather than a preview compiler.
-
-Run the PowerShell installer from an elevated or normal user PowerShell session (administrator rights are not required for a per-user install):
-
-```powershell
-Set-ExecutionPolicy -Scope Process Bypass
-.\\scripts\\install.ps1
-```
-
-The installer uses the repository's npm workspace root so the shared package is linked correctly, checks native command exit codes, builds the companion API and web client, and then installs the minimal backend.
-
 ## 2. Make `sword` available globally
 
 ```bash
@@ -53,27 +40,48 @@ sword --version    # should print 1.0.0
 
 `npm link` registers the `sword` command with npm's global prefix. On Windows, restart PowerShell if the command is not yet on PATH; check `npm config get prefix` and add that directory to PATH if necessary.
 
-## 3. Start the complete local platform
+## 3. Start the local platform and complete first-run setup
+
+The Linux/macOS installer starts the companion API and Workbench, then attempts to open the local setup page in your browser. The browser launch is optional: on a headless or SSH host, use the printed URL or create an SSH tunnel.
+
+For a manual source install:
 
 ```bash
-node sword.mjs up # builds the companion workspace if needed, then starts production services
+node sword.mjs up
 node sword.mjs status
 node sword.mjs doctor
 ```
 
-Open **http://localhost:3553** in your browser. Use the web workbench to configure the companion platform's providers, agents/personas, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. Use the TUI (`sword` or `sword tui`) to direct agents and execute work. MCP servers configured in the web UI are shared with the TUI. Agent profiles, knowledge/documents, and skills are not yet fully unified; see [Platform Guide](PLATFORM_GUIDE.md) for the exact boundaries.
+Open **http://127.0.0.1:3553/**. A fresh installation is routed to the first-run setup guide until at least one enabled provider passes a health check. In the Workbench:
 
-## 4. Run without the full stack
+1. Open **Configure provider** and add an API key, a supported keyless provider, or a custom OpenAI-compatible endpoint.
+2. Return to setup and select **Test providers**.
+3. Confirm that at least one provider reports **Healthy**.
+4. Then launch the agent with `sword` (or `sword tui`).
 
-`sword` works without any background services — it falls back to the g4f free provider for chat, but loses tool support (file read/write, shell commands). For full tool support you need at least `sword-server` running:
+Provider credentials are saved by the companion API and encrypted at rest. Web UI and TUI use the same local provider configuration; do not add the same key to a second CLI configuration file. The Workbench stays bound to loopback by default. Do not expose it directly to the public internet.
+
+The Workbench also manages models, documents and knowledge, APIs, MCP servers, skills, integrations, and projects. MCP servers configured in the web UI are shared with the TUI. Agent profiles, knowledge/documents, and skills are not yet fully unified; see [Platform Guide](PLATFORM_GUIDE.md) for the exact boundaries.
+
+For SSH access, run this on your local computer:
 
 ```bash
-sword --mode dev "explain this codebase"   # starts the local services automatically
+ssh -L 3553:127.0.0.1:3553 user@host
 ```
 
-## 5. Configure a provider (optional but recommended)
+Then open **http://127.0.0.1:3553/** locally.
 
-Add an API key in the web UI at **http://localhost:3553/api/keys**, or set env vars:
+## 4. Run the agent
+
+The agent requires a working provider. If no enabled provider has passed its health check, `sword` and `sword tui` direct you back to the Workbench instead of starting a chat-only session with no usable tools.
+
+```bash
+sword --mode dev "explain this codebase"
+```
+
+## 5. Configure a provider (required unless using an external endpoint)
+
+Add a provider in the Workbench at **http://127.0.0.1:3553/keys**. Use **Get API key** beside a provider to open its official key-management page. You can also set environment variables for an external OpenAI-compatible endpoint:
 
 ```bash
 # macOS / Linux:
@@ -120,20 +128,6 @@ sword --mode sysadmin    # Linux admin: docker, kubectl, ansible
 sword --mode robotics    # ROS2, Gazebo, mechatronics
 ```
 
-## Platform notes
-
-- **Windows:** native serial discovery uses PowerShell/CIM and reports COM ports. The companion agent shell uses Windows PowerShell syntax (not Bash); the CLI `run_command` tool accepts an executable plus argument array without evaluating a user command string through a shell. When Windows Sandbox is installed and enabled, `run_command` launches inside a disposable Windows VM with networking, clipboard, printer, audio and video redirection disabled. The project folder is the writable workspace mapping; edits to that folder persist on the host. A temporary result-only folder is also writable to return stdout/stderr. Executable tool folders and the guest launcher input are read-only mappings, and the host user profile is not mounted.
-- **Windows command sandbox prerequisites:** Windows Sandbox is supported on Windows 10/11 Pro, Pro Education/SE, Enterprise and Education editions; Windows Home is not supported. Hardware virtualization must be enabled, and Microsoft lists 4 GB RAM, two CPU cores and 1 GB free disk as minimums. Enable the optional feature from an elevated PowerShell prompt, then restart:
-  ```powershell
-  Enable-WindowsOptionalFeature -FeatureName "Containers-DisposableClientVM" -All -Online
-  ```
-  See Microsoft's [Windows Sandbox installation requirements](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-install) and [configuration reference](https://learn.microsoft.com/en-us/windows/security/application-security/application-isolation/windows-sandbox/windows-sandbox-configure-using-wsb-file).
-  After enabling the feature and restarting, verify a real VM launch from the repository with `node scripts/validate-windows-sandbox.mjs`. This smoke test runs `whoami.exe` inside the VM and checks that guest output returns to the host.
-- **Windows fallback:** automatic detection uses Windows Sandbox when `WindowsSandbox.exe` is present. If the executable is absent, the result explicitly reports `sandbox: none` and the command runs unsandboxed under the normal approval boundary. Set `$env:SWORDCLI_SANDBOX = 'windows-sandbox'` to require the VM backend; if it is unavailable or fails to launch, the command is refused rather than retried unsandboxed. Windows permits only one active Sandbox instance at a time, so commands are serialized inside one SwordCLI process. Windows Sandbox mapped-folder writes persist on the host. The guest can read and modify everything inside the mapped project folder, including any `.env`, certificates, local databases or other secrets stored there; keep sensitive material outside the workspace before running untrusted commands. Only run commands you approve.
-- **macOS:** serial discovery uses `/dev/cu.*` and `/dev/tty.*`; port diagnostics use the platform `stty -f` form. The optional Seatbelt `sandbox-exec` backend is best-effort and may be unavailable on newer macOS releases.
-- **Linux:** serial discovery supports ttyUSB/ttyACM/ttyS and `/dev/serial/by-id`; udev metadata is available when `udevadm` is installed.
-- Optional engineering tools (ROS 2, KiCad, FreeCAD, ESP tooling, browser automation, etc.) still depend on vendor-supported OS and architecture builds. A successful Node test run does not mean those tools are installed.
-
 ## 8. Troubleshooting
 
 | Problem | Fix |
@@ -155,10 +149,10 @@ sword --mode robotics    # ROS2, Gazebo, mechatronics
 | `OPENAI_MODEL` | auto | Pin a specific model |
 | `SWORD_MODEL` | — | Same as `--model` for all sessions |
 | `SWORD_PERSONA` | — | Default persona (same as `--persona`) |
-| `SWORDCLI_SANDBOX` | `auto` | Sandbox backend: `windows-sandbox` on supported Windows, `bwrap`/`firejail` on Linux, `sandbox-exec` on macOS, or explicit `none` |
 | `SWORD_WEB_PORT` | 3553 | Compatibility alias for the companion API + web port |
 | `SWORD_API_PORT` | 3101 | sword-server port |
-| `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port |
+| `SWORD_BACKEND_PORT` | 3553 | Companion API + production web workbench port (takes precedence over `SWORD_WEB_PORT`) |
+| `SWORD_OPEN_BROWSER` | 1 | Set to `0` to skip automatic browser launch after install/update |
 | `PIXELRAG_SEARCH_URL` | :30001 | PixelRAG search endpoint |
 | `PIXELRAG_DIR` | ~/Documents/projects/PixelRAG | PixelRAG install path |
 | `SWORD_CHROMIUM` | auto-detected | Override chromium binary |

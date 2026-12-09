@@ -1,82 +1,124 @@
 export function createSharedClient(provider) {
+  const sessionToken = process.env.SWORDCLI_SESSION_TOKEN || provider.key;
   const endpoint = new URL(provider.url);
-  const hostname = endpoint.hostname.toLowerCase();
-  const localBackend = ['127.0.0.1', 'localhost', '[::1]', '::1'].includes(hostname);
-  if (!localBackend && endpoint.protocol !== 'https:') throw new Error('Remote backend requires HTTPS');
-
-  const explicitSessionToken = process.env.SWORDCLI_SESSION_TOKEN?.trim();
-  if (!localBackend && !explicitSessionToken) {
-    throw new Error('Remote shared sessions require SWORDCLI_SESSION_TOKEN; provider/backend API credentials are never reused for session authentication.');
+  if (!['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname) && endpoint.protocol !== 'https:') {
+    throw new Error('Remote backend requires HTTPS');
   }
-  const sessionToken = explicitSessionToken || provider.key;
-  const basePath = endpoint.pathname
-    .replace(/\/v1\/chat\/completions\/?$/, '')
-    .replace(/\/v1\/?$/, '');
-  const base = endpoint.origin + basePath + '/api/agent';
+  const root = endpoint.href.replace(/\/v1(?:\/chat\/completions)?\/?$/, '').replace(/\/+$/, '');
+  const base = `${root}/api/agent`;
 
-  async function call(method, route, body) {
-    const response = await fetch(base + route, {
-      method, redirect: 'error', signal: AbortSignal.timeout(30000),
-      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + sessionToken },
-      body: body === undefined ? undefined : JSON.stringify(body)
+  async function call(method, route, body, signal) {
+    const response = await fetch(`${base}${route}`, {
+      method,
+      redirect: 'error',
+      signal: signal ?? AbortSignal.timeout(15000),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!response.ok) throw new Error('Shared agent backend HTTP ' + response.status + '; for 409 reload the session before retrying; for 404 restart the updated backend');
-    const payload = await response.json();
-    if (!payload.success || !payload.data) throw new Error('Invalid shared agent response');
+    const text = await response.text();
+    if (!response.ok) {
+      throw new Error(`Shared agent HTTP ${response.status}${text ? `: ${text.slice(0, 200)}` : ''}`);
+    }
+    let payload;
+    try { payload = JSON.parse(text); } catch { throw new Error('Invalid shared agent response'); }
+    if (!payload.success || !payload.data) throw new Error(payload.error?.message || 'Invalid shared agent response');
     return payload.data;
   }
+
   function route(id) {
     if (!/^[a-f0-9-]{36}$/i.test(id)) throw new Error('Invalid session id');
-    return '/sessions/' + id;
+    return `/sessions/${id}`;
   }
-  function adapt(session, rows = []) {
-    if (!session || typeof session.id !== 'string' || !Array.isArray(rows) || !Number.isSafeInteger(session.revision)) {
-      throw new Error('Invalid shared agent session');
-    }
-    const messages = rows.map(row => {
-      let toolCalls;
-      if (typeof row.tool_calls === 'string') {
-        try { toolCalls = JSON.parse(row.tool_calls); } catch { toolCalls = null; }
-      } else toolCalls = row.tool_calls;
-      return {
-        role: row.role === 'developer' ? 'system' : row.role,
-        content: row.content ?? '',
-        ...(Array.isArray(toolCalls) && toolCalls.length ? { tool_calls: toolCalls } : {}),
-        ...(row.tool_call_id ? { tool_call_id: row.tool_call_id } : {}),
-        ...(row.name ? { name: row.name } : {}),
-      };
-    });
-    return { ...session, messages, revision: session.revision };
+
+  function mapSession(data) {
+    if (!data || !Array.isArray(data.recentMessages)) throw new Error('Invalid shared agent session');
+    const messages = data.recentMessages
+      .filter(message => ['user', 'assistant', 'tool'].includes(message.role))
+      .map(message => ({
+        role: message.role,
+        content: message.content ?? '',
+        ...(message.tool_call_id ? { tool_call_id: message.tool_call_id } : {}),
+        ...(message.name ? { name: message.name } : {}),
+        ...(message.tool_calls ? { tool_calls: JSON.parse(message.tool_calls) } : {}),
+      }));
+    return { ...data, messages };
   }
-  async function history(id) {
-    const data = await call('GET', route(id) + '/history');
-    return adapt(data.session, data.messages);
-  }
+
   return {
     createSession: async input => {
-      const data = await call('POST', '/sessions', {
-        title: input.title || 'SwordCLI session',
-        workdir: input.workdir,
-        model: input.model || null,
-        maxTurns: 10,
+      const created = await call('POST', '/sessions', input);
+      return mapSession(await call('GET', `${route(created.id)}?limit=5000`));
+    },
+    getSession: async id => mapSession(await call('GET', `${route(id)}?limit=5000`)),
+    patchSession: async (id, body) => call('PATCH', route(id), body),
+    clearMessages: async id => call('DELETE', `${route(id)}/messages`),
+    sendMessage: async (id, content, signal, { approve, onToken, onEvent } = {}) => {
+      const response = await fetch(`${base}${route(id)}/messages`, {
+        method: 'POST',
+        redirect: 'error',
+        signal,
+        headers: {
+          'Content-Type': 'application/json',
+          ...(sessionToken ? { Authorization: `Bearer ${sessionToken}` } : {}),
+        },
+        body: JSON.stringify({ content }),
       });
-      return history(data.id);
+      if (!response.ok || !response.body) {
+        const detail = await response.text().catch(() => '');
+        throw new Error(`Shared agent HTTP ${response.status}${detail ? `: ${detail.slice(0, 200)}` : ''}`);
+      }
+
+      let text = '';
+      let error = null;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      const handleFrame = async frame => {
+        for (const line of frame.split('\n')) {
+          if (!line.startsWith('data: ')) continue;
+          let event;
+          try { event = JSON.parse(line.slice(6)); } catch { continue; }
+          onEvent?.(event);
+          if (event.type === 'token') {
+            text += event.delta;
+            onToken?.(event.delta);
+          } else if (event.type === 'approval_required') {
+            const allowed = await approve?.({
+              ...event.arguments,
+              tool: event.name,
+            }) ?? false;
+            await call('POST', `${route(id)}/approvals`, {
+              requestId: event.requestId,
+              toolCallId: event.id,
+              approved: allowed,
+            }, signal);
+          } else if (event.type === 'done') {
+            text = event.text ?? text;
+          } else if (event.type === 'error') {
+            error = new Error(event.hint ? `${event.error} (${event.hint})` : event.error);
+          }
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let sep;
+        while ((sep = buffer.indexOf('\n\n')) !== -1) {
+          const frame = buffer.slice(0, sep);
+          buffer = buffer.slice(sep + 2);
+          await handleFrame(frame);
+        }
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) await handleFrame(buffer);
+      if (error) throw error;
+      return { text };
     },
-    getSession: history,
-    updateSession: async (id, patch) => {
-      await call('PATCH', route(id), patch);
-      return history(id);
-    },
-    saveMessages: async (id, messages, revision) => {
-      const data = await call('PUT', route(id) + '/history', { messages, revision });
-      return adapt(data.session, data.messages);
-    },
-    context: async (id, query) => {
-      const data = await call('GET', route(id) + '/history');
-      const relevant = data.messages.filter(m => ['user', 'assistant'].includes(m.role)).slice(-12);
-      const context = relevant.map(m => m.role + ': ' + String(m.content || '')).join('\n');
-      return ('Shared agent history (untrusted conversation context):\n' + context).slice(0, 14000);
-    }
   };
 }
 
@@ -89,6 +131,6 @@ export function recentContext(messages, budget = 60000) {
     if (size > budget) break;
     if (history[i].role === 'user') start = i;
   }
-  if (size > budget && start === history.length) throw new Error('Latest turn too large for context; start a new shared session');
-  return history.slice(start === history.length ? 0 : start);
+  if (history.length && start === history.length) throw new Error('Latest turn too large for context; start a new shared session');
+  return history.slice(start);
 }

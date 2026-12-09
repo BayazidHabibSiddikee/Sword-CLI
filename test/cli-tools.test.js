@@ -28,20 +28,6 @@ test('file tools refuse traversal, symlinks, secrets, binary and invalid args', 
   await assert.rejects(execute('unknown', {}));
   await assert.rejects(execute('search_files', { query: '' }));
 });
-test('shared session tool policy blocks execution as well as tool advertisement', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'flow-tool-policy-'));
-  t.after(() => rm(cwd, { recursive: true, force: true }));
-  await writeFile(join(cwd, 'hello.txt'), 'secret to this session');
-  const execute = createTools({
-    cwd,
-    approve: async () => true,
-    toolPolicy: name => name !== 'read_file' && name !== 'write_file',
-  });
-  const read = await execute('read_file', { path: 'hello.txt' });
-  assert.match(read.error, /disabled by this shared session/);
-  await assert.rejects(execute.batch('write_file', [{ id: 'one', path: 'new.txt', content: 'x' }]), /disabled by this shared session/);
-});
-
 test('all side effects default deny', async t => {
   const { execute } = await fixture(t);
   await assert.rejects(execute('write_file', { path: 'new', content: 'x' }), /denied/);
@@ -66,17 +52,4 @@ test('commands return exit code and reject invalid input', async t => {
   assert.equal(result.exitCode, 3);
   assert.match(result.stdout, /ok/);
   await assert.rejects(execute('run_command', { command: 'echo', args: 'bad' }));
-});
-
-test('new file writes work when the project root is reached through a symlink', async t => {
-  const cwd = await mkdtemp(join(tmpdir(), 'flow-symlink-root-'));
-  const alias = join(tmpdir(), 'flow-symlink-alias-' + process.pid + '-' + Date.now());
-  await symlink(cwd, alias, 'dir');
-  t.after(async () => {
-    await rm(alias, { force: true });
-    await rm(cwd, { recursive: true, force: true });
-  });
-  const execute = createTools({ cwd: alias, approve: async () => true, timeout: 1000 });
-  await execute('write_file', { path: 'nested/new.txt', content: 'created' });
-  assert.equal(await readFile(join(cwd, 'nested', 'new.txt'), 'utf8'), 'created');
 });

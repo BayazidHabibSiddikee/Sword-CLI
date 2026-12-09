@@ -106,9 +106,9 @@ swordRouter.get('/sessions/:id/context', (req, res) => {
 function modelSession(session: SwordSession): AgentSessionRow {
   const now = new Date().toISOString();
   return {
-    id: session.id, title: session.title, workdir: session.workdir, model: session.model,
+    id: session.id, title: session.title, workdir: session.workdir, mode: session.mode, model: session.model,
     system_prompt: null, max_turns: 1, tool_allow: '[]', tool_deny: '[]',
-    shell_timeout_ms: null, character: null, voice: 'en-gb', created_at: now, updated_at: now, revision: 0,
+    shell_timeout_ms: null, character: null, voice: 'en-gb', created_at: now, updated_at: now,
   };
 }
 

@@ -197,13 +197,10 @@ async function ensureSwordcliApi() {
     await new Promise(r => setTimeout(r, 500));
   }
   if (info.open) {
-    const inspectPort = process.platform === 'win32'
-      ? `Get-NetTCPConnection -LocalPort ${SWORDCLI_PORT} | Select-Object LocalAddress,LocalPort,State,OwningProcess`
-      : `ss -ltnp | grep ${SWORDCLI_PORT}`;
     throw new Error(
       `port :${SWORDCLI_PORT} is held by something that is NOT the swordcli API ` +
-      `(no /v1/models, /api/agent or /api/sword). Inspect it with: ${inspectPort}, ` +
-      `then stop the owning process and run: node sword.mjs up`);
+      `(no /v1/models, /api/agent or /api/sword). Find it with: ss -ltnp | grep ${SWORDCLI_PORT} → kill <pid>, ` +
+      `then run: node sword.mjs up`);
   }
   mkdirSync(PID_DIR, { recursive: true });
   const out = openSync(join(PID_DIR, 'swordcli.log'), 'a');
@@ -211,7 +208,6 @@ async function ensureSwordcliApi() {
     cwd: SWORDCLI_SERVER_DIR, detached: true, stdio: ['ignore', out, out],
     env: {
       ...process.env, PORT: SWORDCLI_PORT, HOST: '127.0.0.1', NODE_ENV: 'production',
-      FREEAPI_ENV_PATH: process.env.FREEAPI_ENV_PATH || join(ROOT, '.env'),
       CLIENT_DIST: join(SWORDCLI_CLIENT_DIR, 'dist'),
     },
   });
@@ -231,6 +227,36 @@ async function ensureWeb() {
     if (response.ok && contentType.includes('text/html')) return 'served by production companion API';
   } catch {}
   return 'not-ready (start the companion API first)';
+}
+
+async function providerConfigured() {
+  // Explicit endpoint configuration is an intentional opt-out from the
+  // local provider wizard. Some local OpenAI-compatible servers do not need a key.
+  const externalEndpoint =
+    process.env.OPENAI_BASE_URL ||
+    process.env.SWORDCLI_BASE_URL ||
+    process.env.PROXY_HOST;
+  if (externalEndpoint) return true;
+  try {
+    const response = await fetch(`http://127.0.0.1:${SWORDCLI_PORT}/api/keys`, {
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) return null;
+    const keys = await response.json();
+    return Array.isArray(keys) && keys.some(key => key?.enabled === true && key?.status === 'healthy');
+  } catch {
+    return null; // Do not block headless or custom installations when the local API is unavailable.
+  }
+}
+
+function showProviderSetupHint() {
+  const url = `http://127.0.0.1:${SWORDCLI_PORT}/onboarding`;
+  console.error('\n[sword] No AI provider is configured yet.');
+  console.error('[sword] Open the local Workbench to add and test a provider:');
+  console.error(`       ${url}`);
+  console.error('[sword] After at least one provider is enabled, run `sword` again.');
+  console.error('[sword] For SSH, create a tunnel: ssh -L ' +
+    `${SWORDCLI_PORT}:127.0.0.1:${SWORDCLI_PORT} user@host`);
 }
 
 async function ensureOllama() {
@@ -359,8 +385,8 @@ Usage: sword [OPTIONS] | sword SUBCOMMAND
 OPTIONS
   --prompt, -p TEXT   Run one task non-interactively
   --cwd DIR           Project directory (default: current dir)
-  --session NAME      Save/resume a local-only session in .sword/NAME.json
-  --continue, -c      Import/resume most recently modified local session
+  --session NAME      Save/resume session in .sword/NAME.json
+  --continue, -c      Resume most recently modified session
   --mode MODE         Domain mode — sets active skills + system context:
                         dev        coding, git, code-security (default)
                         security   network-recon, web-security, forensics, exploit-dev
@@ -377,9 +403,8 @@ OPTIONS
   --free              Auto-select best free model
   --team              Enable round-robin team mode
   --team-rounds N     Deliberation rounds 1–5 (default 1)
-  --shared            Force a shared backend session (local backend is default)
-  --shared-session ID Resume a session shared with the web workbench
-  --local             Force local-only mode (no web sync)
+  --shared            Create a backend session (visible in web UI)
+  --local             Force local session
   --json              One-shot JSON output (requires --prompt)
   --version, -v       Print version
   --help, -h          Show this help
@@ -387,8 +412,7 @@ OPTIONS
 SUBCOMMANDS
   sword doctor                 Diagnose local stack; prints exact fix steps
   sword up / down / status     Start/stop/check the local backend stack
-  sword tui                    Launch the main agent TUI (same as sword)
-  sword character-flow         Launch the legacy Character Flow TUI
+  sword tui                    Character Flow multi-agent TUI
   sword lab [status]           Engineering Lab: check installed tools
   sword lab <adapter> <action> Run a lab action (kicad/arduino/esptool/ngspice/ros2/freecad/serial)
   sword mcp add|remove|list|test|show   Manage MCP server connections
@@ -528,29 +552,22 @@ if (cmd === 'mcp') {
   process.exit(await runMcpCommand(process.argv.slice(2)));
 }
 if (cmd === 'tui') {
-  // One supported TUI: use the same agent interface as the default sword command.
-  const child = spawn(process.execPath, [join(ROOT, 'sword.mjs'), 'agent', ...process.argv.slice(3)], {
-    stdio: 'inherit', cwd: process.cwd(), env: process.env,
-  });
-  const code = await new Promise(resolve => {
-    child.once('exit', value => resolve(value ?? 1));
-    child.once('error', () => resolve(1));
-  });
-  process.exit(code);
-}
-if (cmd === 'character-flow') {
-  // Explicit compatibility entry point for the older Character Flow TUI.
+  if (await providerConfigured() === false) {
+    showProviderSetupHint();
+    process.exit(2);
+  }
+  // Launch the Character Flow TUI directly — no backend stack needed.
   const tuiPath = join(ROOT, 'cli', 'tui.js');
   if (!existsSync(tuiPath)) {
-    console.error(`sword character-flow: legacy TUI not found at ${tuiPath}`);
+    console.error(`sword tui: cli/tui.js not found at ${tuiPath}`);
     process.exit(1);
   }
   const code = await new Promise(resolve => {
     const child = spawn(process.execPath, [tuiPath, ...process.argv.slice(3)], {
-      stdio: 'inherit', cwd: process.cwd(), env: process.env,
+      stdio: 'inherit', cwd: process.cwd(),
     });
-    child.once('exit', value => resolve(value ?? 1));
-    child.once('error', () => resolve(1));
+    child.on('exit', code => resolve(code ?? 1));
+    child.on('error', () => resolve(1));
   });
   process.exit(code);
 }
@@ -729,29 +746,25 @@ if (cmd === 'doctor') {
   try {
     const { registerLabAdapters } = await import('./cli/lab/index.js');
     await registerLabAdapters();
-    const { detectRegisteredToolCapabilities } = await import('./cli/tool-registry.js');
-    const report = await detectRegisteredToolCapabilities({
-      categories: ['system', 'development', 'security', 'embedded', 'electronics', 'robotics', 'knowledge', 'communication'],
-    });
-    console.log(`  Host: ${report.platform} / ${report.architecture} (Node ${report.node})`);
-    console.log(`  Tools: ${report.summary.available}/${report.summary.total} available`);
-    for (const item of report.tools.filter(tool => !tool.available)) {
-      if (item.status === 'unsupported-platform') {
-        console.log(`${c.info} ${item.name} (${item.category}): not supported on ${report.platform}`);
-        continue;
+    const { checkCategoryAvailability } = await import('./cli/tool-registry.js');
+    // Check all categories that have declared executables
+    const missing = await checkCategoryAvailability([
+      'system', 'security', 'embedded', 'electronics', 'robotics', 'knowledge',
+    ]);
+    if (missing.length === 0) {
+      console.log(`${c.ok} All registered tool dependencies are available`);
+    } else {
+      for (const item of missing) {
+        console.log(`${c.info} ${item.name} (${item.category}): missing executables: ${item.missing.join(', ')}`);
+        const installs = {
+          rg: '  sudo apt install ripgrep',
+          'chromium-browser': '  sudo apt install chromium-browser',
+          uv: '  pip install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh',
+        };
+        for (const bin of item.missing) {
+          if (installs[bin]) fixes.push(installs[bin]);
+        }
       }
-      console.log(`${c.info} ${item.name} (${item.category}): missing executables: ${item.missing.join(', ')}`);
-      const installs = {
-        rg: '  sudo apt install ripgrep',
-        'chromium-browser': '  sudo apt install chromium-browser',
-        uv: '  pip install uv  # or: curl -LsSf https://astral.sh/uv/install.sh | sh',
-      };
-      for (const bin of item.missing) {
-        if (installs[bin] && process.platform === 'linux') fixes.push(installs[bin]);
-      }
-    }
-    if (report.summary.unavailable === 0) {
-      console.log(`${c.ok} All registered tools are available on this host`);
     }
   } catch (e) {
     console.log(`${c.info} Tool registry check skipped: ${e.message}`);
@@ -820,7 +833,7 @@ if (cmd === 'agent') {
   let backendKey = TOKEN;
   if (apiReady === 'started' || apiReady === 'already-running') {
     backendPort = SWORDCLI_PORT;
-    backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
+    backendKey = await localSwordcliKey();
   } else {
     await ensureBackend().catch(() => {});
   }
@@ -832,7 +845,7 @@ if (cmd === 'agent') {
     `sword-server :${API_PORT} (${await portOpen(API_PORT, '/health') ? 'ok' : 'down'}) · web :${WEB_PORT} (${webState})`
   );
   if (!existsSync(AGENT_JS)) { console.error(`[sword] agent missing: ${AGENT_JS}`); process.exit(1); }
-  const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.PROXY_HOST);
+  const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.SWORDCLI_BASE_URL || process.env.PROXY_HOST);
   const child = spawn(process.execPath, [AGENT_JS, ...rest], {
     stdio: 'inherit', cwd: process.cwd(),
     env: {
@@ -853,8 +866,8 @@ if (cmd === 'agent') {
 //   swordcli    → this repo's own API on :3553 (the agent's first choice, and the
 //                 web UI's backend); also registered into sword-server as the
 //                 failover provider so chat survives a local engine that is down.
-//   sword-server → the no-install minimal API on :3101 (used when the swordcli
-//                 workspace isn't installed).
+//   sword-server → optional compatibility fallback on :3101 when the companion
+//                 API is not installed or cannot start.
 // If neither API is reachable the agent falls back to g4f.
 const ollamaState = await ensureOllama().catch(e => `FAILED: ${e.message}`);
 if (ollamaState === 'started' || ollamaState === 'already-running') warnMissingOllamaModels();
@@ -865,20 +878,28 @@ if (apiState === 'started' || apiState === 'already-running') {
 } else if (String(apiState).startsWith('needs')) {
   console.error(`[sword] swordcli API not installed (${apiState.trim()}) — using sword-server :${API_PORT}`);
 }
-let backendState = await ensureBackend().catch(e => `FAILED: ${e.message}`);
-let backendPort = API_PORT;
-let backendKey = TOKEN;
 const swordcliReady = apiState === 'started' || apiState === 'already-running';
-  if (swordcliReady) {
-  // The project's own API is the agent's first choice.
+let backendState;
+let backendPort;
+let backendKey;
+if (swordcliReady) {
   backendState = apiState;
   backendPort = SWORDCLI_PORT;
-  backendKey = process.env.SWORDCLI_TOKEN?.trim() || await localSwordcliKey();
-} else if (String(backendState).startsWith('FAILED')) {
+  backendKey = await localSwordcliKey();
+} else {
+  backendState = await ensureBackend().catch(e => `FAILED: ${e.message}`);
+  backendPort = API_PORT;
+  backendKey = TOKEN;
+}
+if (!swordcliReady && String(backendState).startsWith('FAILED')) {
   console.error(`[sword] sword-server ${backendState} — no local API available, agent will use g4f fallback`);
   backendState = 'FAILED';
 }
 const webState = await ensureWeb().catch(() => 'skipped');
+if (await providerConfigured() === false) {
+  showProviderSetupHint();
+  process.exit(2);
+}
 console.error(
   `[sword] ollama (${ollamaState}) · swordcli :${SWORDCLI_PORT} (${apiState}) · ` +
   `sword-server :${API_PORT} (${await portOpen(API_PORT, '/health') ? 'ok' : 'down'}) · web :${WEB_PORT} (${webState})`
@@ -888,7 +909,7 @@ if (String(backendState).startsWith('FAILED')) {
 }
 const args = process.argv.slice(2);
 if (!existsSync(AGENT_JS)) { console.error(`[sword] agent missing: ${AGENT_JS}`); process.exit(1); }
-const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.PROXY_HOST);
+const userHasEndpoint = Boolean(process.env.OPENAI_BASE_URL || process.env.SWORDCLI_BASE_URL || process.env.PROXY_HOST);
 const noApi = String(backendState).startsWith('FAILED');
 const child = spawn(process.execPath, [AGENT_JS, ...args], {
   stdio: 'inherit', cwd: process.cwd(),

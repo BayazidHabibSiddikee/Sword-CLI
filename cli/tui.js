@@ -8,6 +8,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import chalk from 'chalk';
 import { LangGraphAgent } from './langgraph-agent.js';
+import { approveTuiToolCall } from './tui-approvals.js';
 import * as bridge from './skills/bridge.js';
 import * as gitSkill from './skills/git.js';
 import * as fileEditSkill from './skills/file_edit.js';
@@ -31,6 +32,7 @@ const TOOL_COLORS = {
   bridge: chalk.hex('#61AFEF'),
   task: chalk.hex('#C678DD'),
 };
+let approvalPrompt = null;
 
 // ── Skill Registry (auto-discover from skills/*.js) ──────────────────────────
 const SKILL_MODULES = [
@@ -106,7 +108,18 @@ async function getAgent(charKey) {
     characterName: char.name,
     modelName: currentModel,
     provider: customProvider,
-    toolExecutor: async (name, args) => {
+    toolExecutor: async (name, args, context) => {
+      const approved = await approveTuiToolCall({
+        toolName: name,
+        args,
+        context,
+        sessionId: `char-${charKey}`,
+        ask: approvalPrompt,
+      });
+      if (!approved) {
+        throw new Error('Tool execution denied: user approval was not granted or approval context was invalid');
+      }
+
       // Route to appropriate executor based on tool name prefix
       if (skillRegistry.git && name.startsWith('git_')) {
         return await skillRegistry.git.execute(name, args);
@@ -549,6 +562,7 @@ async function main() {
   printSplash();
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
   const ask = (q) => new Promise(r => rl.question(q, r));
+  approvalPrompt = ask;
   rl.on('close', () => process.exit(0));
 
   while (true) {

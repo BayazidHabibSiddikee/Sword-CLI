@@ -1,3 +1,4 @@
+import type { IncomingMessage } from 'node:http'
 import type { Plugin } from 'vite'
 
 // Dev-only in-memory mock of the /api surface the Fallback page needs, so the
@@ -66,11 +67,22 @@ function score(m: MockModel): number {
   return base * m.headroom * m.rateLimit
 }
 
-function readBody(req: any): Promise<any> {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+function readBody(req: IncomingMessage): Promise<unknown> {
   return new Promise(resolve => {
     let data = ''
-    req.on('data', (c: any) => { data += c })
-    req.on('end', () => { try { resolve(JSON.parse(data || '{}')) } catch { resolve({}) } })
+    req.on('data', (chunk: Buffer) => { data += chunk.toString() })
+    req.on('end', () => {
+      try {
+        const parsed: unknown = JSON.parse(data || '{}')
+        resolve(parsed)
+      } catch {
+        resolve({})
+      }
+    })
   })
 }
 
@@ -78,10 +90,10 @@ export function mockApiPlugin(): Plugin {
   return {
     name: 'swordcli-dev-mock',
     configureServer(server) {
-      server.middlewares.use(async (req: any, res: any, next: any) => {
+      server.middlewares.use(async (req, res, next) => {
         const url = (req.url || '').split('?')[0]
         if (!url.startsWith('/api/')) return next()
-        const send = (obj: any, status = 200) => {
+        const send = (obj: unknown, status = 200) => {
           res.statusCode = status
           res.setHeader('Content-Type', 'application/json')
           res.end(JSON.stringify(obj))
@@ -106,9 +118,17 @@ export function mockApiPlugin(): Plugin {
 
         if (url === '/api/fallback' && req.method === 'PUT') {
           const body = await readBody(req)
-          for (const e of body as any[]) {
-            const m = models.find(x => x.modelDbId === e.modelDbId)
-            if (m) { m.priority = e.priority; m.enabled = e.enabled }
+          if (Array.isArray(body)) {
+            for (const entry of body) {
+              if (!isRecord(entry)) continue
+              const { modelDbId, priority, enabled } = entry
+              if (typeof modelDbId !== 'number' || typeof priority !== 'number' || typeof enabled !== 'boolean') continue
+              const model = models.find(candidate => candidate.modelDbId === modelDbId)
+              if (model) {
+                model.priority = priority
+                model.enabled = enabled
+              }
+            }
           }
           return send({ success: true })
         }
@@ -126,12 +146,16 @@ export function mockApiPlugin(): Plugin {
 
         if (url === '/api/fallback/routing' && req.method === 'PUT') {
           const body = await readBody(req)
-          if (typeof body.strategy === 'string') strategy = body.strategy
-          if (body.weights && typeof body.weights === 'object') {
-            const { reliability = 0, speed = 0, intelligence = 0 } = body.weights
+          if (isRecord(body)) {
+            if (typeof body.strategy === 'string') strategy = body.strategy
+            if (isRecord(body.weights)) {
+              const reliability = typeof body.weights.reliability === 'number' ? body.weights.reliability : 0
+              const speed = typeof body.weights.speed === 'number' ? body.weights.speed : 0
+              const intelligence = typeof body.weights.intelligence === 'number' ? body.weights.intelligence : 0
             const sum = reliability + speed + intelligence
             if (sum > 0) {
               customWeights = { reliability: reliability / sum, speed: speed / sum, intelligence: intelligence / sum }
+            }
             }
           }
           return send({ strategy, presets: PRESETS, customWeights })

@@ -4,7 +4,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import crypto from 'node:crypto';
-import { getDb, getSetting, closeDb } from './db.js';
+import { getDb, getSetting } from './db.js';
 import { api } from './routes/api.js';
 import { openai } from './routes/openai.js';
 
@@ -34,21 +34,7 @@ app.use(gate);
 app.use('/api', api);
 app.use('/v1', openai);
 
-const server = app.listen(PORT, HOST, () => {
+app.listen(PORT, HOST, () => {
   console.log(`[sword-server] http://${HOST}:${PORT}  (data: ${process.env.SWORD_DB_FILE || 'sword-server/data/sword.db'})`);
   console.log(`[sword-server] token: ${(getSetting('api_token') || '').slice(0, 12)}... (full token printed on first boot; export SWORD_TOKEN)`);
 });
-
-// Close listeners and SQLite before process exit. Windows keeps open database
-// handles locked, so test/upgrade cleanup must wait for this shutdown path.
-let shuttingDown = false;
-function shutdown() {
-  if (shuttingDown) return;
-  shuttingDown = true;
-  server.close(() => {
-    try { closeDb(); } catch (error) { console.error('[sword-server] database close failed:', error.message); }
-  });
-  server.closeAllConnections?.();
-}
-process.once('SIGINT', shutdown);
-process.once('SIGTERM', shutdown);

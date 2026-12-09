@@ -35,7 +35,9 @@ export async function apiFetch<T>(path: string, options?: RequestInit): Promise<
   }
   if (!res.ok) {
     const body = await res.json().catch(() => ({ error: { message: res.statusText } }));
-    throw new Error(body.error?.message ?? `HTTP ${res.status}`);
+    const error = body?.error;
+    const message = typeof error === 'string' ? error : error?.message;
+    throw new Error(message ?? `HTTP ${res.status}`);
   }
   // A 200 whose body isn't JSON means this request never reached the API — the
   // usual cause is a reverse proxy (or static host) serving the dashboard's

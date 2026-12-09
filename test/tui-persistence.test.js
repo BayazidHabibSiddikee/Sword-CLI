@@ -11,8 +11,10 @@ import { createServer } from 'node:http';
 import { join } from 'node:path';
 
 const CLI = join(import.meta.dirname, '..', 'cli', 'flow.js');
+// GNU script (Linux): script -qec '<command>' /dev/null
+// BSD script (macOS): script -q /dev/null <command> [args...]
+// CI is always excluded; on macOS we use the BSD form.
 const isMacOS = process.platform === 'darwin';
-const PROMPT_LINE = /(?:^|\r?\n)(?:\x1b\[[0-?]*[ -/]*[@-~])*sword>[\t ]*(?:\x1b\[[0-?]*[ -/]*[@-~])*$/m;
 const hasPty = !process.env.CI && spawnSync('sh', ['-c', 'command -v script >/dev/null 2>&1']).status === 0;
 
 async function provider(t) {
@@ -66,7 +68,7 @@ class Repl {
 
   resolveAll() {
     for (const waiter of [...this.waiters]) {
-      if (waiter.token.test(this.text.slice(waiter.from)) || this.exited) {
+      if (waiter.token.test(this.text.slice(waiter.after)) || this.exited) {
         this.waiters.delete(waiter);
         clearTimeout(waiter.timer);
         waiter.resolve(this.exited);
@@ -75,10 +77,10 @@ class Repl {
   }
 
   /** Wait until `token` shows up, or fail if the CLI dies first. */
-  wait(token, ms = 20000, from = 0) {
-    if (token.test(this.text.slice(from))) return Promise.resolve(false);
+  wait(token, ms = 20000, after = 0) {
+    if (token.test(this.text.slice(after))) return Promise.resolve(false);
     return new Promise((resolve, reject) => {
-      const waiter = { token, from, resolve, timer: null };
+      const waiter = { token, after, resolve, timer: null };
       waiter.timer = setTimeout(() => {
         this.waiters.delete(waiter);
         reject(new Error(`timed out waiting for ${token} — output so far:\n${this.text.slice(-2000)}`));
@@ -99,39 +101,35 @@ test('the prompt survives turns, idle time and a single Ctrl+C; only Ctrl+D ends
   const repl = new Repl(base);
   t.after(() => repl.stop());
 
-  await repl.wait(PROMPT_LINE);
-  const firstStatusAt = repl.text.length;
+  await repl.wait(/sword> /);
   repl.send('/status\n');
-  await repl.wait(/mode:/, 20000, firstStatusAt);
-  // /status can inspect a large workspace; wait until it returns to the prompt.
-  await repl.wait(PROMPT_LINE, 20000, firstStatusAt);
+  await repl.wait(/mode:/);
+  const statusOutputStart = repl.text.length;
+  await repl.wait(/sword> /, 20000, statusOutputStart);
 
   // A completed turn must not end the session.
-  const turnAt = repl.text.length;
   repl.send('hi\n');
-  await repl.wait(/there/, 20000, turnAt);
-  await repl.wait(PROMPT_LINE, 20000, turnAt);
+  await repl.wait(/there/);
+  await repl.wait(/sword> /);
 
   // Sitting at the prompt without typing must not end the session either.
   await new Promise(resolve => setTimeout(resolve, 1500));
   assert.equal(repl.exited, false, `CLI exited while idle:\n${repl.text.slice(-2000)}`);
 
   // One Ctrl+C warns instead of exiting; the prompt keeps working.
-  const interruptAt = repl.text.length;
   repl.send('\x03');
-  await repl.wait(/Ctrl\+C again/, 20000, interruptAt);
+  await repl.wait(/Ctrl\+C again/);
   assert.equal(repl.exited, false, 'a single Ctrl+C must not end the session');
-  const secondStatusAt = repl.text.length;
   repl.send('/status\n');
-  await repl.wait(/mode:/, 20000, secondStatusAt);
-  await repl.wait(PROMPT_LINE, 20000, secondStatusAt);
+  await repl.wait(/mode:[\s\S]*mode:/);
+  const secondStatusOutputStart = repl.text.length;
+  await repl.wait(/sword> /, 20000, secondStatusOutputStart);
 
   // Ctrl+D is an explicit request: the session ends cleanly.
-  const closeAt = repl.text.length;
   repl.send('\x04');
-  await repl.wait(/Session closed by Ctrl\+D/, 20000, closeAt);
+  await repl.wait(/Session closed by Ctrl\+D/);
   await new Promise(resolve => setTimeout(resolve, 250));
-  assert.equal(repl.exited, true, 'Ctrl+D must end the session');
+  console.log(repl.text); assert.equal(repl.exited, true, 'Ctrl+D must end the session');
   assert.equal(repl.exit, 0, 'Ctrl+D must exit with status 0');
 });
 
@@ -140,17 +138,13 @@ test('a command that throws is reported without ending the session', { skip: has
   const repl = new Repl(base);
   t.after(() => repl.stop());
 
-  await repl.wait(PROMPT_LINE);
+  await repl.wait(/sword> /);
   // /provider with a missing argument used to throw out of the command loop and
   // take the whole CLI with it; now it prints usage and keeps the prompt.
-  const providerAt = repl.text.length;
   repl.send('/provider add only-a-name\n');
-  await repl.wait(/Usage: \/provider/, 20000, providerAt);
-  await repl.wait(PROMPT_LINE, 20000, providerAt);
-  const teamAt = repl.text.length;
+  await repl.wait(/Usage: \/provider/);
   repl.send('/team\n');
-  await repl.wait(/Team mode is now/, 20000, teamAt);
-  await repl.wait(PROMPT_LINE, 20000, teamAt);
+  await repl.wait(/Team mode is now/);
   assert.equal(repl.exited, false);
   repl.send('\x04');
   await repl.wait(/Session closed by Ctrl\+D/);

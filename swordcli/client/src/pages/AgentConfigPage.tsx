@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Loader2, Settings2, Plus, Trash2, Save } from 'lucide-react'
 import { PageHeader } from '@/components/page-header'
@@ -14,7 +14,7 @@ import { SessionSettings } from './AgentPage'
 export default function AgentConfigPage() {
   const qc = useQueryClient()
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [mcpServers, setMcpServers] = useState<AgentMcpServer[]>([])
+  const [mcpDraft, setMcpDraft] = useState<AgentMcpServer[] | null>(null)
   const [newMcp, setNewMcp] = useState({ name: '', command: '', args: '' })
 
   const sessions = useQuery({
@@ -28,16 +28,20 @@ export default function AgentConfigPage() {
   })
   const models = useQuery({
     queryKey: ['agent', 'models'],
-    queryFn: () => apiFetch<any[]>('/api/models'),
+    queryFn: () => apiFetch<{ modelId: string; displayName: string; platform: string }[]>('/api/models'),
   })
   const mcp = useQuery({
     queryKey: ['agent', 'mcp'],
     queryFn: getMcpConfig,
   })
 
-  useEffect(() => {
-    if (mcp.data) setMcpServers(mcp.data.servers)
-  }, [mcp.data])
+  const mcpServers = mcpDraft ?? mcp.data?.servers ?? []
+  const setMcpServers = (update: AgentMcpServer[] | ((servers: AgentMcpServer[]) => AgentMcpServer[])) => {
+    setMcpDraft(previous => {
+      const current = previous ?? mcp.data?.servers ?? []
+      return typeof update === 'function' ? update(current) : update
+    })
+  }
 
   const saveMcp = useMutation({
     mutationFn: async (servers: AgentMcpServer[]) => {
@@ -46,6 +50,7 @@ export default function AgentConfigPage() {
       return saved
     },
     onSuccess: () => {
+      setMcpDraft(null)
       qc.invalidateQueries({ queryKey: ['agent', 'mcp'] })
       qc.invalidateQueries({ queryKey: ['agent', 'tools'] })
     },
