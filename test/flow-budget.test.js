@@ -243,7 +243,9 @@ test('archiving keeps the placeholder stub so a resumed session is honest', asyn
 // ── PTY helper (same pattern as test/tui-persistence.test.js) ─────────────────
 class Repl {
   constructor(opts = {}) {
-    this.child = spawn('script', ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
+    this.child = spawn('script', process.platform === 'darwin'
+      ? ['-q', '/dev/null', process.execPath, CLI]
+      : ['-qec', `${process.execPath} ${CLI}`, '/dev/null'], {
       cwd: opts.cwd,
       env: { ...process.env, SWORD_BUDGET_TOKENS: '', ...(opts.env || {}) },
       stdio: ['pipe', 'pipe', 'pipe']
