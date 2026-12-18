@@ -37,7 +37,11 @@ function startServer() {
           token,
           stop: () => {
             proc.kill('SIGTERM');
-            fs.rmSync(tmpDir, { recursive: true, force: true });
+            try { fs.rmSync(tmpDir, { recursive: true, force: true }); }
+            catch (error) {
+              if (process.platform !== 'win32' || error.code !== 'EBUSY') throw error;
+              setTimeout(() => fs.rmSync(tmpDir, { recursive: true, force: true }), 250);
+            }
           },
         });
       }
