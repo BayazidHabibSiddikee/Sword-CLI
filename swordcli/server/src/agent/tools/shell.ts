@@ -14,7 +14,7 @@ export const shellTools: AgentTool[] = [
     parameters: {
       type: 'object',
       properties: {
-        command: { type: 'string', description: 'Shell command line to execute (runs via /bin/sh -c)' },
+        command: { type: 'string', description: 'Shell command line to execute (runs via the platform shell)' },
         timeoutMs: {
           type: 'number',
           description: 'Optional per-call timeout in ms, capped at the session shell_timeout_ms.',
@@ -41,7 +41,7 @@ export interface ShellOutput {
   text: string;
 }
 
-/** Run `command` with /bin/sh -c in `cwd`, capturing output. Non-zero exit is
+/** Run `command` with the platform shell in `cwd`, capturing output. Non-zero exit is
  *  still ok:true for the *tool* (the model reads the exit code and decides),
  *  but the output is flagged so the agent notices. */
 export function runShellCaptured(
@@ -57,7 +57,9 @@ export function runShellCaptured(
     // timeout/abort can kill the whole group — otherwise detached children the
     // command spawned (`sleep 25 &`, background daemons) would survive.
     const posix = process.platform !== 'win32';
-    const child = spawn('/bin/sh', ['-c', command], {
+    const shell = posix ? '/bin/sh' : (process.env.ComSpec || 'cmd.exe');
+    const shellArgs = posix ? ['-c', command] : ['/d', '/s', '/c', command];
+    const child = spawn(shell, shellArgs, {
       cwd,
       env: { ...process.env },
       detached: posix,
