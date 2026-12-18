@@ -66,6 +66,7 @@ export function runShellCaptured(
     });
     let out = '';
     let timedOut = false;
+    let settled = false;
     const push = (s: string) => {
       out += s;
       // Bound memory on chatty commands.
@@ -108,13 +109,28 @@ export function runShellCaptured(
       timedOut = true;
       out += `\n[command timed out after ${timeoutMs}ms and was killed]`;
       killGroup();
+      // A Windows process tree can take a moment to report `close` after
+      // taskkill. Never leave the agent request hanging if that notification
+      // is delayed or suppressed by the host.
+      if (!posix) {
+        setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          cleanup();
+          resolve({ ok: false, text: out.trim() || '(no output)' });
+        }, 500);
+      }
     }, timeoutMs);
 
     child.on('error', (err) => {
+      if (settled) return;
+      settled = true;
       cleanup();
       resolve({ ok: false, text: `run_shell: failed to start: ${err.message}` });
     });
     child.on('close', (code, sig) => {
+      if (settled) return;
+      settled = true;
       cleanup();
       if (signal.aborted) {
         resolve({ ok: false, text: `run_shell: aborted by user\n${out.slice(-20_000)}` });
