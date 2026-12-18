@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { fileURLToPath } from 'node:url';
 
-const cli = new URL('../cli/flow.js', import.meta.url).pathname;
+const cli = fileURLToPath(new URL('../cli/flow.js', import.meta.url));
 async function invoke(args, env = {}) {
   const child = spawn(process.execPath, [cli, ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '', stderr = '';

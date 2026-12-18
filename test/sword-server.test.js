@@ -35,9 +35,10 @@ function startServer() {
           dbFile,
           tmpDir,
           token,
-          stop: () => {
+          stop: async () => {
             proc.kill('SIGTERM');
-            fs.rmSync(tmpDir, { recursive: true, force: true });
+            await new Promise(resolve => proc.once('close', resolve));
+            await fs.promises.rm(tmpDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
           },
         });
       }
@@ -53,8 +54,9 @@ test('sword-server health, auth gate, personas, status, tools, and sessions CRUD
   let apiToken = srv.token;
   if (!apiToken) {
     process.env.SWORD_DB_FILE = srv.dbFile;
-    const { getSetting } = await import('../sword-server/src/db.js');
+    const { getSetting, closeDb } = await import('../sword-server/src/db.js');
     apiToken = getSetting('api_token') || '';
+    closeDb();
   }
   assert.ok(apiToken.length > 10, 'api_token should be minted on first boot');
 

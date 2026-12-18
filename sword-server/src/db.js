@@ -16,6 +16,12 @@ export const DB_FILE = process.env.SWORD_DB_FILE || path.join(DATA_DIR, 'sword.d
 
 let db = null;
 
+export function closeDb() {
+  if (!db) return;
+  db.close();
+  db = null;
+}
+
 export function getDb() {
   if (db) return db;
   fs.mkdirSync(DATA_DIR, { recursive: true });

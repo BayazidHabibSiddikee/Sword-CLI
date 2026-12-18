@@ -61,7 +61,10 @@ describe('agent tool registry', () => {
     const tool = findTool(catalog, 'list_dir')!;
     // /tmp is too big to overflow; use run_shell with seq to force >20k output
     const shell = findTool(catalog, 'run_shell')!;
-    const big = await executeToolCall(shell, JSON.stringify({ command: 'yes A | head -c 100000' }), ctx, 'run_shell');
+    const command = process.platform === 'win32'
+      ? 'node -p String.fromCharCode(65).repeat(100000)'
+      : 'yes A | head -c 100000';
+    const big = await executeToolCall(shell, JSON.stringify({ command }), ctx, 'run_shell');
     expect(big.ok).toBe(true);
     expect(big.text.length).toBeLessThanOrEqual(MAX_TOOL_RESULT_CHARS + 100);
     expect(big.text).toContain('truncated');
@@ -158,7 +161,8 @@ describe('agent shell tool', () => {
   it('runs commands in the workdir and reports exit codes', async () => {
     const ctx = mkCtx();
     const shell = mkShell();
-    const r = await executeToolCall(shell, JSON.stringify({ command: 'pwd && echo ran-ok' }), ctx, 'run_shell');
+    const command = process.platform === 'win32' ? 'cd && echo ran-ok' : 'pwd && echo ran-ok';
+    const r = await executeToolCall(shell, JSON.stringify({ command }), ctx, 'run_shell');
     expect(r.ok).toBe(true);
     expect(r.text).toContain('ran-ok');
     expect(r.text).toContain('exit 0');
@@ -167,7 +171,8 @@ describe('agent shell tool', () => {
   it('surfaces non-zero exit codes as tool failures the model can read', async () => {
     const ctx = mkCtx();
     const shell = mkShell();
-    const r = await executeToolCall(shell, JSON.stringify({ command: 'false' }), ctx, 'run_shell');
+    const command = process.platform === 'win32' ? 'exit /b 1' : 'false';
+    const r = await executeToolCall(shell, JSON.stringify({ command }), ctx, 'run_shell');
     expect(r.ok).toBe(false);
     expect(r.text).toContain('exit 1');
   });
@@ -176,7 +181,10 @@ describe('agent shell tool', () => {
     const shell = mkShell();
     const shortCtx: ToolContext = { workdir, shellTimeoutMs: 400, signal: new AbortController().signal };
     const start = Date.now();
-    const r = await executeToolCall(shell, JSON.stringify({ command: 'sleep 10' }), shortCtx, 'run_shell');
+    const command = process.platform === 'win32'
+      ? 'node -e setTimeout(process.exit,10000)'
+      : 'sleep 10';
+    const r = await executeToolCall(shell, JSON.stringify({ command }), shortCtx, 'run_shell');
     expect(Date.now() - start).toBeLessThan(5000);
     expect(r.text).toContain('timed out');
   });
@@ -185,12 +193,15 @@ describe('agent shell tool', () => {
     const ctx = mkCtx();
     const shell = mkShell();
     const start = Date.now();
-    const r = await executeToolCall(shell, JSON.stringify({ command: 'sleep 10', timeoutMs: 300 }), ctx, 'run_shell');
+    const command = process.platform === 'win32'
+      ? 'node -e setTimeout(process.exit,10000)'
+      : 'sleep 10';
+    const r = await executeToolCall(shell, JSON.stringify({ command, timeoutMs: 300 }), ctx, 'run_shell');
     expect(Date.now() - start).toBeLessThan(5000);
     expect(r.text).toContain('timed out');
   });
 
-  it('kills the whole process group on timeout (backgrounded children do not survive)', async () => {
+  it.skipIf(process.platform === 'win32')('kills the whole process group on timeout (backgrounded children do not survive)', async () => {
     const ctx = mkCtx();
     const shell = mkShell();
     // Background a long sleep, then `wait` so the foreground also blocks; the
