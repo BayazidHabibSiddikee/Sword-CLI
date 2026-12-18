@@ -1278,7 +1278,7 @@ async function main() {
           // placeholder stub, and re-slicing would drop it, making a resumed
           // session pretend the conversation had just started. Passing
           // archivedCount keeps the stub's tally honest across archive passes.
-          const { archived, kept } = await archiveMessages(history, HISTORY_THRESHOLD, archivedCount);
+          const { archived, kept } = await archiveMessages(history, HISTORY_THRESHOLD, archivedCount, ragDb);
           if (archived > 0) {
             archivedCount += archived;
             replaceAll(history, kept);

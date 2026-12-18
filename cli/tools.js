@@ -1286,7 +1286,9 @@ function commandRaw(wrapped, cwd, signal, timeout) {
       const shim = resolveCommandPath(command, cwd);
       if (shim && /\.cmd$/i.test(shim)) {
         const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-        const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
+        const cli = process.env.npm_execpath && existsSync(process.env.npm_execpath)
+          ? process.env.npm_execpath
+          : join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
         if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
       }
     }

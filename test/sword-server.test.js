@@ -35,13 +35,10 @@ function startServer() {
           dbFile,
           tmpDir,
           token,
-          stop: () => {
+          stop: async () => {
             proc.kill('SIGTERM');
-            try { fs.rmSync(tmpDir, { recursive: true, force: true }); }
-            catch (error) {
-              if (process.platform !== 'win32' || error.code !== 'EBUSY') throw error;
-              setTimeout(() => fs.rmSync(tmpDir, { recursive: true, force: true }), 250);
-            }
+            await new Promise(resolve => proc.once('close', resolve));
+            await fs.promises.rm(tmpDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 });
           },
         });
       }

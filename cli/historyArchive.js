@@ -230,7 +230,7 @@ function safeJson(v) {
  * Returns `{ archived, keepCount, kept }` where `keepCount === kept.length`; callers
  * must use `kept` (not a re-slice of the input) so the stub survives.
  */
-export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
+export async function archiveMessages(messages, keepCount, archivedBefore = 0, existingEngine = null) {
   if (messages.length <= HISTORY_THRESHOLD) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
   // Split: keep the tail, archive the head — never inside a tool_use/tool_result pair.
   const { head, tail } = splitAtTurnBoundary(messages, keepCount);
@@ -239,7 +239,7 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
   await ensureRagDb();
   const { RagEngine } = await import(join(__dirname, './brain/rag.js')).catch(() => null);
   if (!RagEngine) return { archived: 0, keepCount: messages.length, kept: messages.slice(), reason: 'RagEngine unavailable' };
-  const engine = new RagEngine(RAG_DB_PATH);
+  const engine = existingEngine ?? new RagEngine(RAG_DB_PATH);
   let written = 0;
   try {
     for (const doc of docs) {
@@ -247,7 +247,7 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
       if (id) written++;
     }
   } finally {
-    try { engine.db?.close(); } catch { /* best effort */ }
+    if (!existingEngine) try { engine.db?.close(); } catch { /* best effort */ }
   }
   if (!written) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
   const stub = placeholderMessage(archivedBefore + written);
