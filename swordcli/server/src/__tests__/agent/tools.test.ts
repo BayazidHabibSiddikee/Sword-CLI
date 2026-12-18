@@ -62,7 +62,7 @@ describe('agent tool registry', () => {
     // /tmp is too big to overflow; use run_shell with seq to force >20k output
     const shell = findTool(catalog, 'run_shell')!;
     const command = process.platform === 'win32'
-      ? `node -e "process.stdout.write('A'.repeat(100000))"`
+      ? 'node -p String.fromCharCode(65).repeat(100000)'
       : 'yes A | head -c 100000';
     const big = await executeToolCall(shell, JSON.stringify({ command }), ctx, 'run_shell');
     expect(big.ok).toBe(true);
@@ -182,7 +182,7 @@ describe('agent shell tool', () => {
     const shortCtx: ToolContext = { workdir, shellTimeoutMs: 400, signal: new AbortController().signal };
     const start = Date.now();
     const command = process.platform === 'win32'
-      ? `node -e "setTimeout(()=>{},10000)"`
+      ? 'node -e setTimeout(process.exit,10000)'
       : 'sleep 10';
     const r = await executeToolCall(shell, JSON.stringify({ command }), shortCtx, 'run_shell');
     expect(Date.now() - start).toBeLessThan(5000);
@@ -194,7 +194,7 @@ describe('agent shell tool', () => {
     const shell = mkShell();
     const start = Date.now();
     const command = process.platform === 'win32'
-      ? `node -e "setTimeout(()=>{},10000)"`
+      ? 'node -e setTimeout(process.exit,10000)'
       : 'sleep 10';
     const r = await executeToolCall(shell, JSON.stringify({ command, timeoutMs: 300 }), ctx, 'run_shell');
     expect(Date.now() - start).toBeLessThan(5000);
