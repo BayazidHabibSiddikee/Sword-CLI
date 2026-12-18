@@ -82,6 +82,17 @@ export function runShellCaptured(
         } catch {
           /* group already gone — fall through to single-process kill */
         }
+      } else {
+        // Windows has no POSIX process groups. Ask the OS to terminate the
+        // shell and every descendant (for example a node/npm child) together.
+        try {
+          spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], {
+            stdio: 'ignore',
+            windowsHide: true,
+          });
+        } catch {
+          /* taskkill may be unavailable in a restricted environment */
+        }
       }
       try {
         child.kill('SIGKILL');
