@@ -3,14 +3,14 @@
   if (!config || config.enabled !== true) return;
 
   const publisherId = String(config.publisherId || "").trim();
-  if (!/^ca-pub-\\d{16}$/.test(publisherId)) return;
+  if (!/^ca-pub-\d{16}$/.test(publisherId)) return;
 
   const placements = Array.from(document.querySelectorAll("[data-swordhall-ad]"))
     .map((host) => ({
       host,
       slot: String((config.slots || {})[host.dataset.swordhallAd] || "").trim()
     }))
-    .filter((item) => /^\\d{5,}$/.test(item.slot));
+    .filter((item) => /^\d{5,}$/.test(item.slot));
 
   if (!placements.length) return;
 
