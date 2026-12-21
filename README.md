@@ -230,7 +230,18 @@ tools. A separate 10-case tool-use holdout measures exact tool selection. Run
 `training/ethics-footprint-skill-sft/ethics-footprint-skill-sft.ipynb`; it trains
 a Qwen2.5-1.5B LoRA adapter on Kaggle/Colab, evaluates held-out skill routing
 and refusal cases, and saves the adapter separately from the CLI. The training
-dataset is private. Review adapter quality before using it in a release.
+dataset is private. After the expanded Kaggle run completes, retrieve and
+recompute the held-out score with:
+
+```sh
+kaggle kernels output bayazidhs/swordcli-ethics-footprint-expanded-sft -p dist \
+  --file-pattern 'ethics-footprint-skill-lora\\.zip'
+python3 scripts/verify-ethics-footprint-sft-output.py dist/ethics-footprint-skill-lora.zip
+```
+
+The verifier checks adapter integrity, exact expected holdout IDs, recomputes
+skill/refusal/tool-use scores from generated text, and records a SHA-256 for the
+weights. Review the quality gate before using an adapter in a release.
 
 Start the companion API and Web UI:
 
