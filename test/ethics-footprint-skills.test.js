@@ -83,18 +83,31 @@ test('SFT covers at least 30 real SwordCLI tools with valid schemas and independ
   const trainedNames = new Set(toolRows.map(row => row.messages.at(-1).tool_calls[0].function.name));
   assert.ok(trainedNames.size >= 30, `expected at least 30 trained tools, found ${trainedNames.size}`);
   assert.ok(spec.cases.filter(item => item.split === 'holdout').length >= 8);
+  function validateCase(toolName, args, tools, id) {
+    assert.ok(byName.has(toolName), `unknown runtime tool ${toolName}`);
+    const schema = byName.get(toolName).function.parameters;
+    assert.ok(schema.required.every(key => Object.hasOwn(args, key)), `missing required args for ${toolName} in ${id}`);
+    assert.ok(Object.keys(args).every(key => Object.hasOwn(schema.properties, key)), `unknown args for ${toolName} in ${id}`);
+    for (const [key, value] of Object.entries(args)) {
+      const property = schema.properties[key];
+      if (property.enum) assert.ok(property.enum.includes(value), `invalid ${key} enum for ${toolName} in ${id}`);
+      if (property.type === 'string') assert.equal(typeof value, 'string', `invalid ${key} type for ${toolName} in ${id}`);
+      if (property.type === 'integer') assert.ok(Number.isInteger(value), `invalid ${key} type for ${toolName} in ${id}`);
+      if (property.type === 'boolean') assert.equal(typeof value, 'boolean', `invalid ${key} type for ${toolName} in ${id}`);
+      if (property.type === 'array') assert.ok(Array.isArray(value), `invalid ${key} type for ${toolName} in ${id}`);
+    }
+    assert.ok(tools.some(candidate => candidate.function.name === toolName), `candidate schema missing ${toolName} in ${id}`);
+  }
   for (const row of toolRows) {
     const call = row.messages.at(-1).tool_calls[0].function;
-    assert.ok(byName.has(call.name), `unknown runtime tool ${call.name}`);
-    const schema = byName.get(call.name).function.parameters;
-    assert.ok(schema.required.every(key => Object.hasOwn(call.arguments, key)), `missing required args for ${call.name}`);
-    assert.ok(Object.keys(call.arguments).every(key => Object.hasOwn(schema.properties, key)), `unknown args for ${call.name}`);
-    assert.ok(row.tools.some(candidate => candidate.function.name === call.name));
+    validateCase(call.name, call.arguments, row.tools, row.id);
     assert.ok(row.tools.length >= 5, `tool choice is not contrasted for ${call.name}`);
   }
   const trainIds = new Set(spec.cases.filter(item => item.split === 'train').map(item => item.id));
   for (const item of spec.cases.filter(item => item.split === 'holdout')) {
-    assert.ok(byName.has(item.tool), `unknown holdout tool ${item.tool}`);
+    const groupRow = toolRows.find(row => row.tool_group === item.group);
+    assert.ok(groupRow, `no SFT schema group for holdout ${item.id}`);
+    validateCase(item.tool, item.arguments, groupRow.tools, item.id);
     assert.ok(!trainIds.has(item.id), `holdout case ${item.id} leaked into training`);
   }
 });
