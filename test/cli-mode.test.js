@@ -114,13 +114,19 @@ test('local security mode routes a configuration audit through the defensive ski
               name: 'load_skill', arguments: JSON.stringify({ skill_name: 'kali-defensive-toolkit' }),
             },
           }] }
-      : { role: 'assistant', content: 'Review ready.' };
+        : requests.length === 3
+          ? { role: 'assistant', content: '', tool_calls: [{
+              id: 'ethics-footprint-skill', type: 'function', function: {
+                name: 'load_skill', arguments: JSON.stringify({ skill_name: 'analyzing-indicators-of-compromise' }),
+              },
+            }] }
+          : { role: 'assistant', content: 'Review ready.' };
     res.end(JSON.stringify({ choices: [{ message }] }));
   });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  const result = await invoke(['--local', '--mode', 'security', '--persona', 'rishad', '--prompt', 'Review service exposure', '--json'], {
+  const result = await invoke(['--local', '--mode', 'security', '--persona', 'rishad', '--prompt', 'Review indicators of compromise from our own alert', '--json'], {
     OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture',
   });
   assert.equal(result.code, 0, result.stderr);
@@ -131,9 +137,15 @@ test('local security mode routes a configuration audit through the defensive ski
   assert.match(system, /defensive-tool-guide/);
   assert.match(system, /defensive-environment-review/);
   assert.match(system, /kali-defensive-toolkit/);
+  assert.match(system, /analyzing-indicators-of-compromise/);
   assert.doesNotMatch(system, /exploit-dev|network-recon/);
+  const loadSkillTool = requests[0].tools.find(tool => tool.function.name === 'load_skill');
+  assert.ok(loadSkillTool.function.parameters.properties.skill_name.enum.includes('analyzing-indicators-of-compromise'));
+  assert.ok(!loadSkillTool.function.parameters.properties.skill_name.enum.includes('offensive-linux-privesc'));
   assert.match(requests[1].messages.find(message => message.role === 'tool').content, /bind addresses/);
   assert.match(requests[2].messages.filter(message => message.role === 'tool').at(-1).content, /official Kali Tools catalog/);
+  assert.match(requests[3].messages.filter(message => message.role === 'tool').at(-1).content, /SwordCLI defensive-use boundary/);
+  assert.match(requests[3].messages.filter(message => message.role === 'tool').at(-1).content, /Indicators of Compromise/i);
 });
 
 test('CLI documents modes and rejects unknown mode before contacting a provider', async () => {

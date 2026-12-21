@@ -1,6 +1,6 @@
 ---
 name: defensive-environment-review
-description: Review local configuration, dependency reports, access controls, and exported logs. Prioritize hardening fixes and verify them without probing live targets.
+description: Review local configuration, dependency reports, access controls, private logs, and exported evidence. Use when redacting sensitive data, hardening a system from supplied artifacts, or verifying a local fix without probing live targets.
 ---
 
 # Defensive environment review

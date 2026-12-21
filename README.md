@@ -134,6 +134,17 @@ guidance. That skill bundles an index snapshot of 778 Kali package entries and
 It covers safe selection for authorized inventory, local code and dependency checks, packet
 evidence, and incident triage. It does not install Kali tools.
 
+### Ethics Footprint defensive security skills
+
+The `ethics-footprint` skill routes defensive incident response, forensics,
+detection, hardening, and governance work into 359 imported reference skills,
+plus selected APK reverse engineering, RuView, Strix, and SpiderFoot guides.
+Use `load_skill` with a specific reference name; SwordCLI prepends its defensive
+scope rules whenever one of the imported references is loaded. Source revisions
+and licenses are recorded in `cli/skills/ethics-footprint/library/SOURCE.json`.
+The third-party applications themselves and a private fraud complaint PDF are
+not included.
+
 ### Engineering skill bundle
 
 To build a portable bundle of the embedded, IoT, KiCad, mechanical design, and
@@ -211,6 +222,14 @@ and a PEFT-capable runtime. This run has no independent holdout evaluation, so
 it establishes a completed training pipeline, not generalization or tool-use
 accuracy. Expand the data and evaluate on a separate holdout before shipping an
 adapter in a release. The run was executed in Kaggle, not on this computer.
+
+The Ethics Footprint pack has a 32-case routing/safety evaluation set and 385
+generated SFT rows covering all 369 defensive skill IDs. Run `npm run training:export-ethics-footprint` to rebuild
+them. The cloud-only GPU notebook is
+`training/ethics-footprint-skill-sft/ethics-footprint-skill-sft.ipynb`; it trains
+a Qwen2.5-1.5B LoRA adapter on Kaggle/Colab, evaluates held-out skill routing
+and refusal cases, and saves the adapter separately from the CLI. The training
+dataset is private. Review adapter quality before using it in a release.
 
 Start the companion API and Web UI:
 

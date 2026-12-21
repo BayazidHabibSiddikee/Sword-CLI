@@ -1,0 +1,12 @@
+{
+  "id": "bayazidhs/swordcli-ethics-footprint-skill-routing-sft",
+  "title": "SwordCLI Ethics Footprint Skill Routing SFT",
+  "code_file": "ethics-footprint-skill-sft.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": ["bayazidhs/swordcli-ethics-footprint-skill"]
+}

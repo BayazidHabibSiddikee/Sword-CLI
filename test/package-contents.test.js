@@ -16,6 +16,9 @@ test('npm package excludes local runtime data and nested installed dependencies'
     assert.ok(paths.includes('package/cli/flow.js'));
     assert.ok(paths.includes('package/cli/skills/mechatronics-robotics-engineering-suite/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/SKILL.md'));
+    assert.ok(paths.includes('package/cli/skills/ethics-footprint/SKILL.md'));
+    assert.ok(paths.includes('package/cli/skills/ethics-footprint/library/SOURCE.json'));
+    assert.ok(paths.includes('package/cli/skills/ethics-footprint/library/analyzing-indicators-of-compromise/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/defensive-tool-guide/SKILL.md'));
     const unwanted = paths.filter(path => /(?:^|\/)node_modules\/|\.db(?:-|$)|\.key$|\.pem$|\.log$|(?:^|\/)\.env(?:\.|$)/.test(path));
     assert.deepEqual(unwanted, []);

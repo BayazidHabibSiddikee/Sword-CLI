@@ -45,6 +45,7 @@
     "build:defensive-app": "node scripts/build-engineering-app.mjs --defensive",
     "build:combined-app": "node scripts/build-engineering-app.mjs --combined",
     "training:export-tool-use": "node scripts/export-tool-use-dataset.mjs",
+    "training:export-ethics-footprint": "node scripts/export-ethics-footprint-sft.mjs",
     "rag:index": "node scripts/index-skills-rag.js",
     "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",

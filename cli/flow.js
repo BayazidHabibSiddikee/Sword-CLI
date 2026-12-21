@@ -11,7 +11,7 @@ import { attemptFallback, fallbackNotice } from './providerFallback.js';
 import { createTools, toolDefinitions } from './tools.js';
 import { buildSystemPrompt, buildMemoryBlock, g4fDegradedNotice, subagentPrompt, testCommandBlock, KNOWN_PERSONAS } from './prompts.js';
 import { detectTestCommand } from './testCommand.js';
-import { discoverSkills, buildCompactIndex } from './externalSkills.js';
+import { discoverSkills, buildCompactIndex, filterSkillsForMode, constrainLoadSkillSchema } from './externalSkills.js';
 import { configureSwordBackend, readLocalUnifiedKey } from './backend.js';
 import { createSharedClient } from './shared.js';
 import { resolveModel, listModels } from './model.js';
@@ -875,7 +875,10 @@ async function main() {
       }
     }
   } catch { mcpServers = []; mcpDefinitions = []; }
-  const toolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const allToolDefs = mcpDefinitions.length ? [...toolDefinitions, ...mcpDefinitions] : toolDefinitions;
+  const toolDefs = values.mode === 'security'
+    ? constrainLoadSkillSchema(allToolDefs, filterSkillsForMode(_skillCache || [], 'security').map(skill => skill.name))
+    : allToolDefs;
   // Local, append-only usage accounting (.sword/usage.jsonl, mode 0600). Best-effort:
   // a failed accounting write must never break a turn, so recordTurn is fire-and-forget.
   const usage = createUsageTracker({ cwd, provider: useG4f ? 'g4f' : 'openai-compatible' });
@@ -1150,9 +1153,7 @@ async function main() {
       // Retrieved memory belongs in the system message: as a user turn it could be
       // mistaken for the current request (a leftover prompt hijacked earlier turns).
       const activeMode = values.mode === 'coding' ? 'dev' : values.mode;
-      const skillCandidates = activeMode === 'security'
-        ? (_skillCache || []).filter(skill => localSkillGuides.includes(skill.name))
-        : (_skillCache || []);
+      const skillCandidates = filterSkillsForMode(_skillCache || [], activeMode);
       const rankedSkillBlock = buildCompactIndex(skillCandidates, 4096, prompt);
       const domainGuidance = DOMAIN_MODES[activeMode]?.systemExtra;
       const toolGuide = activeMode === 'security' ? 'defensive-tool-guide' : 'sword-tool-guide';

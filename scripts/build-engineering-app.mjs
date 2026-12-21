@@ -15,7 +15,9 @@ if (args.length > 1 || args[0]?.startsWith('--')) {
 }
 const selectedSkills = [];
 if (edition !== 'defensive') selectedSkills.push('sword-tool-guide', ...engineeringSkills);
-if (edition !== 'engineering') selectedSkills.push('defensive-tool-guide', 'defensive-environment-review', 'kali-defensive-toolkit');
+if (edition !== 'engineering') selectedSkills.push(
+  'defensive-tool-guide', 'defensive-environment-review', 'kali-defensive-toolkit', 'ethics-footprint'
+);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(args[0] || join(root, 'dist'));
 const staging = mkdtempSync(join(tmpdir(), 'sword-engineering-app-'));
