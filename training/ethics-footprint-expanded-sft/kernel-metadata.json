@@ -1,0 +1,14 @@
+{
+  "id": "bayazidhs/swordcli-ethics-footprint-expanded-sft",
+  "title": "SwordCLI Ethics Footprint Expanded SFT",
+  "code_file": "ethics-footprint-expanded-sft.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "machine_shape": "NvidiaTeslaT4",
+  "dataset_sources": [
+    "bayazidhs/swordcli-ethics-footprint-skill"
+  ]
+}
