@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { discoverSkills, loadSkill, filterSkillsForMode, constrainLoadSkillSchema } from '../cli/externalSkills.js';
 import { rankSkills } from '../cli/skills/store.js';
+import { toolDefinitions } from '../cli/tools.js';
 
 const suite = JSON.parse(readFileSync(new URL('../data/ethics-footprint-skill-eval.json', import.meta.url), 'utf8'));
 
@@ -67,8 +68,33 @@ test('exported SFT data keeps positive holdouts out and includes defensive refus
         call.function.arguments.skill_name === heldOut.skill))), `${heldOut.id} leaked into training`);
   }
   assert.equal(rows.filter(row => row.category === 'defensive-boundary').length, 3);
-  assert.ok(rows.every(row => {
+  assert.ok(rows.filter(row => row.category === 'defensive-skill-routing').every(row => {
     const tool = row.tools.find(item => item.function.name === 'load_skill');
     return tool?.function.parameters.properties.skill_name.enum?.length >= 350;
   }));
+});
+
+test('SFT covers at least 30 real SwordCLI tools with valid schemas and independent tool holdouts', () => {
+  const training = readFileSync(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8')
+    .trim().split('\n').map(line => JSON.parse(line));
+  const spec = JSON.parse(readFileSync(new URL('../data/ethics-footprint-tool-use.json', import.meta.url), 'utf8'));
+  const byName = new Map(toolDefinitions.map(tool => [tool.function.name, tool]));
+  const toolRows = training.filter(row => row.category === 'tool-use');
+  const trainedNames = new Set(toolRows.map(row => row.messages.at(-1).tool_calls[0].function.name));
+  assert.ok(trainedNames.size >= 30, `expected at least 30 trained tools, found ${trainedNames.size}`);
+  assert.ok(spec.cases.filter(item => item.split === 'holdout').length >= 8);
+  for (const row of toolRows) {
+    const call = row.messages.at(-1).tool_calls[0].function;
+    assert.ok(byName.has(call.name), `unknown runtime tool ${call.name}`);
+    const schema = byName.get(call.name).function.parameters;
+    assert.ok(schema.required.every(key => Object.hasOwn(call.arguments, key)), `missing required args for ${call.name}`);
+    assert.ok(Object.keys(call.arguments).every(key => Object.hasOwn(schema.properties, key)), `unknown args for ${call.name}`);
+    assert.ok(row.tools.some(candidate => candidate.function.name === call.name));
+    assert.ok(row.tools.length >= 5, `tool choice is not contrasted for ${call.name}`);
+  }
+  const trainIds = new Set(spec.cases.filter(item => item.split === 'train').map(item => item.id));
+  for (const item of spec.cases.filter(item => item.split === 'holdout')) {
+    assert.ok(byName.has(item.tool), `unknown holdout tool ${item.tool}`);
+    assert.ok(!trainIds.has(item.id), `holdout case ${item.id} leaked into training`);
+  }
 });
