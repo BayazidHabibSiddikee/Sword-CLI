@@ -223,9 +223,10 @@ it establishes a completed training pipeline, not generalization or tool-use
 accuracy. Expand the data and evaluate on a separate holdout before shipping an
 adapter in a release. The run was executed in Kaggle, not on this computer.
 
-The Ethics Footprint pack has a 32-case routing/safety evaluation set and 385
-generated SFT rows covering all 369 defensive skill IDs. Run `npm run training:export-ethics-footprint` to rebuild
-them. The cloud-only GPU notebook is
+The Ethics Footprint pack has a 32-case routing/safety evaluation set and 418
+generated SFT rows covering all 369 defensive skill IDs and 33 built-in SwordCLI
+tools. A separate 10-case tool-use holdout measures exact tool selection. Run
+`npm run training:export-ethics-footprint` to rebuild the SFT data. The cloud-only GPU notebook is
 `training/ethics-footprint-skill-sft/ethics-footprint-skill-sft.ipynb`; it trains
 a Qwen2.5-1.5B LoRA adapter on Kaggle/Colab, evaluates held-out skill routing
 and refusal cases, and saves the adapter separately from the CLI. The training
