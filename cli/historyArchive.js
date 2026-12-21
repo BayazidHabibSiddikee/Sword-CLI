@@ -23,11 +23,11 @@
 
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdir, writeFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { ragDatabasePath } from './brain/rag-path.js';
 
 const __dirname = import.meta.dirname;
-const RAG_DB_PATH = join(__dirname, 'brain', 'rag.db');
+const RAG_DB_PATH = ragDatabasePath();
 
 export const HISTORY_THRESHOLD = 200;
 // Max characters we allow per archived document before truncating.
@@ -236,7 +236,6 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
   const { head, tail } = splitAtTurnBoundary(messages, keepCount);
   const docs = compressTurns(head);
   if (!docs.length) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
-  await ensureRagDb();
   const { RagEngine } = await import(join(__dirname, './brain/rag.js')).catch(() => null);
   if (!RagEngine) return { archived: 0, keepCount: messages.length, kept: messages.slice(), reason: 'RagEngine unavailable' };
   const engine = new RagEngine(RAG_DB_PATH);
@@ -253,18 +252,6 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
   const stub = placeholderMessage(archivedBefore + written);
   const kept = tail.some(isPlaceholder) ? tail : [stub, ...tail];
   return { archived: written, keepCount: kept.length, kept };
-}
-
-async function ensureRagDb() {
-  const fs = await import('node:fs/promises');
-  const dir = join(__dirname, 'brain');
-  await mkdir(dir, { recursive: true });
-  const db = join(dir, 'rag.db');
-  if (!(await fs.stat(db).catch(() => false))) {
-    // Create an empty WAL-free SQLite shell so RagEngine can open it immediately.
-    const { execSync } = await import('node:child_process');
-    try { execSync(`sqlite3 "${db}" "CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY,category TEXT,title TEXT,content TEXT,embedding BLOB,note TEXT,created_at TEXT)"`, { stdio: 'ignore' }); } catch { /* sqlite may not be installed; RagEngine creates tables itself on insert */ }
-  }
 }
 
 /** Injected hint appended to the system prompt when archive is active. */

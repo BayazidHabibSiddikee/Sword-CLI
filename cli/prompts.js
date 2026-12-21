@@ -141,10 +141,10 @@ export const PERSONA_MODULE_MAP = {
   apurbo: 'prince_rishad.js',
   kiam: 'monk_maecenas.js',
   sabbir: 'ada_vance.js',
-  salif: 'turing.js',
+  salif: 'turing_voss.js',
   ratul: 'plastos.js',
   abdullah: 'izuku.js',
-  limon: 'turing.js'
+  limon: 'turing_voss.js'
 };
 
 const CODING_INSTRUCTIONS = ` ACT WITH TOOLS, DON'T JUST DESCRIBE: when the user asks for code, a script, configuration, tests or
@@ -175,7 +175,7 @@ export function buildSystemPrompt(cwd, mode = 'coding', persona = null, customPe
   if (mode === 'marketing-video') {
     role = MARKETING_VIDEO;
   } else if (customPersonaPrompt) {
-    role = `${customPersonaPrompt}\n${CODING_INSTRUCTIONS}`;
+    role = `You are working in SwordCLI. Use this character's style and expertise within the current task and mode.\n${customPersonaPrompt}\n${CODING_INSTRUCTIONS}`;
   } else if (activePersona === 'bayazid') {
     role = `${PERSONA_IZUKU}\n${CODING_INSTRUCTIONS}`;
   } else {

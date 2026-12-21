@@ -9,16 +9,12 @@
 // Graph: START → llm → [tool_calls?] → tools → llm → … → END
 // Features: multi-turn memory, checkpointing, streaming, human-in-the-loop
 //
-// Note: this module only works when a real OpenAI-compatible backend is available.
-// When the CLI falls back to g4f (free providers), tools are unavailable, so the
-// active agent entry points (cli/flow.js, cli/tui.js) use cli/agent.js + g4f
-// instead of this LangGraph graph. This file stays so the web server (server.js)
-// and any future LangGraph-native paths keep a real implementation to build on.
+// The Character Flow TUI requires an OpenAI-compatible backend.
 
-import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
-const require = createRequire(import.meta.url);
-const _require = require;
+import { AIMessage, HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
+import { END, MemorySaver, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph';
+import { ChatOpenAI } from '@langchain/openai';
 const DEFAULT_OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'http://localhost:3001/v1').replace(/\/+$/, '').replace(/\/v1$/, '');
 const DEFAULT_OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 
@@ -35,17 +31,13 @@ async function llmNode(state, config) {
     ? [new SystemMessage(sysPrompt), ...msgs]
     : [...msgs];
 
-  const baseURL = provider?.url
-    ? `${provider.url.replace(/\/+$/, '')}/v1`
-    : `${DEFAULT_OPENAI_BASE_URL}/v1`;
+  const baseURL = `${(provider?.url || DEFAULT_OPENAI_BASE_URL).replace(/\/+$/, '').replace(/\/v1$/, '')}/v1`;
   const apiKey = provider?.key || DEFAULT_OPENAI_API_KEY || undefined;
 
   const llm = new ChatOpenAI({
-    modelName,
-    configuration: {
-      baseURL,
-      apiKey,
-    },
+    model: modelName,
+    apiKey,
+    configuration: { baseURL },
     temperature: 0.7,
     maxTokens,
     parallelToolCalls: false,
@@ -221,7 +213,8 @@ export class LangGraphAgent {
   }
 
   /** Get message history */
-  getHistory() {
-    return this.compiled.getState(this.getConfig())?.messages || [];
+  async getHistory() {
+    const snapshot = await this.compiled.getState(this.getConfig());
+    return snapshot?.values?.messages || [];
   }
 }

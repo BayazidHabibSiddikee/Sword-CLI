@@ -5,6 +5,7 @@
  */
 import { execSync } from 'child_process';
 import { writeFileSync } from 'fs';
+import path from 'node:path';
 import * as bridge from '../bridge.js';
 
 export const TOOL_DEFINITIONS = [

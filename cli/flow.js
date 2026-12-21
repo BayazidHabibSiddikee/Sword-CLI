@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util';
 import { realpath, stat, readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
@@ -16,6 +17,7 @@ import { createSharedClient } from './shared.js';
 import { resolveModel, listModels } from './model.js';
 import { checkFreeModels, getBestFreeModel } from './freeModels.js';
 import { RagEngine } from './brain/rag.js';
+import { ragDatabasePath } from './brain/rag-path.js';
 import { sessions } from './skills/sessions.js';
 import { loadMcpConfig } from './mcpConfig.js';
 import { runMcpCommand } from './mcpManage.js';
@@ -232,7 +234,7 @@ registerCommand(createCommand('scan', {
 
 // ── RAG + Session singletons ───────────────────────────────────────────────────
 const __dirname = import.meta.dirname; // Node ≥20.6; safe in this project
-const ragDbPath = join(__dirname, 'brain', 'rag.db');
+const ragDbPath = ragDatabasePath();
 const ragDb = new RagEngine(ragDbPath);
 let localSessionHistory = [];   // messages loaded from --session file at startup
 
@@ -268,15 +270,13 @@ function replaceAll(target, next) {
 // ── External-skill index (module-level cache, invalidated on cwd change) ──────
 let _skillCache = null;
 let _skillCacheCwd = '';
-let _skillBlock = '';
 async function ensureSkillBlock(cwd) {
   if (_skillCache && _skillCacheCwd === cwd) return;
   _skillCacheCwd = cwd;
   try {
     const skills = await discoverSkills();
-    _skillBlock = buildCompactIndex(skills) || '';
     _skillCache = skills;
-  } catch { _skillBlock = ''; _skillCache = []; }
+  } catch { _skillCache = []; }
 }
 
 // ── Custom providers ───────────────────────────────────────────────────────────
@@ -342,6 +342,8 @@ const WRITER_CHARACTERS = ['bayazid', 'preta', 'abdullah'];
 // instead of guessing `${char}.js` — the old guess silently imported nothing and
 // `catch {}` swallowed it, making --team a no-op that still cost 13 LLM calls.
 async function brainPrompt(charName) {
+  const mappedPrompt = charName === 'bayazid' ? null : await loadPersonaPrompt(charName);
+  if (mappedPrompt) return mappedPrompt;
   const dir = join(__dirname, 'brain');
   let entries = [];
   try { entries = await readdir(dir); } catch { return null; }
@@ -476,7 +478,7 @@ OPTIONS
   --continue, -c      Resume most recently modified session
   --mode MODE         Domain mode — sets active skills + system context:
                         dev        coding, git, code-security (default)
-                        security   network-recon, web-security, forensics, exploit-dev
+                        security   local hardening, configuration and incident evidence review
                         sysadmin   Linux admin, docker, kubectl, ansible
                         embedded   ESP32/STM32, kicad-engineer, mechatronics
                         robotics   ROS2, kinematics, Gazebo, mechatronics
@@ -533,6 +535,7 @@ POWER TOOLS (use naturally in prompts — each requires approval)
   read_pdf          Extract text from PDF
 
 SKILLS (auto-loaded from cli/skills/ — load with /mode or via prompt)
+  defensive-environment-review  hardening, dependency reports, and log triage
   code-security          semgrep · gitleaks · trivy · shellcheck · gh-audit · ansible-audit
   network-recon          nmap · whois · dig · traceroute · arp-scan
   web-security           nikto · httpx · sslscan · ffuf · WhatWeb
@@ -671,8 +674,13 @@ async function main() {
   const DOMAIN_MODES = {
     security: {
       skillDomains: ['pentest'],
-      banner: '🛡  Security — network-recon · web-security · forensics-ir · code-security · exploit-dev · reverse-engineering',
-      systemExtra: 'You are in Security Mode. Load and apply these skills first: network-recon (nmap/whois/dig), web-security (nikto/httpx/sslscan/ffuf), forensics-ir (exiftool/binwalk/yara), code-security (semgrep/gitleaks/trivy), exploit-dev (GDB/pwntools/searchsploit), reverse-engineering (ghidra/r2/checksec). Every active/offensive action requires explicit written authorization from the target owner. For passive recon (whois, DNS lookups) no special auth is required. Always explain findings clearly.',
+      banner: '🛡  Security — hardening, configuration review, and incident triage',
+      systemExtra: [
+        'You are in defensive Security Mode. Load defensive-environment-review and kali-defensive-toolkit for tool selection and verification guidance.',
+        'Review local source, configuration, inventories, and supplied artifacts. Use read-only project tools first. If a local checker is needed, check availability and supported options, pass explicit inputs, and use existing approvals.',
+        'Keep this workflow to defensive analysis and remediation. Analyze operator-supplied output from active checks, but do not launch live network probes or captures, develop exploits, automate intrusion, or attempt to defeat cryptographic protections.',
+        'Redact sensitive evidence. Report confirmed findings, uncertainty and coverage gaps. Verify requested fixes with a local validator, regression test, or repeat of the original check.',
+      ].join(' '),
     },
     sysadmin: {
       skillDomains: ['linux'],
@@ -721,9 +729,8 @@ async function main() {
   if (domainConfig?.banner && process.stderr.isTTY) {
     console.error(chalk.dim(`  ${domainConfig.banner}`));
   }
-  // Only `bayazid` has a persona prompt; anything else is not silent — warn and fall
-  // back to the neutral default so `--persona salif` can't masquerade as working.
-  if (values.persona && !KNOWN_PERSONAS.includes(values.persona.toLowerCase())) {
+  values.persona = values.persona?.trim().toLowerCase();
+  if (values.persona && values.persona !== 'auto' && !KNOWN_PERSONAS.includes(values.persona)) {
     console.error(`[sword] unknown persona "${values.persona}" — available: ${KNOWN_PERSONAS.join(', ')}. Using the neutral default.`);
     values.persona = undefined;
   }
@@ -770,6 +777,7 @@ async function main() {
   }
   const useShared = !values.local && !useG4f && (values.shared || Boolean(values['shared-session']));
   if ((useShared && values.session) || (values['import-session'] && (!values.shared || values['shared-session']))) throw new Error('Use --import-session NAME with --shared to copy a local session, not --session');
+  if (useShared && values.mode === 'security') throw new Error('Defensive Security Mode runs locally. Use --local --mode security.');
   const teamRounds = parseTeamRounds(values['team-rounds']);
   if (values.free && !values.model) {
     try {
@@ -814,14 +822,12 @@ async function main() {
   await ensureSkillBlock(cwd);
   // G5: tell the model the project's real test command so it verifies with evidence.
   const detectedTests = detectTestCommand(cwd);
-  const domainExtra = domainConfig?.systemExtra ? `\n\n${domainConfig.systemExtra}` : '';
   const systemExtras = [
-    _skillBlock ? `\n\n${_skillBlock}` : '',
     archiveHint(0),
     detectedTests ? `\n\n${testCommandBlock(detectedTests.raw)}` : '',
     useG4f ? `\n\n${g4fDegradedNotice()}` : '',
-    domainExtra,
   ].join('');
+  const localSkillGuides = ['defensive-environment-review', 'defensive-tool-guide', 'kali-defensive-toolkit'];
   const requestedPersona = values.persona || process.env.SWORD_PERSONA || null;
   // ── Auto persona selection ───────────────────────────────────────────────
   // If --persona auto (or no persona + SWORD_PERSONA=auto) and we have a task
@@ -839,8 +845,10 @@ async function main() {
       autoPersonaNote = ' [auto: no domain match; neutral default]';
     }
   }
-  const initialPersonaPrompt = effectivePersona && effectivePersona !== 'bayazid' ? await brainPrompt(effectivePersona) : null;
-  const system = { role: 'system', content: buildSystemPrompt(cwd, shared?.mode || values.mode, effectivePersona || null, initialPersonaPrompt) + systemExtras };
+  let characterPrompt = effectivePersona && effectivePersona !== 'bayazid' ? await brainPrompt(effectivePersona) : null;
+  // Domain modes extend the coding prompt through systemExtras; the base prompt
+  // only has coding and marketing-video variants.
+  const basePromptMode = () => (shared?.mode || values.mode) === 'marketing-video' ? 'marketing-video' : 'coding';
   let activeCharacter = effectivePersona || 'default';
   if (autoPersonaNote) console.error(chalk.cyan(autoPersonaNote));
   let teamMembers = [...TEAM_CHARACTERS];
@@ -1061,7 +1069,7 @@ async function main() {
   // cap, so a fanned-out worker can investigate (and report) without damaging the
   // tree or bypassing approval. It reuses the session's provider and is recursion-
   // guarded: the sub-agent's tool surface excludes `task` itself.
-  const READONLY_TOOLS = new Set(['list_files', 'read_file', 'search_files', 'read_pdf', 'fetch_web', 'fetch_web_rendered', 'web_search', 'load_skill']);
+  const READONLY_TOOLS = new Set(['list_files', 'read_file', 'search_files', 'read_pdf', 'fetch_web', 'fetch_web_rendered', 'web_search', 'load_skill', 'read_engineering_skill_resource']);
   const taskRunner = async ({ prompt, description, tools, maxSteps, signal: taskSignal }) => {
     const sig = taskSignal ?? active?.signal;
     const requested = Array.isArray(tools) && tools.length ? tools : null;
@@ -1076,7 +1084,7 @@ async function main() {
       ? createG4fRequest(subDefs, sig, undefined)
       : createRequest(provider, subDefs, sig, undefined);
     const seed = [
-      { role: 'system', content: subagentPrompt(description) },
+      { role: 'system', content: [subagentPrompt(description), values.mode === 'security' ? DOMAIN_MODES.security.systemExtra : ''].filter(Boolean).join('\n\n') },
       { role: 'user', content: String(prompt) },
     ];
     const steps = Math.max(1, Math.min(10, Number.isFinite(maxSteps) ? Number(maxSteps) : 6));
@@ -1128,7 +1136,8 @@ async function main() {
       let ragBlock = '';
       if (!shared) {
         try {
-          const ragResults = await ragDb.search(prompt, 5);
+          const ragResults = (await ragDb.search(prompt, 5)).filter(result =>
+            values.mode !== 'security' || result.category !== 'skill');
           if (ragResults.length > 0) {
             const ragText = ragResults.map(r =>
               `[${r.category}] ${r.title} (score: ${r.score}): ${r.content}`
@@ -1140,11 +1149,28 @@ async function main() {
 
       // Retrieved memory belongs in the system message: as a user turn it could be
       // mistaken for the current request (a leftover prompt hijacked earlier turns).
+      const activeMode = values.mode === 'coding' ? 'dev' : values.mode;
+      const skillCandidates = activeMode === 'security'
+        ? (_skillCache || []).filter(skill => localSkillGuides.includes(skill.name))
+        : (_skillCache || []);
+      const rankedSkillBlock = buildCompactIndex(skillCandidates, 4096, prompt);
+      const domainGuidance = DOMAIN_MODES[activeMode]?.systemExtra;
+      const toolGuide = activeMode === 'security' ? 'defensive-tool-guide' : 'sword-tool-guide';
+      const skillGuidance = skillCandidates.some(skill => skill.name === toolGuide)
+        ? `For tool selection in this mode, load ${toolGuide}.`
+        : '';
+      const turnSystem = {
+        role: 'system',
+        content: [
+          buildSystemPrompt(cwd, basePromptMode(), activeCharacter, characterPrompt) + systemExtras,
+          rankedSkillBlock, skillGuidance, domainGuidance,
+        ].filter(Boolean).join('\n\n'),
+      };
       const inputs = shared
         ? [{ role: 'user', content: prompt }]
         : ragBlock
-          ? [{ ...system, content: `${system.content}\n\n${ragBlock}` }, ...prior, { role: 'user', content: prompt }]
-          : [system, ...prior, { role: 'user', content: prompt }];
+          ? [{ ...turnSystem, content: `${turnSystem.content}\n\n${ragBlock}` }, ...prior, { role: 'user', content: prompt }]
+          : [turnSystem, ...prior, { role: 'user', content: prompt }];
 
       // ── Fix C: Team mode round-robin ────────────────────────────────────────
       // teamRounds re-runs the roster; each round after the first sees the vote
@@ -1190,7 +1216,7 @@ async function main() {
             const charPrompt = await brainPrompt(charName) || `You are ${charName}. Contribute your perspective concisely.`;
             const tallyNote = lastAggregate ? `\n\nCurrent vote tally after round ${round}: ${formatTeamSummary(lastAggregate)}.` : '';
             const agentInputs = [
-              { role: 'system', content: `${charPrompt}\n\nYou are one of 10 agents discussing this request. Be specific and actionable. Max ${maxPerAgent} chars.${tallyNote}` },
+              { role: 'system', content: `${charPrompt}\n\nYou are one of 10 agents discussing this request. Be specific and actionable. Max ${maxPerAgent} chars.${tallyNote}\n\n${[skillGuidance, domainGuidance].filter(Boolean).join('\n\n')}` },
               ...teamHistory.slice(1),   // skip system for brevity
               { role: 'user', content: prompt }
             ];
@@ -1220,7 +1246,7 @@ async function main() {
           const consensus = lastAggregate?.winner ? `\n\nTeam consensus after ${lastAggregate.rounds} round(s): winner ${lastAggregate.winner} — ${formatTeamSummary(lastAggregate)}.` : '';
           const writerInputs = [
             { role: 'system', content: `${writerPrompt}\n\nYou are the designated writer. Review the team discussion below and produce a single coherent final response that addresses the user's request. Do not reference the team discussion process.${consensus}\n\nTEAM DISCUSSION TRANSCRIPT:\n` +
-              discussion.map(d => `[${d.character}]: ${d.response}`).join('\n\n') },
+              discussion.map(d => `[${d.character}]: ${d.response}`).join('\n\n') + `\n\n${[skillGuidance, domainGuidance].filter(Boolean).join('\n\n')}` },
             { role: 'user', content: prompt }
           ];
           const writerResult = await runTurn({
@@ -1837,20 +1863,13 @@ async function main() {
       }
       if (targetChar === 'default' || targetChar === 'none' || targetChar === 'sword') {
         activeCharacter = 'default';
-        system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, null) + systemExtras;
+        characterPrompt = null;
         console.error('Active character switched to: default (neutral coding assistant)');
         return;
       }
       if (TEAM_CHARACTERS.includes(targetChar) || KNOWN_PERSONAS.includes(targetChar)) {
         activeCharacter = targetChar;
-        const charPrompt = await brainPrompt(targetChar);
-        if (charPrompt) {
-          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar, charPrompt) + systemExtras;
-        } else if (targetChar === 'bayazid') {
-          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, 'bayazid') + systemExtras;
-        } else {
-          system.content = buildSystemPrompt(cwd, shared?.mode || values.mode, targetChar) + systemExtras;
-        }
+        characterPrompt = targetChar === 'bayazid' ? null : await brainPrompt(targetChar);
         console.error(`Active character switched to: ${targetChar}`);
         return;
       }
@@ -1879,18 +1898,8 @@ async function main() {
 
     if (line.startsWith('/mode')) {
       const arg = line.split(/\s+/).slice(1).join(' ').trim().toLowerCase();
-      const modeAliasMap = {
-        security: 'security', cyber: 'security', pentest: 'security', hacking: 'security', hack: 'security', ctf: 'security',
-        sysadmin: 'sysadmin', linux: 'sysadmin', devops: 'sysadmin', ops: 'sysadmin', admin: 'sysadmin',
-        dev: 'dev', development: 'dev', code: 'dev', coding: 'dev', software: 'dev',
-        embedded: 'embedded', firmware: 'embedded', arduino: 'embedded', esp32: 'embedded', stm32: 'embedded',
-        robotics: 'robotics', ros: 'robotics', robot: 'robotics', ros2: 'robotics', mechatronics: 'robotics',
-        design: 'design', electronics: 'design', kicad: 'design', pcb: 'design', freecad: 'design', cad: 'design', mechanical: 'design',
-        iot: 'iot', wireless: 'iot', mqtt: 'iot', ble: 'iot', bluetooth: 'iot',
-        'marketing-video': 'marketing-video', video: 'marketing-video', marketing: 'marketing-video',
-      };
       const domainDescriptions = {
-        security:         '🛡  network-recon · web-security · forensics-ir · code-security · exploit-dev · reverse-engineering',
+        security:         '🛡  hardening, configuration review, and incident triage',
         sysadmin:         '🐧  sysadmin · devops-cloud · docker · kubectl · ansible · systemctl',
         dev:              '💻  code-security · documentation-architect · unslop-anything · web-design-craft · git',
         embedded:         '🔧  embedded-stm32-esp32 · kicad-engineer · mechatronics-robotics · iot-wireless',
@@ -1911,25 +1920,17 @@ async function main() {
         console.error(chalk.dim('Usage: /mode <name>   e.g. /mode security\n'));
         return;
       }
-      const resolved = modeAliasMap[arg];
+      const resolved = Object.hasOwn(MODE_ALIASES, arg) ? MODE_ALIASES[arg] : null;
       if (!resolved) {
         console.error(`Unknown mode "${arg}". Canonical modes: ${Object.keys(domainDescriptions).join(', ')}`);
         console.error(chalk.dim('Aliases: security/pentest, devops/linux, embedded/esp32, design/kicad/pcb, iot/wireless'));
         return;
       }
+      if (shared && resolved === 'security') {
+        console.error('Defensive Security Mode runs locally. Start with --local --mode security.');
+        return;
+      }
       values.mode = resolved === 'dev' ? 'coding' : resolved;
-      const newDomainSystemExtras = {
-        security: 'You are now in Security Mode. Apply skills: network-recon (nmap/whois/dig), web-security (nikto/httpx/sslscan/ffuf), forensics-ir (exiftool/binwalk/yara), code-security (semgrep/gitleaks/trivy), exploit-dev (GDB/pwntools/searchsploit), reverse-engineering (ghidra/r2/checksec). Offensive actions need explicit authorization.',
-        sysadmin: 'You are now in SysAdmin/DevOps Mode. Apply skills: sysadmin (systemctl/journalctl/ss/lsof), devops-cloud (docker/compose/kubectl/gh/ansible).',
-        dev: 'You are now in Development Mode. Apply skills: code-security (semgrep/gitleaks/trivy/shellcheck), documentation-architect, unslop-anything.',
-        embedded: 'You are now in Embedded Systems Mode. Apply skills: embedded-stm32-esp32-firmware-architect, kicad-engineer (PCB/Gerbers/STEP), mechatronics-robotics-engineering-suite, iot-wireless. For hardware files generate real KiCad S-expressions and real FreeCAD Python scripts — never stub files.',
-        robotics: 'You are now in Robotics Mode. Apply skills: mechatronics-robotics-engineering-suite (ROS2/URDF/Gazebo/MoveIt2), iot-wireless, embedded-stm32-esp32-firmware-architect.',
-        design: 'You are now in Design/Electronics Mode. Apply skills: kicad-engineer (full PCB: schematic→layout→DRC→Gerbers→BOM→STEP), mechanical-design-dfm (FreeCAD parametric CAD, DFMA, 3D printing). Generate real openable files only.',
-        iot: 'You are now in IoT/Wireless Mode. Apply skills: iot-wireless (MQTT/mosquitto/bluetoothctl/serial/minicom), embedded-stm32-esp32-firmware-architect (ESP32/ESP-IDF). Only test devices you own.',
-        'marketing-video': 'You are now in Marketing Video Mode. Focus on video scripts, storyboards, and production planning.',
-      };
-      const extra = newDomainSystemExtras[resolved] || '';
-      if (extra) history.push({ role: 'system', content: extra });
       console.error(chalk.green(`\n  Mode → ${resolved}`));
       if (domainDescriptions[resolved]) console.error(chalk.dim(`  ${domainDescriptions[resolved]}\n`));
       return;
@@ -2301,7 +2302,12 @@ async function main() {
     try { await closeMcpClients(); } catch { /* already gone */ }
   }
 }
-if (process.argv[1] && (import.meta.url === `file://${process.argv[1]}` || process.argv[1].endsWith('flow.js') || process.argv[1].endsWith('flow') || process.argv[1].endsWith('sword'))) {
+function invokedAsEntrypoint() {
+  if (!process.argv[1]) return false;
+  try { return realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url)); }
+  catch { return false; }
+}
+if (invokedAsEntrypoint()) {
   main().catch(error => {
     const aborted = error?.name === 'AbortError';
     console.error(friendlyError(error, { aborted }));

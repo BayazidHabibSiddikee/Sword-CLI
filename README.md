@@ -4,6 +4,8 @@
 
 A local-first AI command center for builders, researchers, students, makers, and curious people who want to understand and improve technology.
 
+[Watch the 36-second SwordCLI product video](docs/media/swordcli-promo.mp4) (1080p).
+
 SwordCLI is an extensible terminal-based AI agent and companion platform designed to help technical people think, build, investigate, automate, and learn. It brings AI models, engineering workflows, coding tools, knowledge retrieval, and agent integrations into one workspace that you control.
 
 It is designed for people who work close to real systems: software developers, mechatronics and electronics engineers, robotics builders, researchers, students, makers, system administrators, and security practitioners.
@@ -98,6 +100,63 @@ bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-C
 
 The native installation provides the CLI/TUI and companion workspace without requiring Docker.
 
+### Engineering CLI package
+
+From a checkout, `npm run build:engineering-app` builds an installable archive
+at `dist/sword-engineering-cli-1.0.0.tgz` (the filename follows the package
+version). Copy it to a machine with Node.js 22+ and npm, then install and run:
+
+```sh
+npm install -g ./sword-engineering-cli-1.0.0.tgz
+sword-engineering --mode robotics
+```
+
+This is the local CLI with five engineering skills, 38 built-in model tools, and
+seven Engineering Lab workflows. It requires a
+configured model provider and any external engineering tools used by a task.
+It does not include the companion web workspace. The underlying CLI still has
+general tools and commands; the selected skill contents are engineering-focused.
+This archive is built locally and has not been published to a registry.
+
+| Local CLI download | Build command | Installed command |
+| --- | --- | --- |
+| Engineering | `npm run build:engineering-app` | `sword-engineering --mode robotics` |
+| Defensive security | `npm run build:defensive-app` | `sword-defensive --mode security` |
+| Both | `npm run build:combined-app` | `sword-combined --mode security` or `sword-combined --mode robotics` |
+
+Each build writes an npm archive to `dist/`. Add `--persona rishad` to select a
+character at startup or use `/character rishad` during a local session. The tool
+guide is loaded as workflow instructions and includes availability checks for the
+Lab adapters. The defensive package ships its own guide for 38 model-callable tools
+and omits Engineering Lab code. It includes hardening and Kali defensive-toolkit
+guidance. That skill bundles an index snapshot of 778 Kali package entries and
+2,334 command names, and points to the live catalog for current descriptions.
+It covers safe selection for authorized inventory, local code and dependency checks, packet
+evidence, and incident triage. It does not install Kali tools.
+
+### Engineering skill bundle
+
+To build a portable bundle of the embedded, IoT, KiCad, mechanical design, and
+mechatronics skills from a checkout, run `npm run build:engineering-pack`. This
+creates `dist/sword-engineering-skills.tar.gz`, which can be copied to another
+machine with SwordCLI installed. Install the bundle there with:
+
+```sh
+mkdir -p ~/.sword/skills
+tar -xzf sword-engineering-skills.tar.gz -C ~/.sword/skills
+```
+
+Restart SwordCLI to discover the installed skills. The bundle contains skill
+instructions and resources; it does not install SwordCLI or engineering system
+tools. The existing full installation still includes these skills.
+Local shared-agent sessions can also load these skills from the server user's
+`~/.sword/skills` directory or the checkout. A container has its own filesystem,
+so a host-side bundle installation is not automatically visible inside it.
+
+New CLI installations store their local knowledge database in
+`~/.sword/brain/rag.db`; existing checkout databases remain in use. Set
+`SWORD_RAG_DB` to choose another database path.
+
 For updates:
 
 ```sh
@@ -123,6 +182,35 @@ docker compose ps
 The production service binds to host loopback by default. Read [swordcli/DEPLOYMENT.md](swordcli/DEPLOYMENT.md) for environment configuration, backup and recovery, volumes, scanner limitations, upgrades, and rollback.
 
 ## Quick start
+
+For a local configuration review, dependency report triage, or hardening
+assessment, start the CLI in defensive security mode:
+
+```sh
+node cli/flow.js --local --mode security --prompt "Review this project's service configuration for unnecessary exposure"
+```
+
+The mode uses project files and supplied artifacts as evidence. Kali's current
+tool catalog is available through the `kali-defensive-toolkit` skill. It reviews
+reports from active checks but does not launch live network probes or captures.
+If a local checker is unavailable, the agent can review the files or an existing
+report and describe what it could verify.
+
+`data/tool-use-eval.json` contains 45 safe tool-use examples: one for each of
+38 model-callable tools and seven Lab workflows routed through `run_command`.
+`test/tool-use-eval.test.js` checks the calls against the current function
+schemas and Lab action registry. This is an evaluation corpus; it does not
+fine-tune model weights or claim model accuracy.
+
+To export TRL-format tool-call examples, run `npm run training:export-tool-use`.
+The cloud-only starter notebook is `training/swordcli-tool-use-sft.ipynb`; upload
+the generated `data/tool-use-sft.jsonl` to Kaggle or Colab and enable a GPU. A
+Kaggle T4 run completed on all 45 examples. The LoRA adapter is in
+`dist/swordcli-tool-use-lora.zip`; it needs the Qwen2.5-1.5B-Instruct base model
+and a PEFT-capable runtime. This run has no independent holdout evaluation, so
+it establishes a completed training pipeline, not generalization or tool-use
+accuracy. Expand the data and evaluate on a separate holdout before shipping an
+adapter in a release. The run was executed in Kaggle, not on this computer.
 
 Start the companion API and Web UI:
 

@@ -6,6 +6,7 @@ import { homedir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { fetchWeb, fetchWebRendered } from './webFetch.js';
 import { loadSkill as _loadSkill } from './externalSkills.js';
+import { ragDatabasePath } from './brain/rag-path.js';
 import { buildArgv, degrade as degradeSandbox, detect as detectSandbox } from './sandbox.js';
 import { isMcpToolName, isMcpMutating, dispatchMcpCall, MCP_CONNECT_TIMEOUT_MS, MCP_CALL_TIMEOUT_MS } from './mcp/dispatch.js';
 
@@ -43,7 +44,9 @@ export const toolDefinitions = [
   definition('fetch_web_rendered', 'Render a JavaScript-heavy or bot-protected public page with a stealth browser (slower) and return Markdown.', { url: string, max_chars: { type: 'integer' }, timeout_ms: { type: 'integer' } }, ['url']),
   definition('web_search', 'Search the web and return the top results as {title, url, snippet}. Uses PixelRAG visual search (localhost:30001) when running — fast and reliable. Falls back to DuckDuckGo. Set PIXELRAG_SEARCH_URL to override the endpoint. Read-only; open a result with fetch_web or fetch_web_rendered.', { query: string, max_results: { type: 'integer' } }, ['query']),
   definition('pixelrag_capture', 'Capture a URL as tiled screenshot images using PixelRAG and save them locally. Use when you need a visual snapshot of a page for analysis or indexing. Requires PixelRAG installed at ~/Documents/projects/PixelRAG.', { url: string, output_dir: string }, ['url']),
-  definition('load_skill', 'Load an external skill by name and return its full content for reference. Use when the conversation topic matches a skill name from the available-skills list. Output only the skill body — do not act on it yourself; let the user decide.', { skill_name: string }, ['skill_name']),
+  definition('load_skill', 'Load an external skill by name and return its full content for reference. Use when the conversation topic matches a skill name from the available-skills list. Use relevant guidance within the current task scope and existing tool approvals.', { skill_name: string }, ['skill_name']),
+  definition('read_engineering_skill_resource', 'Read a text file under scripts/ or references/ for an installed engineering skill, using a path relative to its skill directory.', { skill_name: string, path: string }, ['skill_name', 'path']),
+  definition('search_kali_tools', 'Search the bundled Kali Linux package and command index by name. This is a read-only lookup; verify the selected entry against Kali’s live official package documentation.', { query: string, limit: { type: 'integer' } }, ['query']),
   definition('task', 'Run a focused, READ-ONLY sub-task in a separate agent loop with a step budget. Use for parallelizable investigation (research, locating code, summarizing) that needs no user approval and no file changes. Pass a clear "prompt"; optional "description", "tools" (read-only names only) and "max_steps". Returns the sub-agent summary.', { prompt: string, description: string, tools: { type: 'array', items: string }, max_steps: { type: 'integer' } }, ['prompt']),
   definition('download_book', 'Search and download books from Project Gutenberg and Open Library. Search by title, author, or subject. Download as plain text, EPUB, or PDF. Returns metadata and local file path.', { query: string, source: { type: 'string', enum: ['gutenberg', 'openlibrary', 'all'] }, format: { type: 'string', enum: ['text', 'epub', 'pdf'] }, max_results: { type: 'integer' }, download_dir: { type: 'string' } }, ['query']),
   definition('send_email', 'Send an email via SMTP. Requires SMTP server configuration via environment variables (SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASS). Supports HTML and plain text, attachments, CC/BCC.', { to: { type: 'string' }, subject: { type: 'string' }, body: { type: 'string' }, html_body: { type: 'string' }, cc: { type: 'string' }, bcc: { type: 'string' }, attachments: { type: 'array', items: { type: 'string' } } }, ['to', 'subject', 'body']),
@@ -97,9 +100,9 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = join(__dirname, 'brain', 'rag.db'), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
+export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = ragDatabasePath(), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
   const root = resolve(cwd);
-  const ragDbPath = ragDb;
+  const ragDbPath = typeof ragDb === 'string' ? ragDb : ragDb.dbPath;
   let snapshots = new Map();
   // Hold a live reference, not a copy: the approval prompt mutates `grants` as the
   // user grants tools mid-session, and a snapshot taken here would never see it.
@@ -290,12 +293,12 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
     await mkdir(dirname(ragDbPath), { recursive: true });
     await permit({ tool: 'save_to_rag', path: ragDbPath, category, title });
     const { RagEngine } = await import('./brain/rag.js');
-    const engine = new RagEngine(ragDbPath);
+    const engine = typeof ragDb === 'string' ? new RagEngine(ragDbPath) : ragDb;
     try {
       const id = engine.insertKnowledge(category.slice(0, 120), title.slice(0, 300), content, 'swordcli');
       return { saved: true, id: Number(id), category: category.slice(0, 120), path: ragDbPath };
     } finally {
-      try { engine.db?.close(); } catch { /* best effort */ }
+      if (typeof ragDb === 'string') try { engine.db?.close(); } catch { /* best effort */ }
     }
   }
 
@@ -468,7 +471,49 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
       const result = await _loadSkill(skillName);
       if (!result) return { loaded: false, name: skillName };
       const truncated = result.content.length > TOOL_OUTPUT_CHARS;
-      return { loaded: true, name: result.name, source: result.source, size: result.size, content: truncated ? truncateMiddle(result.content) : result.content, truncated };
+      return { loaded: true, name: result.name, source: result.source, directory: result.directory, size: result.size, content: truncated ? truncateMiddle(result.content) : result.content, truncated };
+    }
+    if (name === 'read_engineering_skill_resource') {
+      const skillName = text(args.skill_name, 'skill_name');
+      const resource = text(args.path, 'path');
+      const allowed = new Set(['embedded-stm32-esp32-firmware-architect', 'iot-wireless', 'kicad-engineer', 'mechanical-design-dfm', 'mechatronics-robotics-engineering-suite']);
+      const parts = resource.split('/');
+      if (!allowed.has(skillName) || parts.length < 2 || !['scripts', 'references'].includes(parts[0]) ||
+          parts.some(part => !part || part === '.' || part === '..' || part.includes('\\'))) {
+        throw new Error('Invalid engineering skill or resource path');
+      }
+      const skill = await _loadSkill(skillName);
+      if (!skill) throw new Error('Engineering skill not found');
+      let file = skill.directory;
+      if (!(await lstat(file)).isDirectory()) throw new Error('Invalid skill directory');
+      for (const [index, part] of parts.entries()) {
+        file = join(file, part);
+        const stat = await lstat(file);
+        if (stat.isSymbolicLink() || (index < parts.length - 1 && !stat.isDirectory()) ||
+            (index === parts.length - 1 && (!stat.isFile() || stat.size > 16 * 1024))) {
+          throw new Error('Resource is not a supported text file');
+        }
+      }
+      const bytes = await readFile(file);
+      if (bytes.includes(0) || bytes.length > 16 * 1024) throw new Error('Resource is not a supported text file');
+      return { skill_name: skillName, path: resource, content: bytes.toString('utf8') };
+    }
+    if (name === 'search_kali_tools') {
+      const query = text(args.query, 'query').trim().toLowerCase();
+      if (!query || query.length > 100) throw new Error('query must be 1–100 characters');
+      const limit = bounded(args.limit ?? 20, 1, 50, 20);
+      const skill = await _loadSkill('kali-defensive-toolkit');
+      if (!skill) throw new Error('Kali defensive toolkit skill is not installed');
+      const catalogPath = join(skill.directory, 'catalog.json');
+      const catalogStat = await lstat(catalogPath);
+      if (catalogStat.isSymbolicLink() || !catalogStat.isFile() || catalogStat.size > 512 * 1024) {
+        throw new Error('Kali catalog is not a supported regular file');
+      }
+      const catalog = JSON.parse(await readFile(catalogPath, 'utf8'));
+      if (!Array.isArray(catalog.entries)) throw new Error('Kali catalog format is invalid');
+      const matches = catalog.entries.filter(entry => [entry.name, ...(entry.commands ?? []), ...(entry.related_packages ?? [])]
+        .some(value => String(value).toLowerCase().includes(query))).slice(0, limit);
+      return { source: catalog.source, retrieved_utc: catalog.retrieved_utc, total_catalog_entries: catalog.count, query, matches };
     }
     if (name === 'task') {
       const prompt = text(args.prompt, 'prompt');

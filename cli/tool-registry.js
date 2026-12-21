@@ -116,6 +116,8 @@ const TOOLS = [
   { name: 'pixelrag_capture', category: 'knowledge',    risk: 'low',           capabilities: ['network', 'write'], permissions: [],                 timeoutMs: 60000,  description: 'Capture a URL as tiled screenshots via PixelRAG.',                  dependencies: [{ executable: 'uv', optional: false }] },
   // ── Knowledge ──────────────────────────────────────────────────────────────
   { name: 'load_skill',       category: 'knowledge',    risk: 'informational', capabilities: ['read'],           permissions: [],                   timeoutMs: 5000,   description: 'Load an external skill SKILL.md by name and return its content.',   dependencies: [] },
+  { name: 'read_engineering_skill_resource', category: 'knowledge', risk: 'informational', capabilities: ['read'], permissions: [], timeoutMs: 5000, description: 'Read an engineering skill script or reference.', dependencies: [] },
+  { name: 'search_kali_tools', category: 'security', risk: 'informational', capabilities: ['read'], permissions: [], timeoutMs: 5000, description: 'Search the bundled Kali package and executable index.', dependencies: [] },
   { name: 'download_book',    category: 'knowledge',    risk: 'low',           capabilities: ['network', 'write'], permissions: [],                 timeoutMs: 60000,  description: 'Search and download books from Project Gutenberg / Open Library.',  dependencies: [] },
   { name: 'task',             category: 'development',  risk: 'informational', capabilities: ['read'],           permissions: [],                   timeoutMs: 300000, description: 'Run a focused read-only sub-agent task with a step budget.',        dependencies: [] },
   // ── Communication ──────────────────────────────────────────────────────────

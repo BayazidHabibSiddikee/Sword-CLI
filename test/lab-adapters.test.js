@@ -46,6 +46,14 @@ test('spawnTool runs node --version successfully', async () => {
   assert.match(r.stdout, /v\d+\.\d+/);
 });
 
+test('spawnTool timeout kills descendants that inherit output pipes', async () => {
+  const started = Date.now();
+  const fixture = "const { spawn } = require('node:child_process'); spawn(process.execPath, ['-e', 'setTimeout(() => {}, 30000)'], { stdio: 'inherit' }); setTimeout(() => {}, 30000);";
+  const r = await spawnTool('node', ['-e', fixture], { timeoutMs: 250 });
+  assert.equal(r.timedOut, true);
+  assert.ok(Date.now() - started < 5000, 'timeout should settle promptly even with descendants');
+});
+
 test('labResult canonical shape from successful run', () => {
   const r = labResult({ adapter: 'kicad', action: 'drc', spawnResult: { exitCode: 0, stdout: 'ok', stderr: '', available: true }, payload: { violations: [] }, toolVersion: '10.0.8' });
   assert.equal(r.ok, true);

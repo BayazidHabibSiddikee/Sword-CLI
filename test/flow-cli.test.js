@@ -79,6 +79,40 @@ test('unknown /command in interactive mode suggests the closest match', async ()
   // for fast unit-level CLI validation.
 });
 
+test('local requests include relevant engineering skills despite a crowded index', async t => {
+  const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-skill-index-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  for (let i = 0; i < 70; i++) {
+    const dir = join(cwd, '.sword', 'skills', `alpha-${String(i).padStart(3, '0')}`);
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, 'SKILL.md'), `---\nname: alpha-${String(i).padStart(3, '0')}\ndescription: Generic unrelated skill.\n---\nText\n`);
+  }
+  let sentSystem = '';
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    if (!body) { res.end(JSON.stringify({ object: 'list', data: [] })); return; }
+    const data = JSON.parse(body);
+    sentSystem = data.messages.find(m => m.role === 'system')?.content || '';
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(answer('done')));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const child = spawn(process.execPath, [CLI, '--local', '--prompt', 'robotics PID control', '--json'], {
+    env: { ...process.env, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'test', HOME: cwd }, cwd,
+  });
+  let stderr = '';
+  child.stderr.on('data', data => { stderr += data; });
+  child.stdout.resume();
+  const [code] = await once(child, 'close');
+  assert.equal(code, 0, stderr);
+  assert.match(sentSystem, /mechatronics-robotics-engineering-suite/);
+});
+
 test('--session resumes local history and RAG retrieval is injected into the system prompt', async t => {
   const { writeFile, mkdir, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');

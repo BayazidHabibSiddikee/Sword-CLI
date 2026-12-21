@@ -7,14 +7,14 @@
 import { Server } from '@modelcontextprotocol/sdk/server/index.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
-import { join, dirname } from 'path';
+import { join } from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, readdirSync, readFileSync } from 'fs';
 import { homedir } from 'os';
 import { RagEngine } from '../brain/rag.js';
+import { ragDatabasePath } from '../brain/rag-path.js';
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const DB_PATH = join(__dirname, '..', 'brain', 'rag.db');
+const DB_PATH = ragDatabasePath();
 const SKILLS_DIR = join(homedir(), '.agents', 'skills');
 
 export async function startMcpServer() {

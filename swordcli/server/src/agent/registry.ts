@@ -4,6 +4,7 @@ import { ragTools } from './tools/rag.js';
 import { memoryTools } from './tools/memory.js';
 import { videoTools } from './tools/video.js';
 import { voiceTools } from './tools/voice.js';
+import { engineeringSkillTools } from './tools/engineering-skills.js';
 import { mcpTools } from './mcp-client.js';
 import { repairToolArguments } from '../lib/tool-args.js';
 import type { AgentSchemaish, AgentSessionRow, AgentTool, ToolContext, ToolResult } from './types.js';
@@ -13,7 +14,7 @@ import { jsonList } from './types.js';
 export const MAX_TOOL_RESULT_CHARS = 20_000;
 
 export function builtinTools(): AgentTool[] {
-  return [...fileTools, ...shellTools, ...ragTools, ...memoryTools, ...videoTools, ...voiceTools];
+  return [...fileTools, ...shellTools, ...ragTools, ...memoryTools, ...videoTools, ...voiceTools, ...engineeringSkillTools];
 }
 
 function isAllowed(name: string, allow: string[], deny: string[]): boolean {
@@ -57,6 +58,8 @@ const READ_ONLY_TOOLS = new Set([
   'rag_search',
   'rag_build_context',
   'recall_memories',
+  'load_engineering_skill',
+  'read_engineering_skill_resource',
 ]);
 
 /** Unknown and MCP tools require an explicit approval; only known read-only

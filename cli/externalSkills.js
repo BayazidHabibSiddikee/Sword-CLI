@@ -1,7 +1,7 @@
 // External-skill discovery and loading.
 //
-// Scans ~/.claude/skills, ~/.opencode/skills, ~/.gemini/skills and ~/.cline/skills
-// plus this repo's vendored vendor/agent-scripts/skills tree for SKILL.md files,
+// Scans ~/.sword/skills, ~/.claude/skills, ~/.opencode/skills, ~/.gemini/skills and ~/.cline/skills
+// plus the bundled cli/skills and vendored vendor/agent-scripts/skills trees,
 // parses their frontmatter, and builds:
 //   - A compact index of {name: description} pairs for inclusion in the system prompt
 //   - A synchronous loadSkill(name) function that reads and validates the full
@@ -21,6 +21,7 @@
 import { existsSync, readdirSync, readFileSync, lstatSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rankSkills } from './skills/store.js';
 
 const HOME = process.env.HOME || process.env.USERPROFILE || '';
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -29,9 +30,11 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 // whatsapp skills without a global sync step. __dirname is cli/; the tree sits at
 // ../vendor/agent-scripts/skills. Missing dirs are skipped by the caller.
 const VENDORED_SKILL_DIRS = [
+  join(__dirname, 'skills'),
   join(__dirname, '..', 'vendor', 'agent-scripts', 'skills'),
 ];
 const SKILL_DIRS = [
+  join(HOME, '.sword', 'skills'),
   join(HOME, '.claude', 'skills'),
   join(HOME, '.opencode', 'skills'),
   join(HOME, '.gemini', 'skills'),
@@ -147,18 +150,18 @@ export async function discoverSkills() {
 
 /** Return a compact human-readable index suitable for system-prompt insertion.
  *  Capped at MAX_INDEX_CHARS (default 4096) so it never swamps the prompt budget. */
-export function buildCompactIndex(skills, maxIndexChars = 4096) {
+export function buildCompactIndex(skills, maxIndexChars = 4096, query = '') {
   if (!skills.length) return null;
   const lines = [];
-  let used = '## Available Skills\nThe following external skills may be relevant. Before using advice from a skill, load its full content via `load_skill` with its exact name.\n'.length;
-  for (const s of skills) {
+  let used = '## Available Skills\nThe following skills may be relevant. Before using advice from a skill, load its full content via `load_skill` with its exact name.\n'.length;
+  for (const s of rankSkills(skills, query, { limit: skills.length })) {
     const line = `  - ${s.name}: ${s.desc}`;
     if (used + line.length + 1 > maxIndexChars) break;
     lines.push(line);
     used += line.length + 1;
   }
   if (!lines.length) return null;
-  return `## Available Skills\nThe following external skills may be relevant. Before using advice from a skill, load its full content via \`load_skill\` with its exact name.\n${lines.join('\n')}`;
+  return `## Available Skills\nThe following skills may be relevant. Before using advice from a skill, load its full content via \`load_skill\` with its exact name.\n${lines.join('\n')}`;
 }
 
 /** Load a single skill's full content. Returns null if not found or invalid. */
@@ -172,5 +175,5 @@ export async function loadSkill(name) {
   const text = buf.toString('utf8');
   if (looksInjected(text)) return null;
   const cleaned = text.replace(/^---\n[\s\S]*?\n---/, '').trim();
-  return { name: found.name, source: found.source, size: buf.length, content: cleaned };
+  return { name: found.name, source: found.source, directory: dirname(found.fullPath), size: buf.length, content: cleaned };
 }

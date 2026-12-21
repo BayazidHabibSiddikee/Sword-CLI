@@ -1,0 +1,733 @@
+{
+  "paper": "#07111e",
+  "words": [
+    {
+      "w": "Engineering",
+      "s": 0.12,
+      "e": 0.562
+    },
+    {
+      "w": "and",
+      "s": 0.623,
+      "e": 1.065
+    },
+    {
+      "w": "defensive",
+      "s": 1.125,
+      "e": 1.568
+    },
+    {
+      "w": "security,",
+      "s": 1.628,
+      "e": 2.07
+    },
+    {
+      "w": "together",
+      "s": 2.13,
+      "e": 2.573
+    },
+    {
+      "w": "in",
+      "s": 2.633,
+      "e": 3.075
+    },
+    {
+      "w": "one",
+      "s": 3.136,
+      "e": 3.578
+    },
+    {
+      "w": "command",
+      "s": 3.638,
+      "e": 4.081
+    },
+    {
+      "w": "line.",
+      "s": 4.141,
+      "e": 4.583
+    },
+    {
+      "w": "Meet",
+      "s": 5.164,
+      "e": 5.637
+    },
+    {
+      "w": "SwordCLI:",
+      "s": 5.702,
+      "e": 6.175
+    },
+    {
+      "w": "a",
+      "s": 6.24,
+      "e": 6.713
+    },
+    {
+      "w": "local-first",
+      "s": 6.778,
+      "e": 7.251
+    },
+    {
+      "w": "AI",
+      "s": 7.316,
+      "e": 7.789
+    },
+    {
+      "w": "workspace",
+      "s": 7.854,
+      "e": 8.327
+    },
+    {
+      "w": "with",
+      "s": 8.392,
+      "e": 8.865
+    },
+    {
+      "w": "built-in",
+      "s": 8.93,
+      "e": 9.403
+    },
+    {
+      "w": "tools,",
+      "s": 9.468,
+      "e": 9.941
+    },
+    {
+      "w": "focused",
+      "s": 10.006,
+      "e": 10.479
+    },
+    {
+      "w": "skills,",
+      "s": 10.544,
+      "e": 11.017
+    },
+    {
+      "w": "shared",
+      "s": 11.082,
+      "e": 11.556
+    },
+    {
+      "w": "sessions,",
+      "s": 11.62,
+      "e": 12.094
+    },
+    {
+      "w": "and",
+      "s": 12.158,
+      "e": 12.632
+    },
+    {
+      "w": "approval",
+      "s": 12.696,
+      "e": 13.17
+    },
+    {
+      "w": "gates.",
+      "s": 13.234,
+      "e": 13.708
+    },
+    {
+      "w": "Build",
+      "s": 14.292,
+      "e": 14.834
+    },
+    {
+      "w": "through",
+      "s": 14.908,
+      "e": 15.451
+    },
+    {
+      "w": "practical",
+      "s": 15.524,
+      "e": 16.067
+    },
+    {
+      "w": "workflows",
+      "s": 16.141,
+      "e": 16.683
+    },
+    {
+      "w": "for",
+      "s": 16.757,
+      "e": 17.299
+    },
+    {
+      "w": "embedded",
+      "s": 17.373,
+      "e": 17.915
+    },
+    {
+      "w": "systems,",
+      "s": 17.989,
+      "e": 18.531
+    },
+    {
+      "w": "robotics,",
+      "s": 18.605,
+      "e": 19.147
+    },
+    {
+      "w": "electronics,",
+      "s": 19.221,
+      "e": 19.763
+    },
+    {
+      "w": "and",
+      "s": 19.837,
+      "e": 20.379
+    },
+    {
+      "w": "control.",
+      "s": 20.453,
+      "e": 20.995
+    },
+    {
+      "w": "Review",
+      "s": 21.589,
+      "e": 22.034
+    },
+    {
+      "w": "your",
+      "s": 22.094,
+      "e": 22.539
+    },
+    {
+      "w": "environment",
+      "s": 22.599,
+      "e": 23.044
+    },
+    {
+      "w": "with",
+      "s": 23.104,
+      "e": 23.549
+    },
+    {
+      "w": "a",
+      "s": 23.609,
+      "e": 24.053
+    },
+    {
+      "w": "searchable",
+      "s": 24.114,
+      "e": 24.558
+    },
+    {
+      "w": "Kali",
+      "s": 24.619,
+      "e": 25.063
+    },
+    {
+      "w": "command",
+      "s": 25.124,
+      "e": 25.568
+    },
+    {
+      "w": "inventory",
+      "s": 25.629,
+      "e": 26.073
+    },
+    {
+      "w": "and",
+      "s": 26.134,
+      "e": 26.578
+    },
+    {
+      "w": "scoped,",
+      "s": 26.639,
+      "e": 27.083
+    },
+    {
+      "w": "authorized",
+      "s": 27.144,
+      "e": 27.588
+    },
+    {
+      "w": "security",
+      "s": 27.649,
+      "e": 28.093
+    },
+    {
+      "w": "workflows.",
+      "s": 28.154,
+      "e": 28.598
+    },
+    {
+      "w": "Choose",
+      "s": 29.179,
+      "e": 29.709
+    },
+    {
+      "w": "engineering,",
+      "s": 29.781,
+      "e": 30.312
+    },
+    {
+      "w": "defensive",
+      "s": 30.384,
+      "e": 30.915
+    },
+    {
+      "w": "security,",
+      "s": 30.987,
+      "e": 31.518
+    },
+    {
+      "w": "or",
+      "s": 31.59,
+      "e": 32.121
+    },
+    {
+      "w": "both.",
+      "s": 32.193,
+      "e": 32.724
+    },
+    {
+      "w": "Start",
+      "s": 32.796,
+      "e": 33.327
+    },
+    {
+      "w": "building",
+      "s": 33.399,
+      "e": 33.93
+    },
+    {
+      "w": "with",
+      "s": 34.002,
+      "e": 34.532
+    },
+    {
+      "w": "SwordCLI",
+      "s": 34.605,
+      "e": 35.135
+    },
+    {
+      "w": "today.",
+      "s": 35.208,
+      "e": 35.738
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0.0,
+      "dur": 5.044,
+      "items": [
+        {
+          "type": "text",
+          "at": 0.1,
+          "dur": 0.8,
+          "x": 960,
+          "y": 195,
+          "size": 76,
+          "anchor": "middle",
+          "text": "ONE COMMAND LINE",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "stickman",
+          "at": 0.5,
+          "dur": 0.6,
+          "x": 480,
+          "y": 780,
+          "h": 360,
+          "pose": "point",
+          "facing": "right",
+          "emo": "happy",
+          "ambient": "sway"
+        },
+        {
+          "type": "terminal",
+          "at": 0.6,
+          "dur": 1.2,
+          "x": 760,
+          "y": 380,
+          "w": 800,
+          "h": 370,
+          "lines": [
+            "$ sword --mode engineering",
+            "$ sword --mode defensive",
+            "$ sword --mode combined"
+          ],
+          "size": 32,
+          "ambient": "pulse"
+        },
+        {
+          "type": "ellipse",
+          "at": 4.023537,
+          "dur": 0.5,
+          "cx": 1160,
+          "cy": 575,
+          "rx": 470,
+          "ry": 260,
+          "color": "#36e6b4",
+          "width": 7
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1
+        },
+        {
+          "t": 5.044,
+          "x": 995,
+          "y": 525,
+          "z": 1.045
+        }
+      ]
+    },
+    {
+      "start": 5.044,
+      "dur": 9.129,
+      "items": [
+        {
+          "type": "text",
+          "at": 0.1,
+          "dur": 0.7,
+          "x": 960,
+          "y": 140,
+          "size": 68,
+          "anchor": "middle",
+          "text": "SWORDCLI",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "rect",
+          "at": 0.4,
+          "dur": 0.7,
+          "x": 220,
+          "y": 260,
+          "w": 1480,
+          "h": 465,
+          "fill": "#14263b"
+        },
+        {
+          "type": "terminal",
+          "at": 0.6,
+          "dur": 1.4,
+          "x": 300,
+          "y": 300,
+          "w": 1320,
+          "h": 360,
+          "lines": [
+            "models  /  tools  /  skills",
+            "sessions  /  approvals  /  workflows",
+            "your terminal. your choices."
+          ],
+          "size": 38
+        },
+        {
+          "type": "flow",
+          "at": 1.2,
+          "dur": 1.1,
+          "d": "M300 760 C 600 820 1200 700 1620 770",
+          "count": 8,
+          "color": "#ffb44d",
+          "speed": 0.7
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1
+        },
+        {
+          "t": 9.129,
+          "x": 925,
+          "y": 525,
+          "z": 1.045
+        }
+      ]
+    },
+    {
+      "start": 14.172,
+      "dur": 7.297,
+      "items": [
+        {
+          "type": "text",
+          "at": 0.1,
+          "dur": 0.7,
+          "x": 960,
+          "y": 145,
+          "size": 62,
+          "anchor": "middle",
+          "text": "ENGINEERING, IN MOTION",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "card",
+          "at": 0.3,
+          "dur": 0.8,
+          "x": 120,
+          "y": 300,
+          "w": 500,
+          "h": 360,
+          "title": "EMBEDDED",
+          "lines": [
+            "Firmware",
+            "Sensors",
+            "Interfaces"
+          ],
+          "size": 32,
+          "ambient": "bob",
+          "color": "#52b8ff",
+          "textColor": "#f3f6ff"
+        },
+        {
+          "type": "card",
+          "at": 0.7,
+          "dur": 0.8,
+          "x": 710,
+          "y": 300,
+          "w": 500,
+          "h": 360,
+          "title": "ROBOTICS",
+          "lines": [
+            "Kinematics",
+            "Control",
+            "Simulation"
+          ],
+          "size": 32,
+          "ambient": "pulse",
+          "color": "#36e6b4",
+          "textColor": "#f3f6ff"
+        },
+        {
+          "type": "card",
+          "at": 1.1,
+          "dur": 0.8,
+          "x": 1300,
+          "y": 300,
+          "w": 500,
+          "h": 360,
+          "title": "ELECTRONICS",
+          "lines": [
+            "Circuit design",
+            "Power",
+            "Calculation"
+          ],
+          "size": 32,
+          "ambient": "wiggle",
+          "color": "#ffb44d",
+          "textColor": "#f3f6ff"
+        },
+        {
+          "type": "arrow",
+          "at": 5.977098,
+          "dur": 0.55,
+          "x1": 360,
+          "y1": 760,
+          "x2": 1550,
+          "y2": 760,
+          "color": "#52b8ff",
+          "width": 8
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1
+        },
+        {
+          "t": 7.297,
+          "x": 995,
+          "y": 525,
+          "z": 1.045
+        }
+      ]
+    },
+    {
+      "start": 21.469,
+      "dur": 7.589,
+      "items": [
+        {
+          "type": "text",
+          "at": 0.1,
+          "dur": 0.7,
+          "x": 960,
+          "y": 145,
+          "size": 58,
+          "anchor": "middle",
+          "text": "DEFEND WITH CONTEXT",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "terminal",
+          "at": 0.4,
+          "dur": 1.3,
+          "x": 160,
+          "y": 280,
+          "w": 920,
+          "h": 450,
+          "lines": [
+            "Kali tool inventory",
+            "Search packages and commands",
+            "Map findings to safe next steps"
+          ],
+          "size": 31
+        },
+        {
+          "type": "card",
+          "at": 0.8,
+          "dur": 0.8,
+          "x": 1180,
+          "y": 305,
+          "w": 570,
+          "h": 360,
+          "title": "AUTHORIZED SCOPE",
+          "lines": [
+            "Owned environment",
+            "Clear boundaries",
+            "Evidence + review"
+          ],
+          "size": 31,
+          "color": "#36e6b4",
+          "textColor": "#f3f6ff"
+        },
+        {
+          "type": "check",
+          "at": 6.419161000000001,
+          "dur": 0.55,
+          "x": 1450,
+          "y": 760,
+          "size": 78,
+          "color": "#36e6b4",
+          "width": 9
+        },
+        {
+          "type": "flow",
+          "at": 1.3,
+          "dur": 1.0,
+          "d": "M180 800 C 500 730 780 870 1080 800 S 1500 750 1750 820",
+          "count": 9,
+          "color": "#52b8ff",
+          "speed": 0.55
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1
+        },
+        {
+          "t": 7.589,
+          "x": 925,
+          "y": 525,
+          "z": 1.045
+        }
+      ]
+    },
+    {
+      "start": 29.059,
+      "dur": 6.832,
+      "items": [
+        {
+          "type": "text",
+          "at": 0.1,
+          "dur": 0.7,
+          "x": 960,
+          "y": 150,
+          "size": 70,
+          "anchor": "middle",
+          "text": "ONE CLI. YOUR WORKFLOW.",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "card",
+          "at": 0.4,
+          "dur": 0.7,
+          "x": 140,
+          "y": 320,
+          "w": 500,
+          "h": 290,
+          "title": "ENGINEERING",
+          "lines": [
+            "Design \u2022 build \u2022 learn"
+          ],
+          "size": 31,
+          "color": "#52b8ff",
+          "textColor": "#f3f6ff",
+          "ambient": "pulse"
+        },
+        {
+          "type": "card",
+          "at": 0.8,
+          "dur": 0.7,
+          "x": 710,
+          "y": 320,
+          "w": 500,
+          "h": 290,
+          "title": "DEFENSIVE SECURITY",
+          "lines": [
+            "Review \u2022 protect \u2022 report"
+          ],
+          "size": 31,
+          "color": "#36e6b4",
+          "textColor": "#f3f6ff",
+          "ambient": "pulse"
+        },
+        {
+          "type": "card",
+          "at": 1.2,
+          "dur": 0.7,
+          "x": 1300,
+          "y": 320,
+          "w": 500,
+          "h": 290,
+          "title": "COMBINED",
+          "lines": [
+            "Choose what you need"
+          ],
+          "size": 31,
+          "color": "#ffb44d",
+          "textColor": "#f3f6ff",
+          "ambient": "pulse"
+        },
+        {
+          "type": "text",
+          "at": 4.8322,
+          "dur": 0.8,
+          "x": 960,
+          "y": 790,
+          "size": 52,
+          "anchor": "middle",
+          "text": "BUILD WITH SWORDCLI",
+          "color": "#f3f6ff"
+        },
+        {
+          "type": "ellipse",
+          "at": 5.6322,
+          "dur": 0.55,
+          "cx": 960,
+          "cy": 765,
+          "rx": 620,
+          "ry": 95,
+          "color": "#36e6b4",
+          "width": 7
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1
+        },
+        {
+          "t": 6.832,
+          "x": 995,
+          "y": 525,
+          "z": 1.045
+        }
+      ]
+    }
+  ]
+}

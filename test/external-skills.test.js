@@ -3,7 +3,82 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile, symlink, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 import * as ext from '../cli/externalSkills.js';
+
+test('bundled engineering skills are discoverable and load outside the checkout', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'sword-skill-home-'));
+  try {
+    const moduleUrl = pathToFileURL(join(process.cwd(), 'cli', 'externalSkills.js')).href;
+    const script = `const skills = await import(${JSON.stringify(moduleUrl)});
+      const index = await skills.discoverSkills();
+      const skill = await skills.loadSkill('mechatronics-robotics-engineering-suite');
+      console.log(JSON.stringify({found: index.some(s => s.name === 'mechatronics-robotics-engineering-suite'), skill}));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: home, env: { ...process.env, HOME: home }, encoding: 'utf8',
+    }));
+    assert.equal(result.found, true);
+    assert.match(result.skill.content, /Mechatronics/);
+    assert.match(result.skill.source, /cli[/\\]skills$/);
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
+
+test('engineering bundle installs into the Sword skill directory and loads from it', async () => {
+  const home = await mkdtemp(join(tmpdir(), 'sword-pack-home-'));
+  try {
+    const root = process.cwd();
+    const archive = join(home, 'engineering.tar.gz');
+    const destination = join(home, '.sword', 'skills');
+    execFileSync(process.execPath, [join(root, 'scripts', 'build-engineering-pack.mjs'), archive]);
+    await mkdir(destination, { recursive: true });
+    execFileSync('tar', ['-xzf', archive, '-C', destination]);
+    const moduleUrl = pathToFileURL(join(root, 'cli', 'externalSkills.js')).href;
+    const script = `const skills = await import(${JSON.stringify(moduleUrl)});
+      const names = ['embedded-stm32-esp32-firmware-architect', 'iot-wireless', 'kicad-engineer', 'mechanical-design-dfm', 'mechatronics-robotics-engineering-suite'];
+      console.log(JSON.stringify(await Promise.all(names.map(name => skills.loadSkill(name)))));`;
+    const result = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], {
+      cwd: home, env: { ...process.env, HOME: home }, encoding: 'utf8',
+    }));
+    assert.equal(result.length, 5);
+    for (const skill of result) {
+      assert.ok(skill, 'each bundled skill must load by its expected name');
+      assert.equal(skill.source, destination);
+      assert.ok(skill.content.length > 0);
+    }
+    assert.equal(result[4].directory, join(destination, 'mechatronics-robotics-engineering-suite'));
+    assert.match(result[4].content, /Mechatronics/);
+    const installedCalculator = join(result[4].directory, 'scripts', 'buck_boost_calc.py');
+    const calculation = execFileSync('python3', [installedCalculator, '--mode', 'boost', '--vin', '5', '--vout', '10', '--iout', '1'], { encoding: 'utf8' });
+    assert.match(calculation, /41\.7 uH/);
+    const toolsUrl = pathToFileURL(join(root, 'cli', 'tools.js')).href;
+    await writeFile(join(home, 'secret'), 'private');
+    await symlink(join(home, 'secret'), join(result[4].directory, 'scripts', 'link.txt'));
+    const resourceScript = `const { createTools } = await import(${JSON.stringify(toolsUrl)});
+      const execute = createTools({ cwd: process.cwd() });
+      const read = args => execute('read_engineering_skill_resource', args);
+      const skill_name = 'mechatronics-robotics-engineering-suite';
+      const result = await read({ skill_name, path: 'scripts/pid_check.py' });
+      let rejected = false;
+      try { await read({ skill_name, path: 'scripts/../../secret' }); } catch { rejected = true; }
+      let symlinkRejected = false;
+      try { await read({ skill_name, path: 'scripts/link.txt' }); } catch { symlinkRejected = true; }
+      console.log(JSON.stringify({ result, rejected, symlinkRejected }));`;
+    const resourceResult = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', resourceScript], {
+      cwd: home, env: { ...process.env, HOME: home }, encoding: 'utf8',
+    }));
+    assert.match(resourceResult.result.content, /Second-order control loop/);
+    assert.equal(resourceResult.rejected, true);
+    assert.equal(resourceResult.symlinkRejected, true);
+    const files = execFileSync('tar', ['-tzf', archive], { encoding: 'utf8' });
+    assert.match(files, /mechatronics-robotics-engineering-suite\/scripts\/pid_check\.py/);
+    assert.doesNotMatch(files, /network-recon\//);
+  } finally {
+    await rm(home, { recursive: true, force: true });
+  }
+});
 
 test('discoverSkills returns a non-empty list when home-skill dirs exist', async t => {
   const skills = await ext.discoverSkills();
@@ -39,6 +114,16 @@ test('buildCompactIndex caps output below the max and stays non-empty if skills 
 
 test('buildCompactIndex returns null when given no skills', async t => {
   assert.equal(ext.buildCompactIndex([]), null);
+});
+
+test('buildCompactIndex prioritizes skills relevant to the current request', () => {
+  const skills = Array.from({ length: 50 }, (_, i) => ({ name: `alpha-${i}`, desc: 'A generic skill.' }));
+  skills.push({ name: 'mechatronics-robotics-engineering-suite', desc: 'Robotics and PID control.' });
+  const unranked = ext.buildCompactIndex(skills, 500);
+  const ranked = ext.buildCompactIndex(skills, 500, 'robotics PID controller');
+  assert.doesNotMatch(unranked, /mechatronics-robotics/);
+  assert.match(ranked, /mechatronics-robotics-engineering-suite/);
+  assert.ok(ranked.length <= 500);
 });
 
 test('loadSkill returns null for a nonexistent name', async t => {

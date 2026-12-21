@@ -329,25 +329,25 @@ async function handleCommand(input) {
     if (!args) {
       teamMode = !teamMode;
       if (teamMode && teamMembers.length === 0) teamMembers = [currentChar];
-      if (teamMode) { console.log(red('\n   🚨 TEAM MODE ON\n')); console.log(dim('   All characters collaborate. Use /team add/list/remove.\n')); }
+      if (teamMode) { console.log(red('\n   🚨 TEAM MODE ON\n')); console.log(dim('   Selected team members collaborate. Use /team add/list/remove.\n')); }
       else { teamMembers = []; console.log(dim('\n   Team mode off.\n')); }
       return null;
     }
-    const sub = args.toLowerCase();
+    const sub = parts[1].toLowerCase();
     if (sub === 'list' || sub === 'ls') {
       console.log(dim('\n   👥 Team:\n'));
       for (const m of teamMembers) { const c = CHARACTERS[m]; console.log(accent(c.color)(`     ${c.emoji} ${m} — ${c.teamRole}`)); }
       if (!teamMembers.length) console.log(dim('     (none)'));
       console.log(dim('\n')); return null;
     }
-    if (sub === 'add' && parts[1]) {
-      const m = parts[1].toLowerCase();
+    if (sub === 'add' && parts[2]) {
+      const m = parts[2].toLowerCase();
       if (!CHARACTERS[m]) { console.log(red(`   Unknown: "${m}"`)); return null; }
       if (teamMembers.includes(m)) { console.log(dim(`   ${m} already in team.`)); return null; }
       teamMembers.push(m); console.log(green(`   ✓ Added ${CHARACTERS[m].emoji} ${m}`)); return null;
     }
-    if ((sub === 'remove' || sub === 'rm') && parts[1]) {
-      const m = parts[1].toLowerCase();
+    if ((sub === 'remove' || sub === 'rm') && parts[2]) {
+      const m = parts[2].toLowerCase();
       const idx = teamMembers.indexOf(m);
       if (idx === -1) { console.log(red(`   ${m} not in team.`)); return null; }
       teamMembers.splice(idx, 1); console.log(dim(`   ✓ Removed ${m}`)); return null;
@@ -537,9 +537,9 @@ async function runTeam(userInput) {
   const results = [];
   for (const member of teamMembers) {
     const char = CHARACTERS[member];
-    const agent = await getAgent(member);
     console.log(accent(char.color)(`\n   ${char.emoji} ${char.name} is working...`));
     try {
+      const agent = await getAgent(member);
       const r = await agent.run(`${userInput} — Respond as ${char.name}. Focus on your expertise.`);
       results.push({ character: member, response: r.response, turns: r.turns });
       console.log(aiColor(char.color)(`   → ${r.response.slice(0, 300)}${r.response.length > 300 ? '...' : ''}`));
@@ -608,4 +608,8 @@ async function main() {
   rl.close();
 }
 
-main().catch(console.error);
+main().catch(error => {
+  console.error(error);
+  process.exitCode = 1;
+  process.stdin.pause();
+});

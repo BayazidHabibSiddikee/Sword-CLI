@@ -96,10 +96,13 @@ test('BUG-13: createTools creates mcp execution hook', async () => {
   assert.equal(typeof execute.mcp, 'function');
 });
 
-// BUG-14: createRequire in cli/langgraph-agent.js
-test('BUG-14: createRequire available in cli/langgraph-agent.js', () => {
-  const code = readFileSync(join(ROOT, 'cli', 'langgraph-agent.js'), 'utf8');
-  assert.ok(code.includes('createRequire'));
+// BUG-14: LangGraph bindings resolve and the graph factory is usable at runtime
+test('BUG-14: LangGraph agent module exports a usable graph factory', async () => {
+  const { buildAgent, LangGraphAgent } = await import('../cli/langgraph-agent.js');
+  assert.equal(typeof buildAgent, 'function');
+  assert.equal(typeof LangGraphAgent, 'function');
+  const graph = buildAgent({ provider: async () => ({ content: 'ok' }) });
+  assert.equal(typeof graph.invoke, 'function');
 });
 
 // BUG-15: removeServer checks hasOwnProperty in cli/mcpManage.js

@@ -28,29 +28,30 @@ This skill transforms the agent into an autonomous Hardware & Electronics Design
 
 ## Quick Reference CLI Helper
 
-A dedicated automation helper is installed at:
-`~/.gemini/config/skills/kicad-engineer/scripts/kicad_helper.py`
+A dedicated automation helper is included at `scripts/kicad_helper.py` relative
+to this skill's directory. Set `SKILL_DIR` to the directory returned by the skill
+loader before running the following commands.
 
 ### Common Workflows
 
 #### 1. Check PCB for DRC Violations
 ```bash
-python3 ~/.gemini/config/skills/kicad-engineer/scripts/kicad_helper.py drc <board>.kicad_pcb
+python3 "$SKILL_DIR/scripts/kicad_helper.py" drc <board>.kicad_pcb
 ```
 
 #### 2. Check Schematic for ERC Violations
 ```bash
-python3 ~/.gemini/config/skills/kicad-engineer/scripts/kicad_helper.py erc <schematic>.kicad_sch
+python3 "$SKILL_DIR/scripts/kicad_helper.py" erc <schematic>.kicad_sch
 ```
 
 #### 3. Export Full Fabrication Package (Gerbers, Drills, PnP, STEP)
 ```bash
-python3 ~/.gemini/config/skills/kicad-engineer/scripts/kicad_helper.py fab <board>.kicad_pcb -o ./fabrication/
+python3 "$SKILL_DIR/scripts/kicad_helper.py" fab <board>.kicad_pcb -o ./fabrication/
 ```
 
 #### 4. Export Bill of Materials (BOM)
 ```bash
-python3 ~/.gemini/config/skills/kicad-engineer/scripts/kicad_helper.py bom <schematic>.kicad_sch -o ./bom.csv
+python3 "$SKILL_DIR/scripts/kicad_helper.py" bom <schematic>.kicad_sch -o ./bom.csv
 ```
 
 ---

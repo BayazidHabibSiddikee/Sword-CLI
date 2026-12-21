@@ -102,11 +102,11 @@ export function selectTeam(task, { maxMembers = 5, mode = null } = {}) {
   // matching so each mode gets specialists with the right skills.
   const MODE_TEAMS = {
     security: [
-      { persona: 'bayazid', domain: 'pentest',  role: 'Lead — pentest, forensics, exploit dev' },
-      { persona: 'ratul',   domain: 'security', role: 'Network recon & web security' },
+      { persona: 'bayazid', domain: 'security', role: 'Lead — hardening and remediation verification' },
+      { persona: 'ratul',   domain: 'security', role: 'Service configuration and exposure review' },
       { persona: 'rishad',  domain: 'coding',   role: 'Code review & code-security analysis' },
       { persona: 'salif',   domain: 'general',  role: 'Report writer & findings analyst' },
-      { persona: 'preta',   domain: 'research', role: 'CVE research & threat intelligence' },
+      { persona: 'preta',   domain: 'research', role: 'Dependency advisories and evidence validation' },
     ],
     sysadmin: [
       { persona: 'ratul',    domain: 'systems', role: 'Linux admin & service management' },

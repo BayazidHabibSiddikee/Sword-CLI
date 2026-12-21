@@ -10,6 +10,7 @@ import { runLlmTurn, type AgentStreamEvent } from './llm.js';
 import { catalogForSession, findTool, executeToolCall, MAX_TOOL_RESULT_CHARS, toolRequiresApproval } from './registry.js';
 import { loadMemoryPromptBlock } from './tools/memory.js';
 import { characterSystemBlock, voiceForCharacter } from './characters.js';
+import { engineeringSkillIndex } from './tools/engineering-skills.js';
 import {
   type AgentSessionRow, type AgentSseEvent, jsonToolCalls,
 } from './types.js';
@@ -75,6 +76,7 @@ export function buildSystemPrompt(session: AgentSessionRow): string {
     : 'Session mode: coding. Focus on software engineering tasks and verify code changes with appropriate checks.';
   const memory = loadMemoryPromptBlock();
   const character = characterSystemBlock(session.character || null);
+  const voice = session.voice || voiceForCharacter(session.character)?.voice || 'en-gb';
   return [
     base,
     modeGuidance,
@@ -83,7 +85,7 @@ export function buildSystemPrompt(session: AgentSessionRow): string {
     `## Environment`,
     `- Working directory: ${session.workdir}`,
     `- Max consecutive model turns: ${session.max_turns}`,
-    `- Voice: ${session.voice || 'en-gb'} (use the speak tool for notifications)`,
+    `- Voice: ${voice} (use the speak tool for notifications)`,
     memory ? '\n' + memory : '',
   ].join('\n');
 }
@@ -163,12 +165,13 @@ export async function runAgentTurn(opts: RunAgentTurnOptions): Promise<RunAgentT
 
   // Fresh context every turn: system prompt + full persisted history (which
   // now ends with our new user message).
+  const catalog = catalogForSession(sessionRow, includeMcp);
+  const skillIndex = catalog.some(tool => tool.name === 'load_engineering_skill') ? engineeringSkillIndex() : '';
   const messages: ChatMessage[] = [
-    { role: 'system', content: buildSystemPrompt(sessionRow) },
+    { role: 'system', content: [buildSystemPrompt(sessionRow), skillIndex].filter(Boolean).join('\n\n') },
     ...loadHistory(sessionRow.id),
   ];
 
-  const catalog = catalogForSession(sessionRow, includeMcp);
   const tools: ChatToolDefinition[] = catalog.map((t) => ({
     type: 'function',
     function: {

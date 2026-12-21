@@ -3,8 +3,38 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { loadSkill } from '../cli/externalSkills.js';
+import { toolDefinitions } from '../cli/tools.js';
+import { registerLabAdapters } from '../cli/lab/index.js';
+import { getTool } from '../cli/tool-registry.js';
 
 const cli = new URL('../cli/flow.js', import.meta.url).pathname;
+
+test('tool guide covers every model tool and Lab adapter that SwordCLI exposes', async () => {
+  const guide = await loadSkill('sword-tool-guide');
+  const [builtinSection, labSection] = guide.content.split('## Engineering Lab');
+  const names = section => [...section.matchAll(/^\| `([a-z0-9_]+)` \|/gm)].map(match => match[1]);
+  const builtins = new Set(toolDefinitions.map(tool => tool.function.name));
+  const guidedBuiltins = new Set(names(builtinSection));
+  const guidedAdapters = new Set(names(labSection));
+  assert.equal(guidedBuiltins.size, toolDefinitions.length);
+  assert.equal(guidedAdapters.size, 7);
+  for (const name of guidedBuiltins) assert.ok(builtins.has(name), name);
+  await registerLabAdapters();
+  for (const name of guidedAdapters) assert.ok(getTool(`lab_${name}`), name);
+});
+test('Kali defensive skill maps current tool families and keeps active checks scoped', async () => {
+  const skill = await loadSkill('kali-defensive-toolkit');
+  assert.ok(skill, 'Kali defensive skill should be discoverable');
+  for (const name of ['nmap', 'testssl.sh', 'gitleaks', 'trivy', 'tshark', 'lynis', 'sleuthkit', 'Kismet']) {
+    assert.ok(skill.content.includes(name), name);
+  }
+  assert.match(skill.content, /official Kali Tools catalog/);
+  assert.match(skill.content, /Resolve any catalog entry/);
+  assert.match(skill.content, /Distinguish the source package from its binary package and executable/);
+  assert.match(skill.content, /does not launch live network probes/);
+  assert.match(skill.content, /Do not scan public or third-party targets/);
+});
 async function invoke(args, env = {}) {
   const child = spawn(process.execPath, [cli, ...args], { env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'] });
   let stdout = '', stderr = '';
@@ -64,6 +94,48 @@ test('CLI sends coding instructions that require real files and safe git use', a
   }
   assert.ok(received.tools.some(tool => tool.function.name === 'write_file'));
 });
+test('local security mode routes a configuration audit through the defensive skill', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    res.setHeader('Content-Type', 'application/json');
+    if (!body) return res.end(JSON.stringify({ object: 'list', data: [] }));
+    requests.push(JSON.parse(body));
+    const message = requests.length === 1
+      ? { role: 'assistant', content: '', tool_calls: [{
+          id: 'defensive-skill', type: 'function', function: {
+            name: 'load_skill', arguments: JSON.stringify({ skill_name: 'defensive-environment-review' }),
+          },
+        }] }
+      : requests.length === 2
+        ? { role: 'assistant', content: '', tool_calls: [{
+            id: 'kali-skill', type: 'function', function: {
+              name: 'load_skill', arguments: JSON.stringify({ skill_name: 'kali-defensive-toolkit' }),
+            },
+          }] }
+      : { role: 'assistant', content: 'Review ready.' };
+    res.end(JSON.stringify({ choices: [{ message }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const result = await invoke(['--local', '--mode', 'security', '--persona', 'rishad', '--prompt', 'Review service exposure', '--json'], {
+    OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'fixture',
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(JSON.parse(result.stdout).response, 'Review ready.');
+  const system = requests[0].messages[0].content;
+  assert.match(system, /defensive Security Mode/);
+  assert.match(system, /Turing Voss/, result.stderr);
+  assert.match(system, /defensive-tool-guide/);
+  assert.match(system, /defensive-environment-review/);
+  assert.match(system, /kali-defensive-toolkit/);
+  assert.doesNotMatch(system, /exploit-dev|network-recon/);
+  assert.match(requests[1].messages.find(message => message.role === 'tool').content, /bind addresses/);
+  assert.match(requests[2].messages.filter(message => message.role === 'tool').at(-1).content, /official Kali Tools catalog/);
+});
+
 test('CLI documents modes and rejects unknown mode before contacting a provider', async () => {
   const help = await invoke(['--help']);
   assert.equal(help.code, 0);

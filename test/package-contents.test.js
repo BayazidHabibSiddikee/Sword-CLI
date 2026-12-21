@@ -1,0 +1,33 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('npm package excludes local runtime data and nested installed dependencies', () => {
+  const destination = mkdtempSync(join(tmpdir(), 'sword-package-'));
+  try {
+    const root = join(import.meta.dirname, '..');
+    const result = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', destination], {
+      cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+    }))[0];
+    const paths = execFileSync('tar', ['-tzf', join(destination, result.filename)], { encoding: 'utf8' }).trim().split('\n');
+    assert.ok(paths.includes('package/cli/flow.js'));
+    assert.ok(paths.includes('package/cli/skills/mechatronics-robotics-engineering-suite/SKILL.md'));
+    assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/SKILL.md'));
+    assert.ok(paths.includes('package/cli/skills/defensive-tool-guide/SKILL.md'));
+    const unwanted = paths.filter(path => /(?:^|\/)node_modules\/|\.db(?:-|$)|\.key$|\.pem$|\.log$|(?:^|\/)\.env(?:\.|$)/.test(path));
+    assert.deepEqual(unwanted, []);
+    execFileSync('tar', ['-xzf', join(destination, result.filename), '-C', destination]);
+    // Reuse the test checkout's installed dependencies; this is a package smoke
+    // test, not a clean npm installation or companion-workspace test.
+    symlinkSync(join(root, 'node_modules'), join(destination, 'package', 'node_modules'), 'dir');
+    const help = execFileSync(process.execPath, [join(destination, 'package', 'cli', 'flow.js'), '--help'], {
+      cwd: destination, env: { ...process.env, HOME: destination }, encoding: 'utf8',
+    });
+    assert.match(help, /SwordCLI/);
+  } finally {
+    rmSync(destination, { recursive: true, force: true });
+  }
+});
