@@ -1,5 +1,7 @@
 {
-  "title": "SwordCLI Ethics Footprint Skill Routing",
+  "title": "SwordCLI Ethics Footprint Skill and Tool SFT",
   "id": "bayazidhs/swordcli-ethics-footprint-skill",
-  "licenses": [{"name": "CC0-1.0"}]
+  "description": "Private SFT and holdout data for SwordCLI defensive skill and tool routing. The derived corpus includes text from skill references under Apache-2.0 and MIT licenses; it is not relicensed as CC0. Source repositories, revisions, and full license texts are documented in the SwordCLI ethics_footprint reference library. No source application code, private fraud complaint, or personal case data is included.",
+  "licenses": [{"name": "other"}],
+  "userSpecifiedSources": "Anthropic-Cybersecurity-Skills and Strix references are Apache-2.0; apk-reverse and RuView references are MIT. See https://github.com/BayazidHabibSiddikee/Sword-CLI/tree/feat/swordcli-defensive-engineering/cli/skills/ethics-footprint/library/licenses for license texts and library/SOURCE.json for revisions and mappings."
 }
