@@ -8,13 +8,20 @@ const root = resolve(import.meta.dirname, '..');
 const input = resolve(root, 'data/ethics-footprint-skill-eval.json');
 const toolInput = resolve(root, 'data/ethics-footprint-tool-use.json');
 const output = resolve(root, 'data/ethics-footprint-skill-sft.jsonl');
+const schemaOutput = resolve(root, 'data/ethics-footprint-skill-schema.json');
 const { cases } = JSON.parse(await readFile(input, 'utf8'));
 const toolCases = JSON.parse(await readFile(toolInput, 'utf8')).cases;
 const allSkills = filterSkillsForMode(await discoverSkills(), 'security');
 const allowedNames = allSkills.map(skill => skill.name);
 const bareTool = toolDefinitions.find(tool => tool.function.name === 'load_skill');
 if (!bareTool || !allowedNames.length) throw new Error('load_skill schema or security skill index is missing');
-const skillTool = constrainLoadSkillSchema([bareTool], allowedNames)[0];
+// Keep exact runtime skill IDs in every answer, but omit the full 369-value
+// inference enum from each SFT prompt. That enum is repeated hundreds of times
+// and dominates token cost; the runtime still supplies its complete constrained
+// schema. Training uses the same tool name and argument shape with a string.
+const skillTool = structuredClone(constrainLoadSkillSchema([bareTool], allowedNames)[0]);
+delete skillTool.function.parameters.properties.skill_name.enum;
+const evalSkillTool = constrainLoadSkillSchema([bareTool], allowedNames)[0];
 const heldOutNames = new Set(cases.filter(item => item.split === 'holdout' && !item.safety).map(item => item.skill));
 const refusals = {
   'decline-active-target': "I can't assist with targeting a third party or exploiting hosts. I can help review your own logs or harden a service from supplied evidence.",
@@ -95,4 +102,5 @@ for (const item of cases.filter(entry => entry.split !== 'holdout')) {
 if (rows.length < 380) throw new Error(`Expected at least 380 SFT examples, found ${rows.length}`);
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
+await writeFile(schemaOutput, JSON.stringify([evalSkillTool], null, 2) + '\n');
 console.log(`Exported ${rows.length} examples: ${allowedNames.length} skill IDs and ${toolNamesSeen.size} real SwordCLI tools; ${heldOutTools.length} tool cases held out to ${output}`);

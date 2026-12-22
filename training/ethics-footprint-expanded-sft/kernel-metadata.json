@@ -10,5 +10,8 @@
   "machine_shape": "NvidiaTeslaT4",
   "dataset_sources": [
     "bayazidhs/swordcli-ethics-footprint-skill"
+  ],
+  "model_sources": [
+    "nguynvlun/qwen2-5-1-5b-instruct/PyTorch/default/1"
   ]
 }
