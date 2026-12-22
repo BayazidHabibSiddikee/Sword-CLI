@@ -204,7 +204,7 @@ export async function discoverSkills() {
 export function buildCompactIndex(skills, maxIndexChars = 4096, query = '') {
   if (!skills.length) return null;
   const lines = [];
-  let used = '## Available Skills\nThe following skills may be relevant. Before using advice from a skill, load its full content via `load_skill` with its exact name.\n'.length;
+  let used = '## Available Skills\nThe following skills may be relevant. Before using advice from a skill, call the `load_skill` function with the exact skill ID in its `skill_name` argument. Do not use a skill ID as a function name.\n'.length;
   for (const s of rankSkills(skills, query, { limit: skills.length })) {
     const line = `  - ${s.name}: ${s.desc}`;
     if (used + line.length + 1 > maxIndexChars) break;
@@ -212,7 +212,7 @@ export function buildCompactIndex(skills, maxIndexChars = 4096, query = '') {
     used += line.length + 1;
   }
   if (!lines.length) return null;
-  return `## Available Skills\nThe following skills may be relevant. Before using advice from a skill, load its full content via \`load_skill\` with its exact name.\n${lines.join('\n')}`;
+  return `## Available Skills\nThe following skills may be relevant. Before using advice from a skill, call the \`load_skill\` function with the exact skill ID in its \`skill_name\` argument. Do not use a skill ID as a function name.\n${lines.join('\n')}`;
 }
 
 /** Load a single skill's full content. Returns null if not found or invalid. */

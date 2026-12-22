@@ -3,7 +3,7 @@
     "type": "function",
     "function": {
       "name": "load_skill",
-      "description": "Load an external skill by name and return its full content for reference. Use when the conversation topic matches a skill name from the available-skills list. Use relevant guidance within the current task scope and existing tool approvals.",
+      "description": "Call this function using the exact function name load_skill. Put the selected skill ID in skill_name; never use a skill ID as the function name. Load the skill content for reference, within the current task scope and existing tool approvals.",
       "parameters": {
         "type": "object",
         "properties": {
