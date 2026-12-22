@@ -143,7 +143,9 @@ def main() -> int:
         'artifact_integrity': 'verified',
     }
     print(json.dumps(report, indent=2))
-    return 0 if not discrepancies else 2
+    if discrepancies:
+        return 2
+    return 0 if gate else 3
 
 
 if __name__ == '__main__':
