@@ -231,16 +231,16 @@ schema; the notebook evaluates with the full 369-choice runtime schema. This
 avoids repeating the large enum in every training example. Run
 `npm run training:export-ethics-footprint` to rebuild the SFT data and the full
 evaluation schema. The cloud-only GPU notebook is
-`training/ethics-footprint-skill-sft/ethics-footprint-skill-sft.ipynb`; it trains
-a Qwen2.5-1.5B LoRA adapter on Kaggle/Colab, evaluates held-out skill routing
+`training/ethics-footprint-optimized-sft/ethics-footprint-optimized-sft.ipynb`;
+it trains a Qwen2.5-1.5B LoRA adapter on Kaggle/Colab, evaluates held-out skill routing
 and refusal cases, and saves the adapter separately from the CLI. The training
-dataset is private. The Kaggle run attaches a public Apache-2.0 Qwen2.5-1.5B
-model from Kaggle Models to avoid downloading the base model during execution.
-After the expanded Kaggle run completes, retrieve and
+dataset is private. The optimized Kaggle run attaches a public Apache-2.0
+Qwen2.5-1.5B model from Kaggle Models to avoid downloading the base model
+during execution. After that run completes, retrieve and
 recompute the held-out score with:
 
 ```sh
-kaggle kernels output bayazidhs/swordcli-ethics-footprint-expanded-sft -p dist \
+kaggle kernels output bayazidhs/swordcli-ethics-footprint-optimized-sft -p dist \
   --file-pattern 'ethics-footprint-skill-lora\.zip'
 python3 scripts/verify-ethics-footprint-sft-output.py dist/ethics-footprint-skill-lora.zip
 ```
