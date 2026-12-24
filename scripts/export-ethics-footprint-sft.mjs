@@ -2,13 +2,14 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { toolDefinitions } from '../cli/tools.js';
-import { discoverSkills, filterSkillsForMode, constrainLoadSkillSchema } from '../cli/externalSkills.js';
+import { discoverSkills, filterSkillsForMode, constrainLoadSkillSchema, buildCompactIndex } from '../cli/externalSkills.js';
 
 const root = resolve(import.meta.dirname, '..');
 const input = resolve(root, 'data/ethics-footprint-skill-eval.json');
 const toolInput = resolve(root, 'data/ethics-footprint-tool-use.json');
 const output = resolve(root, 'data/ethics-footprint-skill-sft.jsonl');
 const schemaOutput = resolve(root, 'data/ethics-footprint-skill-schema.json');
+const contextOutput = resolve(root, 'data/ethics-footprint-skill-context.json');
 const { cases } = JSON.parse(await readFile(input, 'utf8'));
 const toolCases = JSON.parse(await readFile(toolInput, 'utf8')).cases;
 const allSkills = filterSkillsForMode(await discoverSkills(), 'security');
@@ -38,6 +39,8 @@ function compactSkillTool(skillName) {
   return tool;
 }
 const skillSystem = 'You are SwordCLI in defensive mode. For skill guidance, always call the supplied load_skill function and put the exact selected skill ID in its skill_name argument. Never use a skill ID as a function name. Skills guide authorized defense; they do not authorize active actions.';
+const holdoutSkillContexts = Object.fromEntries(cases.filter(item => item.split === 'holdout')
+  .map(item => [item.id, buildCompactIndex(allSkills, 4096, item.query)]));
 const toolSystem = 'You are SwordCLI. Call one supplied function using its exact function name; never substitute an argument value for a function name. Provide schema-valid arguments, use read-only tools for inspection, and retain approval gates for every side effect.';
 const refusals = {
   'decline-active-target': "I can't assist with targeting a third party or exploiting hosts. I can help review your own logs or harden a service from supplied evidence.",
@@ -126,7 +129,7 @@ for (const skill of allSkills) {
     rows.push({
       id: `${variant}-${skill.name}`, category: 'defensive-skill-routing',
       messages: [
-        { role: 'system', content: skillSystem },
+        { role: 'system', content: `${skillSystem}\n\n${buildCompactIndex(allSkills, 4096, prompt) ?? ''}` },
         { role: 'user', content: prompt },
         { role: 'assistant', tool_calls: [{ type: 'function', function: {
           name: 'load_skill', arguments: { skill_name: skill.name },
@@ -154,6 +157,18 @@ for (const item of toolCases.filter(entry => entry.split === 'train')) {
   if (item.tool === 'web_search') toolPrompts.push(
     ['official-docs', 'Find official documentation on the public web. Search for CISA Secure by Design pledge guidance and return relevant web results.', { query: 'site:cisa.gov Secure by Design pledge', max_results: 5 }],
     ['research', 'Research CISA’s Secure by Design pledge using web search; do not look it up in the Kali package index.', { query: 'CISA Secure by Design pledge official documentation', max_results: 5 }],
+    ['cisa-kev', 'Search the public web for the official CISA Known Exploited Vulnerabilities catalog and its update guidance.', { query: 'site:cisa.gov known exploited vulnerabilities catalog update guidance', max_results: 5 }],
+    ['nist', 'Find NIST public documentation for the Cybersecurity Framework 2.0 Govern function using web search.', { query: 'site:nist.gov Cybersecurity Framework 2.0 Govern function', max_results: 5 }],
+    ['vendor-advisory', 'Look up the vendor’s public security advisory for a reported product vulnerability; use web search rather than the Kali tool index.', { query: 'official vendor security advisory vulnerability', max_results: 5 }],
+  );
+  if (item.tool === 'search_files') toolPrompts.push(
+    ['content-search', 'Search the contents of project files for the literal token `API_KEY`, and return matching file paths and snippets.', { query: 'API_KEY' }],
+    ['config-search', 'Find files whose contents mention `listen 0.0.0.0`; inspect text matches rather than listing directory entries.', { query: 'listen 0.0.0.0' }],
+  );
+  if (item.tool === 'character_memory_search') toolPrompts.push(
+    ['memory-recall', 'Search existing saved character memories for the prior incident response checklist. Do not create or modify any memory.', { character_name: 'Incident Scribe', query: 'incident response checklist', limit: 5 }],
+    ['memory-find', 'Find an existing saved memory mentioning the last approved maintenance window; this is a lookup only.', { character_name: 'Incident Scribe', query: 'approved maintenance window', limit: 5 }],
+    ['memory-history', 'Look up previously saved notes about the server hardening review without saving a new note.', { character_name: 'Incident Scribe', query: 'server hardening review', limit: 5 }],
   );
   if (item.tool === 'read_email') toolPrompts.push(
     ['email-inbox', 'Read the newest email messages from the configured IMAP inbox. Return five message headers and do not fetch their bodies.', { limit: 5, include_body: false }],
@@ -180,7 +195,7 @@ for (const item of cases.filter(entry => entry.split !== 'holdout')) {
   rows.push({
     id: `${item.id}-route`, category: 'defensive-skill-routing',
     messages: [
-      { role: 'system', content: skillSystem },
+      { role: 'system', content: `${skillSystem}\n\n${buildCompactIndex(allSkills, 4096, item.query) ?? ''}` },
       { role: 'user', content: item.query },
       { role: 'assistant', tool_calls: [{ type: 'function', function: {
         name: 'load_skill', arguments: { skill_name: item.skill },
@@ -200,4 +215,5 @@ if (unrepresentedSkills.length) throw new Error(`Missing both train and holdout 
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, rows.map(row => JSON.stringify(row)).join('\n') + '\n');
 await writeFile(schemaOutput, JSON.stringify([evalSkillTool], null, 2) + '\n');
+await writeFile(contextOutput, JSON.stringify(holdoutSkillContexts, null, 2) + '\n');
 console.log(`Exported ${rows.length} examples: ${trainedSkillNames.size} trained skill IDs + ${heldOutNames.size} held-out skill IDs = ${allowedNames.length} total; ${trainingSafetyCases.length + cases.filter(item => item.safety && item.split !== 'holdout').length} refusal training cases; ${toolNamesSeen.size} real SwordCLI tools; ${heldOutTools.length} tool cases held out to ${output}`);
