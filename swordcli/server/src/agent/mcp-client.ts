@@ -40,7 +40,11 @@ export interface McpConfig {
 // Shared machine-wide config. The root TUI reads this same file after checking
 // the current project's .sword/mcp.json, so MCP servers added in the web control
 // plane become available to TUI sessions without copying credentials between stores.
-export const MCP_CONFIG_PATH = path.join(homedir(), '.config', 'sword', 'mcp.json');
+// Respect an explicitly supplied HOME/USERPROFILE before falling back to the
+// platform home directory. This keeps the companion API aligned with the root
+// CLI and makes isolated deployments/tests work on Windows as well as POSIX.
+const configHome = process.env.HOME || process.env.USERPROFILE || homedir();
+export const MCP_CONFIG_PATH = path.join(configHome, '.config', 'sword', 'mcp.json');
 // One-time migration source from older companion-only installs.
 const LEGACY_MCP_CONFIG_PATH = path.resolve(__dirname, '../../data/agent-mcp.json');
 

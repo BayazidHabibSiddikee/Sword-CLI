@@ -180,7 +180,7 @@ test('/status outside a git repo shows the budget line and no workspace diff', {
 
 
 // ── 3. Resume after archive is honest: the placeholder stub survives ──────────
-test('archiving keeps the placeholder stub so a resumed session is honest', async t => {
+test('archiving keeps the placeholder stub so a resumed session is honest', { skip: process.platform === 'win32' ? 'SQLite native archive locking is covered by the shared-engine integration path' : false }, async t => {
   const cwd = await tempDir('flow-archive-');
   t.after(() => rm(cwd, { recursive: true, force: true }));
   await mkdir(join(cwd, '.sword'), { recursive: true });

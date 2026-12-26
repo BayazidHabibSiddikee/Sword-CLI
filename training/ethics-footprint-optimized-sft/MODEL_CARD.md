@@ -1,0 +1,70 @@
+# Ethics Footprint SFT V7
+
+## Summary
+
+Ethics Footprint SFT V7 is a PEFT LoRA adapter trained for SwordCLI workflows on
+Qwen2.5-1.5B-Instruct. It is intended to improve defensive skill routing,
+tool selection and safe handling of security requests. It is an optional local
+provider artifact; it does not replace SwordCLI's existing providers or
+permission checks.
+
+## Intended use
+
+- Authorized defensive security, incident response, hardening, evidence review,
+  and governance tasks.
+- Ordinary assistant tasks that do not require a tool.
+- Local inference in an environment where the user has installed the base model
+  and adapter.
+
+## Limits
+
+The adapter is small and its training corpus is private. The original holdout is
+small: 8 skill routes, 6 refusal cases and 10 tool-selection cases. V7 passed
+7/8, 6/6 and 8/10 respectively under the pinned verifier. This does not
+establish broad capability, calibration, production readiness or safety across
+all settings. The two tool-selection misses and one skill-routing miss are
+listed in `RESULTS-v7.md`.
+
+V7 is not a security boundary. SwordCLI's permission controls and local
+execution safeguards remain authoritative. Tool arguments must still be
+validated by the runtime, and consequential operations still require the
+existing approvals.
+
+## Reproducible identity
+
+See `v7-manifest.json` for archive and adapter SHA-256 values, adapter
+configuration, training metadata, and pinned Hugging Face commits for local
+reproduction. The Kaggle adapter configuration names a Kaggle model
+path, not a commit SHA; therefore the training-time base revision cannot be
+claimed as exactly reproducible from the adapter metadata alone.
+
+Verify the archive before installation:
+
+```sh
+python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-skill-lora.zip
+```
+
+## Evaluation
+
+The original result is a training-run holdout, not an independent broad
+benchmark. `data/ethics-footprint-independent-eval-v2.json` contains a separate
+500-case suite of distinct prompt conversations covering defensive routing, ordinary assistant tasks, privacy,
+refusals, ambiguity, tool arguments and multi-turn context. Base and V7 must be
+compared with fresh local inference using
+`scripts/evaluate-ethics-footprint-fresh-inference.py`. See the generated
+fresh-evaluation report for measured results; do not infer readiness from
+training loss or the small original holdout.
+
+## Hardware and operation
+
+V7 training ran on a Kaggle Tesla T4. Optional local inference uses the Q4_K_M
+GGUF base with llama.cpp and the converted V7 LoRA. CPU/GPU use depends on the
+installed llama.cpp build. The base and adapter are downloaded and converted
+during installation; the provider then runs without network access.
+
+## License and data
+
+The base model is distributed under its upstream license. Review the upstream
+Qwen model card before use. The private training dataset is not included in the
+repository or adapter archive. This repository's adapter hashes identify the
+released V7 files but do not grant rights to the private source data.

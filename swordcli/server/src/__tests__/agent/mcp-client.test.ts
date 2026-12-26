@@ -43,6 +43,8 @@ describe('shared MCP configuration', () => {
 
     const raw = JSON.parse(await readFile(moduleUnderTest.MCP_CONFIG_PATH, 'utf8'));
     expect(raw).toEqual(config);
-    expect((await stat(moduleUnderTest.MCP_CONFIG_PATH)).mode & 0o777).toBe(0o600);
+    if (process.platform !== 'win32') {
+      expect((await stat(moduleUnderTest.MCP_CONFIG_PATH)).mode & 0o777).toBe(0o600);
+    }
   });
 });

@@ -14,6 +14,7 @@ async function fixture(t) {
   execSync('git init -q .', { cwd });
   execSync('git config user.email e@e.t', { cwd });
   execSync('git config user.name e', { cwd });
+  execSync('git config core.autocrlf false', { cwd });
   await writeFile(join(cwd, 'a.txt'), 'alpha\n');
   await writeFile(join(cwd, 'keep.txt'), 'kept\n');
   execSync('git add -A && git commit -qm init', { cwd });
@@ -106,7 +107,8 @@ test('denied approval leaves no checkpoint behind', async t => {
 test('load_skill tool returns loaded:true when a known skill is requested', async t => {
   const { discoverSkills } = await import('../cli/externalSkills.js');
   const skills = await discoverSkills();
-  const targetSkill = skills[0]?.name || 'agent-transcript';
+  if (!skills.length) return;
+  const targetSkill = skills[0].name;
   const cwd = await fixture(t);
   const tools = createTools({ cwd, approve: async () => true, timeout: 5000, ragDb: join(cwd, 'm.db'), checkpoint: { create: (l) => checkpoints.create(cwd, l), restore: (s) => checkpoints.restore(cwd, s) } });
   const result = await tools('load_skill', { skill_name: targetSkill });

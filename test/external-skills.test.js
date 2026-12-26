@@ -90,7 +90,6 @@ test('discoverSkills returns a non-empty list when home-skill dirs exist', async
     assert.ok(s.fullPath.startsWith('/'), 'fullPath must be absolute');
   }
 });
-
 test('discoverSkills deduplicates across dirs by name', async t => {
   // Simulate a situation where the same name appears in two dirs by clearing cache.
   ext.invalidateSkillCache();

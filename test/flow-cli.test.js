@@ -113,6 +113,52 @@ test('local requests include relevant engineering skills despite a crowded index
   assert.match(sentSystem, /mechatronics-robotics-engineering-suite/);
 });
 
+test('local inference provider completes a mocked read_file tool round trip', async t => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-local-provider-'));
+  await writeFile(join(cwd, 'fixture.txt'), 'fixture evidence is present');
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    if (req.method === 'GET' && req.url?.endsWith('/models')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ object: 'list', data: [{ id: 'ethics-footprint-v7' }] }));
+      return;
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const payload = JSON.parse(body);
+    requests.push(payload);
+    res.setHeader('Content-Type', 'application/json');
+    if (requests.length === 1) {
+      assert.ok(payload.tools.some(tool => tool.function.name === 'read_file'));
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'call_fixture_read', type: 'function', function: { name: 'read_file', arguments: JSON.stringify({ path: 'fixture.txt' }) }
+      }] } }] }));
+    } else {
+      assert.equal(payload.messages.at(-1).role, 'tool');
+      assert.match(payload.messages.at(-1).content, /fixture evidence is present/);
+      res.end(JSON.stringify(answer('Reviewed the fixture evidence.')));
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const child = spawn(process.execPath, [CLI, '--local', '--prompt', 'Read fixture.txt and summarize it.', '--json'], {
+    cwd,
+    env: { ...process.env, HOME: cwd, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+      OPENAI_API_KEY: '', OPENAI_MODEL: 'ethics-footprint-v7' },
+  });
+  let stdout = '', stderr = '';
+  child.stdout.on('data', data => { stdout += data; });
+  child.stderr.on('data', data => { stderr += data; });
+  const [code] = await once(child, 'close');
+  assert.equal(code, 0, stderr);
+  assert.equal(requests.length, 2);
+  assert.equal(JSON.parse(stdout).response, 'Reviewed the fixture evidence.');
+});
+
 test('--session resumes local history and RAG retrieval is injected into the system prompt', async t => {
   const { writeFile, mkdir, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');

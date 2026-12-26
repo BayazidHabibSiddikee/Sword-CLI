@@ -11,10 +11,13 @@
 //
 // The Character Flow TUI requires an OpenAI-compatible backend.
 
+import { createRequire } from 'node:module';
 import { randomUUID } from 'node:crypto';
 import { AIMessage, HumanMessage, SystemMessage, ToolMessage } from '@langchain/core/messages';
 import { END, MemorySaver, MessagesAnnotation, START, StateGraph } from '@langchain/langgraph';
 import { ChatOpenAI } from '@langchain/openai';
+const require = createRequire(import.meta.url);
+const _require = require;
 const DEFAULT_OPENAI_BASE_URL = (process.env.OPENAI_BASE_URL || 'http://localhost:3001/v1').replace(/\/+$/, '').replace(/\/v1$/, '');
 const DEFAULT_OPENAI_API_KEY = process.env.OPENAI_API_KEY || '';
 

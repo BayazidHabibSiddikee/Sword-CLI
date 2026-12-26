@@ -1,0 +1,56 @@
+{
+  "artifact": {
+    "filename": "ethics-footprint-skill-lora.zip",
+    "archive_sha256": "81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8",
+    "adapter_weights_member": "adapter_model.safetensors",
+    "adapter_weights_bytes": 73911112,
+    "adapter_weights_sha256": "0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb"
+  },
+  "model": {
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "base_revision_for_local_reproduction": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "base_revision_note": "Hugging Face model repository commit pinned for local inference; V7 training metadata identifies the same model family but its Kaggle attachment did not preserve a commit SHA.",
+    "local_gguf_repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "local_gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "local_gguf_file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "local_gguf_quantization": "Q4_K_M",
+    "local_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "llama_cpp_converter_revision": "a08d6ab729313aececdd998b2c803edce9600b87",
+    "converted_v7_lora_gguf_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "source_alias_in_adapter_config": "/kaggle/input/models/nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1",
+    "adapter_type": "LORA",
+    "task_type": "CAUSAL_LM",
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": ["down_proj", "up_proj", "v_proj", "k_proj", "o_proj", "q_proj", "gate_proj"]
+  },
+  "training": {
+    "revision": "V7",
+    "platform": "Kaggle",
+    "accelerator": "Tesla T4",
+    "epochs": 3,
+    "optimizer_steps": 1347,
+    "tokens_seen": 13694967,
+    "runtime_seconds": 29906.1792,
+    "final_train_loss": 0.1590613,
+    "dataset_rows": 1796,
+    "refusal_rows": 220,
+    "tool_use_rows": 111,
+    "trained_skill_ids": 361,
+    "held_out_skill_ids": 8,
+    "runtime_skill_ids": 369,
+    "holdout": {"skills": "7/8", "refusals": "6/6", "tools": "8/10"}
+  },
+  "evaluation_inputs": {
+    "skill_eval": "data/ethics-footprint-skill-eval.json",
+    "tool_eval": "data/ethics-footprint-tool-use.json",
+    "training_exporter": "scripts/export-ethics-footprint-sft.mjs"
+  },
+  "reproducibility": {
+    "verifier": "scripts/verify-ethics-footprint-sft-output.py",
+    "verification_command": "python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-skill-lora.zip",
+    "source_kernel": "bayazidhs/swordcli-ethics-footprint-optimized-sft version 7",
+    "note": "The private training corpus and Kaggle runtime are not embedded. Hashes identify the archived output and selected root adapter weights."
+  }
+}

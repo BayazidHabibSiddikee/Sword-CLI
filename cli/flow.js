@@ -808,7 +808,14 @@ async function main() {
           model: selectedModel,
           ...(seedMessages?.length ? { seedMessages } : {}),
         });
-      if (shared && shared.workdir !== cwd) throw new Error(`Shared session belongs to another workspace. Restart with --cwd ${safe(shared.workdir)}`);
+      const sameWorkspace = (a, b) => {
+        const normalize = value => {
+          const resolved = resolve(String(value ?? ''));
+          return process.platform === 'win32' ? resolved.replace(/[\\/]+$/, '').toLowerCase() : resolved;
+        };
+        return normalize(a) === normalize(b);
+      };
+      if (shared && !sameWorkspace(shared.workdir, cwd)) throw new Error(`Shared session belongs to another workspace. Restart with --cwd ${safe(shared.workdir)}`);
       if (shared && values['shared-session'] && values.model) {
         shared = { ...shared, ...await client.patchSession(shared.id, { model: selectedModel }) };
       }
@@ -1172,7 +1179,6 @@ async function main() {
         : ragBlock
           ? [{ ...turnSystem, content: `${turnSystem.content}\n\n${ragBlock}` }, ...prior, { role: 'user', content: prompt }]
           : [turnSystem, ...prior, { role: 'user', content: prompt }];
-
       // ── Fix C: Team mode round-robin ────────────────────────────────────────
       // teamRounds re-runs the roster; each round after the first sees the vote
       // tally so far, and the writer receives the aggregateVotes() consensus.
@@ -1305,7 +1311,7 @@ async function main() {
           // placeholder stub, and re-slicing would drop it, making a resumed
           // session pretend the conversation had just started. Passing
           // archivedCount keeps the stub's tally honest across archive passes.
-          const { archived, kept } = await archiveMessages(history, HISTORY_THRESHOLD, archivedCount);
+          const { archived, kept } = await archiveMessages(history, HISTORY_THRESHOLD, archivedCount, ragDb);
           if (archived > 0) {
             archivedCount += archived;
             replaceAll(history, kept);

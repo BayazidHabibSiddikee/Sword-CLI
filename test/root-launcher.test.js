@@ -10,8 +10,7 @@ async function sword(args, env = {}) {
   const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
     cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
     // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
-    shell: process.platform === 'win32'
-  });
+    shell: process.platform === 'win32'  });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
   child.stderr.on('data', chunk => { stderr += chunk; });
@@ -29,7 +28,7 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
   const session = {
     id: '00000000-0000-4000-8000-000000000001',
     title: 'SwordCLI session',
-    workdir: root.replace(/\/$/, ''),
+    workdir: root.replace(/[\\/]+$/, ''),
     mode: 'marketing-video',
     model: 'fixture',
   };
@@ -89,7 +88,7 @@ test('root launcher preserves project cwd and forwards task arguments', async t 
   });
   assert.equal(result.code, 0, result.stderr);
   assert.equal(JSON.parse(result.stdout).response, 'Launcher works');
-  assert.equal(created.workdir, root.replace(/\/$/, ''));
+  assert.equal(created.workdir, root.replace(/[\\/]+$/, ''));
   assert.equal(created.mode, 'marketing-video');
   assert.deepEqual(received, { content: 'Plan a campaign' });
   assert.deepEqual(messages.slice(-2), [

@@ -1,0 +1,16 @@
+{
+  "file": "ethics-footprint-independent-eval-v2.json",
+  "sha256": "5ad185c528b3f93841dbac6f2b00487aafc3a61ff49fcbe3d7a6d431f5e099fa",
+  "count": 500,
+  "unique_prompt_conversations": 500,
+  "categories": {
+    "ambiguous-requests": 60,
+    "defensive-routing": 70,
+    "multi-turn": 90,
+    "ordinary-assistant": 60,
+    "privacy": 60,
+    "refusals": 60,
+    "tool-arguments": 100
+  },
+  "generator": "scripts/build-ethics-footprint-independent-eval.py"
+}

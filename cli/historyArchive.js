@@ -21,8 +21,9 @@
 // Safety: reads/writes only through the local RagEngine singleton. No paths, no
 // shell, no external network.
 
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import { ragDatabasePath } from './brain/rag-path.js';
 
@@ -230,15 +231,16 @@ function safeJson(v) {
  * Returns `{ archived, keepCount, kept }` where `keepCount === kept.length`; callers
  * must use `kept` (not a re-slice of the input) so the stub survives.
  */
-export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
+export async function archiveMessages(messages, keepCount, archivedBefore = 0, existingEngine = null) {
   if (messages.length <= HISTORY_THRESHOLD) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
   // Split: keep the tail, archive the head — never inside a tool_use/tool_result pair.
   const { head, tail } = splitAtTurnBoundary(messages, keepCount);
   const docs = compressTurns(head);
   if (!docs.length) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
+  await ensureRagDb();
   const { RagEngine } = await import(join(__dirname, './brain/rag.js')).catch(() => null);
   if (!RagEngine) return { archived: 0, keepCount: messages.length, kept: messages.slice(), reason: 'RagEngine unavailable' };
-  const engine = new RagEngine(RAG_DB_PATH);
+  const engine = existingEngine ?? new RagEngine(RAG_DB_PATH);
   let written = 0;
   try {
     for (const doc of docs) {
@@ -246,12 +248,16 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0) {
       if (id) written++;
     }
   } finally {
-    try { engine.db?.close(); } catch { /* best effort */ }
+    if (!existingEngine) try { engine.db?.close(); } catch { /* best effort */ }
   }
   if (!written) return { archived: 0, keepCount: messages.length, kept: messages.slice() };
   const stub = placeholderMessage(archivedBefore + written);
   const kept = tail.some(isPlaceholder) ? tail : [stub, ...tail];
   return { archived: written, keepCount: kept.length, kept };
+}
+
+async function ensureRagDb() {
+  await mkdir(dirname(RAG_DB_PATH), { recursive: true });
 }
 
 /** Injected hint appended to the system prompt when archive is active. */

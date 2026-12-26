@@ -1329,10 +1329,12 @@ function commandRaw(wrapped, cwd, signal, timeout) {
     // node.exe so run_command remains shell-free and argument-safe.
     if (process.platform === 'win32' && /^(npm|npx)(\\.cmd)?$/i.test(command)) {
       const shim = resolveCommandPath(command, cwd);
-      if (shim && /\\.cmd$/i.test(shim)) {
+      if ((shim && /\\.cmd$/i.test(shim)) || process.env.npm_execpath) {
         const cliName = /^npx/i.test(command) ? 'npx-cli.js' : 'npm-cli.js';
-        const cli = join(dirname(shim), 'node_modules', 'npm', 'bin', cliName);
-        if (existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
+        const cli = process.env.npm_execpath && existsSync(process.env.npm_execpath)
+          ? process.env.npm_execpath
+          : shim ? join(dirname(shim), 'node_modules', 'npm', 'bin', cliName) : null;
+        if (cli && existsSync(cli)) { command = process.execPath; args = [cli, ...args]; }
       }
     }
     const child = spawn(command, args, { cwd, shell: false, detached: process.platform !== 'win32',

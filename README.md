@@ -95,7 +95,7 @@ Docker Engine and the Docker Compose plugin are required only for the optional c
 ### Linux native installation
 
 ```sh
-bash <(curl -fsSL https://raw.githubusercontent.com/BayazidHabibSiddikee/Sword-CLI/v0.2.1-rc1/scripts/install.sh)
+curl -fsSL https://cli.swordhall.tech/install | bash
 ```
 
 The native installation provides the CLI/TUI and companion workspace without requiring Docker.
@@ -167,7 +167,6 @@ so a host-side bundle installation is not automatically visible inside it.
 New CLI installations store their local knowledge database in
 `~/.sword/brain/rag.db`; existing checkout databases remain in use. Set
 `SWORD_RAG_DB` to choose another database path.
-
 For updates:
 
 ```sh
@@ -224,7 +223,7 @@ accuracy. Expand the data and evaluate on a separate holdout before shipping an
 adapter in a release. The run was executed in Kaggle, not on this computer.
 
 The Ethics Footprint pack has a 38-case skill-routing/safety evaluation set and
-1,152 generated SFT rows. Training covers 361 skill IDs, with eight more kept
+1,796 generated SFT rows. Training covers 361 skill IDs, with eight more kept
 out for independent evaluation; the complete runtime catalog has 369 IDs. The
 corpus also covers 33 built-in SwordCLI tools, with a separate 10-case tool-use
 holdout. Skill training rows retain exact IDs but use a compact string argument
@@ -247,10 +246,22 @@ kaggle kernels output bayazidhs/swordcli-ethics-footprint-optimized-sft -p dist 
 python3 scripts/verify-ethics-footprint-sft-output.py dist/ethics-footprint-skill-lora.zip
 ```
 
-The verifier checks adapter integrity, exact expected holdout IDs, recomputes
-skill/refusal/tool-use scores from generated text, and records a SHA-256 for the
-weights. Review the quality gate before using an adapter in a release.
+The verifier checks pinned archive and adapter hashes, base-model identity,
+tool argument schemas, exact tool-call count, exact holdout IDs, and recomputes
+skill/refusal/tool-use scores from generated text. V7's recorded result is
+7/8 skill routes, 6/6 refusals and 8/10 tool choices. That small holdout is not
+a broad capability or production-readiness claim.
 
+V7 can be installed as an optional local provider without changing other
+providers or SwordCLI permissions. It uses the pinned Qwen2.5-1.5B-Instruct base
+and works offline after installation. See
+[`LOCAL-INFERENCE.md`](training/ethics-footprint-optimized-sft/LOCAL-INFERENCE.md)
+and the [V7 model card](training/ethics-footprint-optimized-sft/MODEL_CARD.md).
+The independent 500-case evaluation set has 500 distinct prompt conversations
+and exact-text overlap checks against the available SFT/evaluation inputs:
+[`data/ethics-footprint-independent-eval-v2.json`](data/ethics-footprint-independent-eval-v2.json);
+paired results must come from fresh local inference using
+`scripts/evaluate-ethics-footprint-fresh-inference.py`.
 Start the companion API and Web UI:
 
 ```sh

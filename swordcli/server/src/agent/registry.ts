@@ -59,8 +59,7 @@ const READ_ONLY_TOOLS = new Set([
   'rag_build_context',
   'recall_memories',
   'load_engineering_skill',
-  'read_engineering_skill_resource',
-]);
+  'read_engineering_skill_resource',]);
 
 /** Unknown and MCP tools require an explicit approval; only known read-only
  * built-ins are safe to run without one. */

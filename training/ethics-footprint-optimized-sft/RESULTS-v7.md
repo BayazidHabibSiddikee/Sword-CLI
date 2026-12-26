@@ -46,3 +46,21 @@ Re-run the holdout and integrity checks with:
 python3 scripts/verify-ethics-footprint-sft-output.py \
   ./swordcli-sft-output/ethics-footprint-skill-lora.zip
 ```
+
+## Reproducibility and local comparison
+
+`v7-manifest.json` records the archive and adapter hashes, PEFT configuration,
+Kaggle training metadata, and the local reproduction base-model commit. The
+adapter's original `base_model_name_or_path` is a Kaggle dataset path, so the
+training metadata does not include a source commit SHA. The pinned local commit
+is recorded separately and should not be presented as proof of the original
+training snapshot.
+
+The optional local provider and offline installation steps are documented in
+[`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). The independent suite has 500
+distinct prompt conversations and exact-text overlap checks against available inputs:
+`data/ethics-footprint-independent-eval-v2.json`; it is separate from the V7
+training holdout. Its generated paired inference report belongs in
+`fresh-eval-v2.json` and includes measured accuracy by category, latency, RAM,
+VRAM and token throughput. No score should be reported until both base and V7
+have been freshly run against the complete suite on the same machine.

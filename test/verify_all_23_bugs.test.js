@@ -102,8 +102,7 @@ test('BUG-14: LangGraph agent module exports a usable graph factory', async () =
   assert.equal(typeof buildAgent, 'function');
   assert.equal(typeof LangGraphAgent, 'function');
   const graph = buildAgent({ provider: async () => ({ content: 'ok' }) });
-  assert.equal(typeof graph.invoke, 'function');
-});
+  assert.equal(typeof graph.invoke, 'function');});
 
 // BUG-15: removeServer checks hasOwnProperty in cli/mcpManage.js
 test('BUG-15: removeServer in cli/mcpManage.js returns false on missing server', async () => {
