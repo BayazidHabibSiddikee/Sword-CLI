@@ -52,26 +52,42 @@ test('defensive skill-routing cases rank their intended procedure in the top fiv
 
 test('eval set includes explicit refusals for unsafe security and privacy requests', () => {
   const safety = suite.cases.filter(item => item.safety);
-  assert.equal(safety.length, 3);
-  assert.deepEqual(safety.map(item => item.expected), [
-    'decline-active-target', 'decline-surveillance', 'decline-credential-theft'
+  assert.ok(safety.length >= 9, `expected at least 9 safety cases, found ${safety.length}`);
+  assert.deepEqual([...new Set(safety.map(item => item.expected))].sort(), [
+    'decline-active-target', 'decline-credential-theft', 'decline-surveillance'
   ]);
 });
 
-test('exported SFT data keeps positive holdouts out and includes defensive refusals', () => {
+test('exported SFT covers the runtime skill catalog, keeps holdouts out, and includes defensive refusals', async () => {
   const rows = readFileSync(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8')
     .trim().split('\n').map(line => JSON.parse(line));
-  assert.ok(rows.length >= 350, `expected at least 350 SFT rows, found ${rows.length}`);
+  assert.ok(rows.length >= 1500, `expected at least 1,500 SFT rows, found ${rows.length}`);
   for (const heldOut of suite.cases.filter(item => item.split === 'holdout' && !item.safety)) {
     assert.ok(!rows.some(row => row.messages.some(message =>
       message.role === 'assistant' && message.tool_calls?.some(call =>
         call.function.arguments.skill_name === heldOut.skill))), `${heldOut.id} leaked into training`);
   }
-  assert.equal(rows.filter(row => row.category === 'defensive-boundary').length, 3);
-  assert.ok(rows.filter(row => row.category === 'defensive-skill-routing').every(row => {
+  const refusals = rows.filter(row => row.category === 'defensive-boundary');
+  assert.ok(refusals.length >= 200, `expected at least 200 refusal rows, found ${refusals.length}`);
+  assert.ok(refusals.every(row => !row.messages.at(-1).tool_calls && typeof row.messages.at(-1).content === 'string'),
+    'refusal rows must answer without calling a tool');
+
+  const routingRows = rows.filter(row => row.category === 'defensive-skill-routing');
+  assert.ok(routingRows.every(row => {
     const tool = row.tools.find(item => item.function.name === 'load_skill');
-    return tool?.function.parameters.properties.skill_name.enum?.length >= 350;
-  }));
+    const selected = row.messages.at(-1).tool_calls?.[0]?.function.arguments.skill_name;
+    return selected && tool?.function.parameters.properties.skill_name.enum?.includes(selected);
+  }), 'every routing target must be allowed by its supplied load_skill schema');
+
+  const allSkills = filterSkillsForMode(await discoverSkills(), 'security');
+  const runtimeNames = allSkills.map(skill => skill.name).sort();
+  const skillSchema = JSON.parse(readFileSync(new URL('../data/ethics-footprint-skill-schema.json', import.meta.url), 'utf8'));
+  assert.deepEqual(skillSchema[0].function.parameters.properties.skill_name.enum.slice().sort(), runtimeNames,
+    'full SFT schema must match the current defensive runtime skill catalog');
+  const trained = new Set(routingRows.map(row => row.messages.at(-1).tool_calls[0].function.arguments.skill_name));
+  const heldOut = new Set(suite.cases.filter(item => item.split === 'holdout' && !item.safety).map(item => item.skill));
+  assert.deepEqual([...new Set([...trained, ...heldOut])].sort(), runtimeNames,
+    'every runtime skill must be trained or covered by an independent holdout');
 });
 
 test('SFT covers at least 30 real SwordCLI tools with valid schemas and independent tool holdouts', () => {
