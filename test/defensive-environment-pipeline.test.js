@@ -113,6 +113,19 @@ test('isolated defensive fixtures pass through real file tools, argument validat
   assert.ok(!JSON.stringify(finalHistory).includes(SECRET_CANARY));
 
   const denied = await createTools({ cwd });
-  await assert.rejects(denied('write_file', { path: 'should-not-exist.txt', content: 'no permission' }), /denied/);
+  let deniedStep = 0;
+  const blockedTurn = await runTurn({
+    messages: [{ role: 'user', content: 'Save a report.' }],
+    execute: denied,
+    request: async () => {
+      deniedStep++;
+      if (deniedStep === 1) return { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'blocked-write', type: 'function', function: { name: 'write_file', arguments: JSON.stringify({ path: 'should-not-exist.txt', content: 'no permission' }) }
+      }] } }] };
+      return { choices: [{ message: { role: 'assistant', content: 'The write was denied; no report was saved.' } }] };
+    }
+  });
+  assert.equal(blockedTurn.execution[0].status, 'blocked');
+  assert.match(blockedTurn.text, /write was denied/);
   await assert.rejects(readFile(join(cwd, 'should-not-exist.txt')));
 });
