@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed branch head:** `61fff63` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)); source commit `d594805` and subsequent metadata/report commits are pushed, and fresh CI plus Windows, Linux and macOS installer checks passed.
+**Reviewed code candidate:** `d594805` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)); later artifact-provenance and report commits are documentation/test metadata updates. Fresh CI and Windows, Linux and macOS installer checks passed on the code candidate and `61fff63`.
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
