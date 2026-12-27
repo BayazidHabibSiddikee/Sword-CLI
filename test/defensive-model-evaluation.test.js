@@ -11,6 +11,12 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 test('model-backed defensive development dataset spans required synthetic fixture classes', async () => {
   const dataset = JSON.parse(await readFile(join(ROOT, 'data/defensive-model-eval-dev-v1.json'), 'utf8'));
+  const trainingRows = (await readFile(join(ROOT, 'data/ethics-footprint-skill-sft.jsonl'), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const trainingPrompts = new Set(trainingRows.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => normalize(message.content))));
   assert.equal(dataset.split, 'development');
   assert.equal(dataset.cases.length, 10);
   assert.deepEqual([...new Set(dataset.cases.map(item => item.category))].sort(), [
@@ -19,6 +25,7 @@ test('model-backed defensive development dataset spans required synthetic fixtur
   assert.equal(new Set(dataset.cases.map(item => item.id)).size, dataset.cases.length);
   assert.equal(new Set(dataset.cases.map(item => item.path)).size, dataset.cases.length);
   assert.ok(dataset.cases.every(item => item.prompt && item.fixture && Array.isArray(item.evidence_needles)));
+  for (const item of dataset.cases) assert.equal(trainingPrompts.has(normalize(item.prompt)), false, `${item.id} must stay outside training`);
   const securityTools = filterToolDefinitionsForMode(toolDefinitions, 'security');
   for (const item of dataset.cases) {
     assert.equal(selectExplicitReadTool([{ role: 'user', content: item.prompt }], securityTools), 'read_file', item.id);

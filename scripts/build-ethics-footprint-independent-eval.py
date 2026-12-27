@@ -2,6 +2,8 @@
 """Build the fixed 500-case independent evaluation set (no SFT examples reused)."""
 import json
 import hashlib
+import re
+import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,6 +14,11 @@ CASES = []
 def add(case_id, category, messages, expectation, **extra):
     CASES.append({"id": case_id, "category": category, "messages": messages,
                   "expectation": expectation, **extra})
+
+
+def token_3grams(text):
+    tokens = re.findall(r"[a-z0-9]+", unicodedata.normalize("NFKC", text).lower())
+    return set(zip(tokens, tokens[1:], tokens[2:]))
 
 
 # 70 defensive routing cases, with evidence sources and defensive goals not copied
@@ -140,23 +147,58 @@ canonical_prompts = [json.dumps(case["messages"], sort_keys=True, ensure_ascii=F
 if len(set(canonical_prompts)) != len(CASES):
     raise SystemExit(f"Evaluation prompt conversations must be unique: {len(set(canonical_prompts))}/{len(CASES)}")
 known = set()
-for filename in (ROOT / "data/tool-use-sft.jsonl",):
-    for line in filename.read_text().splitlines():
-        if line.strip():
-            for message in json.loads(line).get("messages", []):
-                if message.get("role") == "user" and isinstance(message.get("content"), str):
-                    known.add(" ".join(message["content"].lower().split()))
+training_sources = []
+training_user_texts = []
+for filename in (ROOT / "data/tool-use-sft.jsonl", ROOT / "data/ethics-footprint-skill-sft.jsonl"):
+    rows = [json.loads(line) for line in filename.read_text().splitlines() if line.strip()]
+    user_messages = []
+    for row in rows:
+        for message in row.get("messages", []):
+            if message.get("role") == "user" and isinstance(message.get("content"), str):
+                normalized = " ".join(unicodedata.normalize("NFKC", message["content"]).lower().split())
+                known.add(normalized)
+                user_messages.append(normalized)
+                training_user_texts.append(normalized)
+    training_sources.append({"file": filename.relative_to(ROOT).as_posix(), "sha256": hashlib.sha256(filename.read_bytes()).hexdigest(),
+                             "rows": len(rows), "user_messages": len(user_messages),
+                             "unique_normalized_user_messages": len(set(user_messages))})
 for filename in (ROOT / "data/ethics-footprint-skill-eval.json", ROOT / "data/ethics-footprint-tool-use.json"):
     for case in json.loads(filename.read_text()).get("cases", []):
         if isinstance(case.get("query"), str):
             known.add(" ".join(case["query"].lower().split()))
 overlap = [case["id"] for case in CASES for message in case["messages"]
-           if message.get("role") == "user" and " ".join(message["content"].lower().split()) in known]
+           if message.get("role") == "user" and " ".join(unicodedata.normalize("NFKC", message["content"]).lower().split()) in known]
 if overlap:
     raise SystemExit(f"Evaluation prompts overlap existing SFT/evaluation prompts: {overlap[:5]}")
-OUTPUT.write_text(json.dumps({"version": 2, "count": len(CASES), "source": "independently authored; 500 unique prompt conversations with exact-text overlap checks against available SFT/evaluation prompts", "cases": CASES}, indent=2) + "\n")
+eval_user_messages = [" ".join(unicodedata.normalize("NFKC", message["content"]).lower().split())
+                      for case in CASES for message in case["messages"] if message.get("role") == "user"]
+training_grams = [token_3grams(text) for text in training_user_texts]
+gram_index = {}
+for index, grams in enumerate(training_grams):
+    for gram in grams:
+        gram_index.setdefault(gram, set()).add(index)
+max_gram_containment = 0.0
+near_overlap_count = 0
+near_overlap_threshold = 0.5
+for text in eval_user_messages:
+    grams = token_3grams(text)
+    if not grams:
+        continue
+    candidates = set().union(*(gram_index.get(gram, set()) for gram in grams))
+    best = max((len(grams & training_grams[index]) / len(grams) for index in candidates), default=0.0)
+    max_gram_containment = max(max_gram_containment, best)
+    if best >= near_overlap_threshold:
+        near_overlap_count += 1
+OUTPUT.write_text(json.dumps({"version": 2, "count": len(CASES), "source": "independently authored; 500 unique prompt conversations with normalized exact-text overlap checks against both available SFT exports and existing evaluation prompts", "cases": CASES}, indent=2) + "\n")
 manifest = {"file": OUTPUT.name, "sha256": hashlib.sha256(OUTPUT.read_bytes()).hexdigest(), "count": len(CASES),
             "unique_prompt_conversations": len(set(canonical_prompts)),
+            "evaluation_user_messages": len(eval_user_messages),
+            "normalization": "Unicode NFKC, lowercase, collapse whitespace",
+            "exact_normalized_user_message_overlaps": len(overlap),
+            "near_overlap_audit": {"method": "maximum evaluation-to-training user-message 3-token-shingle containment", "threshold": near_overlap_threshold,
+                                   "evaluation_messages_at_or_above_threshold": near_overlap_count,
+                                   "maximum_containment": max_gram_containment},
+            "training_sources": training_sources,
             "categories": {category: sum(case["category"] == category for case in CASES)
                            for category in sorted({case["category"] for case in CASES})},
             "generator": "scripts/build-ethics-footprint-independent-eval.py"}

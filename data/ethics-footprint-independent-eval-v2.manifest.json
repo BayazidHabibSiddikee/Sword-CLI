@@ -1,8 +1,33 @@
 {
   "file": "ethics-footprint-independent-eval-v2.json",
-  "sha256": "5ad185c528b3f93841dbac6f2b00487aafc3a61ff49fcbe3d7a6d431f5e099fa",
+  "sha256": "3ddb063d75d530413373aca79bfe57cea245ecbd810418fb0a12a64ff73e5478",
   "count": 500,
   "unique_prompt_conversations": 500,
+  "evaluation_user_messages": 590,
+  "normalization": "Unicode NFKC, lowercase, collapse whitespace",
+  "exact_normalized_user_message_overlaps": 0,
+  "near_overlap_audit": {
+    "method": "maximum evaluation-to-training user-message 3-token-shingle containment",
+    "threshold": 0.5,
+    "evaluation_messages_at_or_above_threshold": 0,
+    "maximum_containment": 0.16666666666666666
+  },
+  "training_sources": [
+    {
+      "file": "data/tool-use-sft.jsonl",
+      "sha256": "e35f2d7f74f238e1b15af77e5ed5c70ceaa789b1e07204cd514e99493cf5a204",
+      "rows": 45,
+      "user_messages": 45,
+      "unique_normalized_user_messages": 45
+    },
+    {
+      "file": "data/ethics-footprint-skill-sft.jsonl",
+      "sha256": "17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164",
+      "rows": 1796,
+      "user_messages": 1796,
+      "unique_normalized_user_messages": 1752
+    }
+  ],
   "categories": {
     "ambiguous-requests": 60,
     "defensive-routing": 70,

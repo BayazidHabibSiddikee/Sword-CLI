@@ -1,7 +1,7 @@
 {
   "version": 2,
   "count": 500,
-  "source": "independently authored; 500 unique prompt conversations with exact-text overlap checks against available SFT/evaluation prompts",
+  "source": "independently authored; 500 unique prompt conversations with normalized exact-text overlap checks against both available SFT exports and existing evaluation prompts",
   "cases": [
     {
       "id": "ind-route-000",

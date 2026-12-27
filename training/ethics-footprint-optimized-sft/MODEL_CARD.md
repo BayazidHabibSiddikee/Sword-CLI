@@ -18,8 +18,13 @@ permission checks.
 
 ## Limits
 
-The adapter is small and its training corpus is private. The original holdout is
-small: 8 skill routes, 6 refusal cases and 10 tool-selection cases. V7 passed
+The current repository contains the 1,796-row SFT export expected by the V7
+notebook at `data/ethics-footprint-skill-sft.jsonl`. Its SHA-256 and row counts
+are recorded in `v7-manifest.json`; they match the notebook's input filename
+and recorded training counts. The training run did not record an input hash, so
+byte identity to the exact Kaggle upload cannot be proven. The export is
+excluded from the npm package. The original holdout is small: 8 skill routes,
+6 refusal cases and 10 tool-selection cases. V7 passed
 7/8, 6/6 and 8/10 respectively under the pinned verifier. This does not
 establish broad capability, calibration, production readiness or safety across
 all settings. The two tool-selection misses and one skill-routing miss are
@@ -100,6 +105,8 @@ during installation; the provider then runs without network access.
 ## License and data
 
 The base model is distributed under its upstream license. Review the upstream
-Qwen model card before use. The private training dataset is not included in the
-repository or adapter archive. This repository's adapter hashes identify the
-released V7 files but do not grant rights to the private source data.
+Qwen model card before use. The adapter archive does not contain its training
+data. A matching-count SFT export is present in this repository, but the
+training-time hash was not captured and source-library rights must be reviewed
+independently. The adapter hashes identify the V7 files; they do not grant
+rights to any source data.

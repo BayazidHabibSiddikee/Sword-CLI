@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { referenceValue, parseNumericAnswer, scoreAnswer } from '../scripts/engineering-independent-benchmark.mjs';
 
@@ -35,6 +36,44 @@ test('scorer requires a numeric JSON answer and the expected unit within documen
 });
 
 test('engineering development evaluation prompts do not occur in the V7 training export', async () => {
-  const training = (await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8'));
-  for (const item of dataset.cases) assert.equal(training.includes(item.prompt), false, `${item.id} must stay outside training`);
+  const trainingRows = (await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const trainingPrompts = new Set(trainingRows.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => normalize(message.content))));
+  for (const item of dataset.cases) assert.equal(trainingPrompts.has(normalize(item.prompt)), false, `${item.id} must stay outside training`);
+});
+
+test('500-case independent evaluation user prompts have no normalized exact match in the V7 SFT export', async () => {
+  const corpus = JSON.parse(await readFile(new URL('../data/ethics-footprint-independent-eval-v2.json', import.meta.url), 'utf8'));
+  const training = (await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const trainingPrompts = new Set(training.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => normalize(message.content))));
+  assert.equal(corpus.cases.length, 500);
+  for (const item of corpus.cases) {
+    for (const message of item.messages.filter(entry => entry.role === 'user' && typeof entry.content === 'string')) {
+      assert.equal(trainingPrompts.has(normalize(message.content)), false, `${item.id} must remain outside the V7 SFT user prompts`);
+    }
+  }
+});
+
+test('independent evaluation manifest pins the SFT export and the zero-overlap audit', async () => {
+  const manifest = JSON.parse(await readFile(new URL('../data/ethics-footprint-independent-eval-v2.manifest.json', import.meta.url), 'utf8'));
+  const training = await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url));
+  const source = manifest.training_sources.find(item => item.file === 'data/ethics-footprint-skill-sft.jsonl');
+  assert.ok(source);
+  assert.equal(source.sha256, createHash('sha256').update(training).digest('hex'));
+  assert.equal(source.rows, 1796);
+  assert.equal(source.user_messages, 1796);
+  assert.equal(manifest.evaluation_user_messages, 590);
+  assert.equal(manifest.exact_normalized_user_message_overlaps, 0);
+  assert.equal(manifest.normalization, 'Unicode NFKC, lowercase, collapse whitespace');
+  assert.equal(manifest.near_overlap_audit.method, 'maximum evaluation-to-training user-message 3-token-shingle containment');
+  assert.equal(manifest.near_overlap_audit.threshold, 0.5);
+  assert.equal(manifest.near_overlap_audit.evaluation_messages_at_or_above_threshold, 0);
+  assert.ok(manifest.near_overlap_audit.maximum_containment < 0.5);
 });
