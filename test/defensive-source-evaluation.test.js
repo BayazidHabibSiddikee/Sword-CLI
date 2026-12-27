@@ -22,7 +22,7 @@ test('synthetic defensive source evaluation reports detection, false positives, 
 
 test('defensive source evaluation v2 keeps the v1 dataset immutable and report reproducible', async () => {
   const v1 = await readFile(new URL('../data/defensive-source-eval-dev-v1.json', import.meta.url));
-  assert.equal(createHash('sha256').update(v1).digest('hex'),
+  assert.equal(createHash('sha256').update(v1.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'),
     'bc315905d19fa838b931b62c9c2b14cb8a03e62dca16492d45e1bb2855bcec76');
   const stored = JSON.parse(await readFile(new URL('../reports/defensive-source-evaluation-dev-v2.json', import.meta.url), 'utf8'));
   const fresh = await runDefensiveSourceEvaluation();

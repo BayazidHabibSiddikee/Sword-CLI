@@ -11,6 +11,7 @@ const DATASET_PATH = resolve(ROOT, 'data/defensive-source-eval-dev-v2.json');
 
 export async function runDefensiveSourceEvaluation(datasetPath = DATASET_PATH) {
   const raw = await readFile(datasetPath, 'utf8');
+  const canonicalRaw = raw.replace(/\r\n?/g, '\n');
   const dataset = JSON.parse(raw);
   if (dataset.schemaVersion !== 1 || !Array.isArray(dataset.cases) || dataset.cases.length < 10) {
     throw new Error('Invalid defensive source evaluation dataset');
@@ -62,7 +63,7 @@ export async function runDefensiveSourceEvaluation(datasetPath = DATASET_PATH) {
   return {
     schemaVersion: 1,
     dataset: dataset.name,
-    datasetSha256: createHash('sha256').update(raw).digest('hex'),
+    datasetSha256: createHash('sha256').update(canonicalRaw).digest('hex'),
     caseCount: dataset.cases.length,
     expectedFindingCount: expectedCount,
     metrics: {
