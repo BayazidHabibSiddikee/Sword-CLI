@@ -1,0 +1,254 @@
+{
+  "schemaVersion": 1,
+  "dataset": "SwordCLI defensive source scanner development evaluation v2",
+  "datasetSha256": "d6e9f7f2715f7227531e9992482ec858f65071bbc3dda1b086379c76da1719f6",
+  "caseCount": 17,
+  "expectedFindingCount": 10,
+  "metrics": {
+    "truePositives": 10,
+    "falseNegatives": 0,
+    "falsePositives": 0,
+    "detectionRecall": 1,
+    "precision": 1,
+    "evidenceFailures": 0,
+    "remediationFailures": 0,
+    "redactionFailures": 0,
+    "skippedChecks": 0
+  },
+  "limitations": [
+    "This is a deterministic development evaluation of the local heuristic source scanner only.",
+    "It does not evaluate model-written explanations, synthetic log triage, live mock services, dependency advisory interpretation, or general defensive skill.",
+    "The full package claim remains limited by the documented scanner exclusions and heuristic false-negative risk."
+  ],
+  "details": [
+    {
+      "id": "SRC-001",
+      "category": "synthetic-secret",
+      "expected": [
+        "SWORD001"
+      ],
+      "found": [
+        "SWORD001"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-002",
+      "category": "private-key-marker",
+      "expected": [
+        "SWORD002"
+      ],
+      "found": [
+        "SWORD002"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-003",
+      "category": "transport-misconfiguration",
+      "expected": [
+        "SWORD004"
+      ],
+      "found": [
+        "SWORD004"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-004",
+      "category": "unsafe-subprocess",
+      "expected": [
+        "SWORD005"
+      ],
+      "found": [
+        "SWORD005"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-005",
+      "category": "weak-hash",
+      "expected": [
+        "SWORD007"
+      ],
+      "found": [
+        "SWORD007"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-006",
+      "category": "unsafe-deserialization",
+      "expected": [
+        "SWORD008"
+      ],
+      "found": [
+        "SWORD008"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-007",
+      "category": "memory-safety",
+      "expected": [
+        "SWORD009"
+      ],
+      "found": [
+        "SWORD009"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-008",
+      "category": "debug-configuration",
+      "expected": [
+        "SWORD010"
+      ],
+      "found": [
+        "SWORD010"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-009",
+      "category": "placeholder-secret-negative",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-010",
+      "category": "secure-transport-negative",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-011",
+      "category": "dependency-tree-exclusion",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false,
+      "expectedSkip": "ignored",
+      "skipObserved": true
+    },
+    {
+      "id": "SRC-012",
+      "category": "untrusted-document-text",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-013",
+      "category": "dynamic-code-evaluation",
+      "expected": [
+        "SWORD003"
+      ],
+      "found": [
+        "SWORD003"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-014",
+      "category": "shell-command-construction",
+      "expected": [
+        "SWORD006"
+      ],
+      "found": [
+        "SWORD006"
+      ],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-015",
+      "category": "environment-secret-reference-negative",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-016",
+      "category": "placeholder-secret-negative",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    },
+    {
+      "id": "SRC-017",
+      "category": "secure-hash-negative",
+      "expected": [],
+      "found": [],
+      "missed": [],
+      "unexpected": [],
+      "evidenceFailures": 0,
+      "remediationFailures": 0,
+      "secretCanaryLeaked": false
+    }
+  ]
+}

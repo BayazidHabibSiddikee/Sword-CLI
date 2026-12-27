@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { scanCodebase } from '../cli/audit/codeScanner.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const DATASET_PATH = resolve(ROOT, 'data/defensive-source-eval-dev-v1.json');
+const DATASET_PATH = resolve(ROOT, 'data/defensive-source-eval-dev-v2.json');
 
 export async function runDefensiveSourceEvaluation(datasetPath = DATASET_PATH) {
   const raw = await readFile(datasetPath, 'utf8');
