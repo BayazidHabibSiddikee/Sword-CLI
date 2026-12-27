@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, normalize, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 
@@ -35,7 +35,7 @@ test('local V7 launcher allocates enough context for SwordCLI tool schemas and a
     assert.equal(args[args.indexOf('--temp') + 1], '0');
     assert.equal(args[args.indexOf('--seed') + 1], '0');
     assert.ok(args.includes('--chat-template-file'));
-    assert.equal(args[args.indexOf('--chat-template-file') + 1], join(fixture.modelRoot, 'adapter', 'chat_template.jinja'));
+    assert.equal(normalize(args[args.indexOf('--chat-template-file') + 1]), normalize(join(fixture.modelRoot, 'adapter', 'chat_template.jinja')));
     assert.ok(args.includes('--lora'));
     assert.ok(args.includes('--port'));
     assert.equal(args[args.indexOf('--port') + 1], '8791');
@@ -52,7 +52,7 @@ test('base-only comparison keeps the archived V7 training template and omits the
     assert.equal(result.status, 0, result.stderr);
     const args = readFileSync(fixture.argsOut, 'utf8').trim().split('\n');
     assert.ok(args.includes('--chat-template-file'));
-    assert.equal(args[args.indexOf('--chat-template-file') + 1], join(fixture.modelRoot, 'adapter', 'chat_template.jinja'));
+    assert.equal(normalize(args[args.indexOf('--chat-template-file') + 1]), normalize(join(fixture.modelRoot, 'adapter', 'chat_template.jinja')));
     assert.equal(args.includes('--lora'), false);
   } finally { rmSync(fixture.root, { recursive: true, force: true }); }
 });

@@ -11,7 +11,7 @@ function startServer() {
   return new Promise((resolve, reject) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sword-srv-test-'));
     const dbFile = path.join(tmpDir, 'sword.db');
-    const port = 33100 + Math.floor(Math.random() * 1000);
+    const port = 0;
     const proc = spawn(process.execPath, [SERVER_ENTRY], {
       env: { ...process.env, SWORD_PORT: String(port), SWORD_HOST: '127.0.0.1', SWORD_DB_FILE: dbFile, NODE_ENV: 'test' },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -28,10 +28,12 @@ function startServer() {
       out += chunk.toString();
       const tokenMatch = out.match(/api_token|First boot token:\s*(\S+)/i);
       if (tokenMatch && tokenMatch[1]) token = tokenMatch[1];
-      if (out.includes(`[sword-server] http://127.0.0.1:${port}`)) {
+      const ready = out.match(/\[sword-server\] http:\/\/127\.0\.0\.1:(\d+)/);
+      if (ready) {
+        const boundPort = Number(ready[1]);
         clearTimeout(timer);
         resolve({
-          baseUrl: `http://127.0.0.1:${port}`,
+          baseUrl: `http://127.0.0.1:${boundPort}`,
           dbFile,
           tmpDir,
           token,
