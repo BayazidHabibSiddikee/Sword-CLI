@@ -44,7 +44,7 @@ The paired run used the same prompt text and order, system prompt, temperature (
 | Valid JSON numeric answer | 35/36 (97.2%) | 36/36 (100%) |
 | Correct unit | 35/36 (97.2%) | 36/36 (100%) |
 | Mean request latency | 1.657 s | 1.766 s |
-| Completion tokens / observed generation time | 10.38 tok/s | 9.17 tok/s |
+| Completion tokens / measured end-to-end request time | 10.38 tok/s | 9.17 tok/s |
 
 The benchmark dataset SHA-256 is `da62fe215a433c4dda4a2cc3794fc32694d9a60fe4a4f2c2e38d32c76d135c80`; prompt-set SHA-256 is `296f1ea0072237734e1dd5cf24c555262f4b75ed06ac4ade3fa0d0f3ba6f7653`. The full paired output artifact SHA-256 is `214348a0689e72d4d679d409a05d036f44bb12c4e6b13d0e78d2b918fff5cf2c`. Categories are small (four cases each), and prompts have only been checked for exact-text overlap with the available V7 SFT export. The results are diagnostic only and do not establish general engineering competence.
 
