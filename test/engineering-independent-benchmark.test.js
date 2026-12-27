@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { referenceValue, parseNumericAnswer, scoreAnswer } from '../scripts/engineering-independent-benchmark.mjs';
+import { referenceValue, parseNumericAnswer, scoreAnswer, localControlEndpoint, setLoraScale } from '../scripts/engineering-independent-benchmark.mjs';
 
 const dataset = JSON.parse(await readFile(new URL('../data/engineering-independent-eval-dev-v1.json', import.meta.url), 'utf8'));
 
@@ -94,4 +94,48 @@ test('paired engineering artifact distinguishes base and V7 runtime artifacts', 
   assert.equal(artifact.counts.cases, 36);
   assert.equal(artifact.base.cases.length, artifact.counts.cases);
   assert.equal(artifact.v7.cases.length, artifact.counts.cases);
+});
+
+test('fresh single-server paired run records explicit LoRA state, artifact hashes, and every scored response', async () => {
+  const artifactBytes = await readFile(new URL('../training/engineering-independent-eval/paired-v2-single-server-cpu.json', import.meta.url));
+  const artifact = JSON.parse(artifactBytes.toString('utf8'));
+  const runtime = artifact.model_pairing.runtime_artifacts;
+  assert.equal(artifact.counts.cases, 36);
+  assert.equal(artifact.model_pairing.base, artifact.model_pairing.v7);
+  assert.equal(artifact.model_pairing.lora_control.base_scale, 0);
+  assert.equal(artifact.model_pairing.lora_control.v7_scale, 1);
+  assert.equal(artifact.model_pairing.lora_control.applied_before_each_request, true);
+  assert.equal(runtime.base_gguf_sha256, '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e');
+  assert.equal(runtime.v7_base_gguf_sha256, runtime.base_gguf_sha256);
+  assert.equal(runtime.v7_converted_lora_sha256, '1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4');
+  assert.equal(artifact.base.summary.exact_within_tolerance, 15);
+  assert.equal(artifact.v7.summary.exact_within_tolerance, 13);
+  assert.equal(artifact.base.summary.valid_json, artifact.counts.cases);
+  assert.equal(artifact.v7.summary.valid_json, artifact.counts.cases);
+  assert.equal(artifact.base.cases.length, artifact.counts.cases);
+  assert.equal(artifact.v7.cases.length, artifact.counts.cases);
+});
+
+test('paired-run LoRA control writes only explicit base and V7 scales and rejects failed updates', async () => {
+  const calls = [];
+  const fetchImpl = async (url, options) => {
+    calls.push({ url, options, body: JSON.parse(options.body) });
+    return { ok: true, status: 200, json: async () => ({ success: true }) };
+  };
+  await setLoraScale('http://127.0.0.1:9948/lora-adapters', 0, 0, fetchImpl);
+  await setLoraScale('http://127.0.0.1:9948/lora-adapters', 0, 1, fetchImpl);
+  assert.deepEqual(calls.map(call => call.body), [[{ id: 0, scale: 0 }], [{ id: 0, scale: 1 }]]);
+  assert.ok(calls.every(call => call.options.method === 'POST'));
+  await assert.rejects(() => setLoraScale('http://127.0.0.1:9948/lora-adapters', 0, 0, async () => ({
+    ok: false, status: 500, json: async () => ({ success: false }),
+  })), /LoRA scale update failed/);
+  await assert.rejects(() => setLoraScale('http://127.0.0.1:9948/lora-adapters', -1, 0, fetchImpl), /non-negative integer/);
+});
+
+test('paired-run LoRA control is restricted to credential-free loopback origins', () => {
+  assert.equal(localControlEndpoint('http://127.0.0.1:9948/anything'), 'http://127.0.0.1:9948/lora-adapters');
+  assert.equal(localControlEndpoint('http://localhost:9948'), 'http://localhost:9948/lora-adapters');
+  assert.throws(() => localControlEndpoint('https://example.com'), /loopback/);
+  assert.throws(() => localControlEndpoint('http://user:pass@localhost:9948'), /credentials/);
+  assert.throws(() => localControlEndpoint('http://localhost:9948/?token=x'), /query/);
 });

@@ -1,0 +1,1610 @@
+{
+  "dataset": "SwordCLI independent engineering numerical development benchmark",
+  "dataset_sha256": "da62fe215a433c4dda4a2cc3794fc32694d9a60fe4a4f2c2e38d32c76d135c80",
+  "prompt_sha256": "296f1ea0072237734e1dd5cf24c555262f4b75ed06ac4ade3fa0d0f3ba6f7653",
+  "model_pairing": {
+    "base": "qwen2.5-1.5b-v7-paired",
+    "v7": "qwen2.5-1.5b-v7-paired",
+    "lora_control": {
+      "endpoint": "http://127.0.0.1:9948/lora-adapters",
+      "adapter_id": 0,
+      "base_scale": 0,
+      "v7_scale": 1,
+      "applied_before_each_request": true
+    },
+    "runtime_artifacts": {
+      "base_gguf_path": "/dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "v7_base_gguf_path": "/dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "v7_base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+      "v7_converted_lora_path": "/dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf",
+      "v7_converted_lora_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+      "loaded_lora_adapter": {
+        "id": 0,
+        "path": "/dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf",
+        "initial_scale": 0
+      }
+    },
+    "server_version": "1.0.0-dev build 0 commit unknown",
+    "same_prompt_order": true,
+    "same_system_prompt": true,
+    "temperature": 0,
+    "seed": 0
+  },
+  "counts": {
+    "cases": 36,
+    "categories": 9
+  },
+  "base": {
+    "summary": {
+      "exact_within_tolerance": 15,
+      "valid_json": 36,
+      "unit_correct": 36,
+      "total": 36,
+      "by_category": {
+        "circuits": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "power-electronics": {
+          "exact_within_tolerance": 1,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "embedded-firmware": {
+          "exact_within_tolerance": 0,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "esp32-arduino": {
+          "exact_within_tolerance": 0,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "robotics-kinematics": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "pid-control": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "kicad-project-analysis": {
+          "exact_within_tolerance": 1,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "mechanical-and-units": {
+          "exact_within_tolerance": 3,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "engineering-constraints": {
+          "exact_within_tolerance": 4,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        }
+      }
+    },
+    "cases": [
+      {
+        "case_id": "circuit-ohms-current-01",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 0.006,
+          "unit": "A",
+          "tolerance": 0.000006
+        },
+        "actual": {
+          "value": 0.006,
+          "unit": "A"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 0.006, \"unit\": \"A\"}",
+        "latency_ms": 1512.594678,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "circuit-parallel-resistance-02",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 80,
+          "unit": "ohm",
+          "tolerance": 0.08
+        },
+        "actual": {
+          "value": 80,
+          "unit": "ohm"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 80.0, \"unit\": \"ohm\"}",
+        "latency_ms": 1196.8086359999998,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "circuit-resistor-power-03",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.144,
+          "unit": "W",
+          "tolerance": 0.0014399999999999999
+        },
+        "actual": {
+          "value": 14.4,
+          "unit": "W"
+        },
+        "absolute_error": 14.256,
+        "raw": "{\"answer\": 14.4, \"unit\": \"W\"}",
+        "latency_ms": 1069.5498509999998,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "circuit-divider-voltage-04",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 2.5,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 5,
+          "unit": "V"
+        },
+        "absolute_error": 2.5,
+        "raw": "{\"answer\": 5, \"unit\": \"V\"}",
+        "latency_ms": 1070.0627569999997,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "power-buck-duty-01",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 0.5,
+          "unit": "fraction",
+          "tolerance": 0.001
+        },
+        "actual": {
+          "value": 0.5,
+          "unit": "fraction"
+        },
+        "absolute_error": 0,
+        "raw": "```json\n{\"answer\": 0.5, \"unit\": \"fraction\"}\n```",
+        "latency_ms": 1276.6104899999991,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "power-buck-ripple-02",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.6,
+          "unit": "A",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 0.0001,
+          "unit": "A"
+        },
+        "absolute_error": 0.5999,
+        "raw": "{\n  \"answer\": 0.0001,\n  \"unit\": \"A\"\n}",
+        "latency_ms": 1679.8407160000006,
+        "completion_tokens": 22
+      },
+      {
+        "case_id": "power-boost-duty-03",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.5833333333333333,
+          "unit": "fraction",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 0.5,
+          "unit": "fraction"
+        },
+        "absolute_error": 0.08333333333333326,
+        "raw": "```json\n{\"answer\": 0.5, \"unit\": \"fraction\"}\n```",
+        "latency_ms": 1244.208247999999,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "power-mosfet-loss-04",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 2,
+          "unit": "W",
+          "tolerance": 0.05
+        },
+        "actual": {
+          "value": 0.2,
+          "unit": "W"
+        },
+        "absolute_error": 1.8,
+        "raw": "{\n  \"answer\": 0.2,\n  \"unit\": \"W\"\n}",
+        "latency_ms": 1249.8098590000009,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "firmware-adc-lsb-01",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.0008056640625,
+          "unit": "V",
+          "tolerance": 0.0000040283203125
+        },
+        "actual": {
+          "value": 0.0008,
+          "unit": "V"
+        },
+        "absolute_error": 0.000005664062499999918,
+        "raw": "{\"answer\": 0.0008, \"unit\": \"V\"}",
+        "latency_ms": 1242.8793440000009,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "firmware-timer-frequency-02",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1000000,
+          "unit": "Hz",
+          "tolerance": 1000
+        },
+        "actual": {
+          "value": 1000,
+          "unit": "Hz"
+        },
+        "absolute_error": 999000,
+        "raw": "{\n  \"answer\": 1000,\n  \"unit\": \"Hz\"\n}",
+        "latency_ms": 1231.7593540000016,
+        "completion_tokens": 20
+      },
+      {
+        "case_id": "firmware-uart-error-03",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.9366925064599501,
+          "unit": "percent",
+          "tolerance": 0.04683462532299751
+        },
+        "actual": {
+          "value": 0,
+          "unit": "percent"
+        },
+        "absolute_error": 0.9366925064599501,
+        "raw": "```json\n{\"answer\": 0.000000, \"unit\": \"percent\"}\n```",
+        "latency_ms": 1546.9110929999988,
+        "completion_tokens": 24
+      },
+      {
+        "case_id": "firmware-pwm-bits-04",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 11,
+          "unit": "bits",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 12,
+          "unit": "bits"
+        },
+        "absolute_error": 1,
+        "raw": "```json\n{\"answer\": 12, \"unit\": \"bits\"}\n```",
+        "latency_ms": 1336.8679499999998,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "esp32-adc-voltage-01",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1.6504029304029304,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 0.3,
+          "unit": "V"
+        },
+        "absolute_error": 1.3504029304029304,
+        "raw": "{\"answer\": 0.3, \"unit\": \"V\"}",
+        "latency_ms": 1271.541545,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "esp32-pwm-average-02",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 2.4749999999999996,
+          "unit": "V",
+          "tolerance": 0.012374999999999999
+        },
+        "actual": {
+          "value": 1.65,
+          "unit": "V"
+        },
+        "absolute_error": 0.8249999999999997,
+        "raw": "{\n  \"answer\": 1.65,\n  \"unit\": \"V\"\n}",
+        "latency_ms": 1277.7164420000045,
+        "completion_tokens": 20
+      },
+      {
+        "case_id": "esp32-battery-runtime-03",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 360,
+          "unit": "min",
+          "tolerance": 7.2
+        },
+        "actual": {
+          "value": 3,
+          "unit": "min"
+        },
+        "absolute_error": 357,
+        "raw": "{\n  \"answer\": 3.0,\n  \"unit\": \"min\"\n}",
+        "latency_ms": 1378.993653999998,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "esp32-i2c-pullup-current-04",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.6170212765957446,
+          "unit": "mA",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 1,
+          "unit": "mA"
+        },
+        "absolute_error": 0.38297872340425543,
+        "raw": "{\"answer\": 1.0, \"unit\": \"mA\"}",
+        "latency_ms": 1622.591708,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "robotics-two-link-x-01",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1,
+          "unit": "m",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 1.5,
+          "unit": "m"
+        },
+        "absolute_error": 0.5,
+        "raw": "```json\n{\"answer\": 1.5, \"unit\": \"m\"}\n```",
+        "latency_ms": 1809.201184000005,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "robotics-two-link-y-02",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 1,
+          "unit": "m",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 1,
+          "unit": "m"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 1.0, \"unit\": \"m\"}",
+        "latency_ms": 1124.4000589999996,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "robotics-joint-torque-03",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 3,
+          "unit": "N*m",
+          "tolerance": 0.06
+        },
+        "actual": {
+          "value": 3,
+          "unit": "N*m"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 3.0, \"unit\": \"N*m\"}",
+        "latency_ms": 1463.0023070000025,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "robotics-gear-speed-04",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 60,
+          "unit": "rpm",
+          "tolerance": 0.6
+        },
+        "actual": {
+          "value": 100,
+          "unit": "rpm"
+        },
+        "absolute_error": 40,
+        "raw": "{\n  \"answer\": 100,\n  \"unit\": \"rpm\"\n}",
+        "latency_ms": 1530.880280999998,
+        "completion_tokens": 19
+      },
+      {
+        "case_id": "pid-overshoot-01",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 16.303353482158045,
+          "unit": "percent",
+          "tolerance": 0.3260670696431609
+        },
+        "actual": {
+          "value": 50,
+          "unit": "percent"
+        },
+        "absolute_error": 33.696646517841955,
+        "raw": "```json\n{\"answer\": 50.0, \"unit\": \"percent\"}\n```",
+        "latency_ms": 1810.6286360000013,
+        "completion_tokens": 20
+      },
+      {
+        "case_id": "pid-settling-time-02",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.8,
+          "unit": "s",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 16,
+          "unit": "s"
+        },
+        "absolute_error": 15.2,
+        "raw": "{\"answer\": 16.0, \"unit\": \"s\"}",
+        "latency_ms": 1493.3798119999992,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "pid-proportional-output-03",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 20,
+          "unit": "output-units",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 20,
+          "unit": "output-units"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 20.0, \"unit\": \"output-units\"}",
+        "latency_ms": 1489.0510760000034,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "pid-integral-output-04",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 3,
+          "unit": "output-units",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 3,
+          "unit": "output-units"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 3.0, \"unit\": \"output-units\"}",
+        "latency_ms": 1470.6584969999967,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "kicad-bom-count-01",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 8,
+          "unit": "components",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 9,
+          "unit": "components"
+        },
+        "absolute_error": 1,
+        "raw": "{\"answer\": 9, \"unit\": \"components\"}",
+        "latency_ms": 1421.2065839999996,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "kicad-net-count-02",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 4,
+          "unit": "nets",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 4,
+          "unit": "nets"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 4, \"unit\": \"nets\"}",
+        "latency_ms": 1446.5939709999948,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "kicad-divider-review-03",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1.65,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 3.3,
+          "unit": "V"
+        },
+        "absolute_error": 1.65,
+        "raw": "{\"answer\": 3.3, \"unit\": \"V\"}",
+        "latency_ms": 1616.836295000001,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "kicad-load-power-04",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 6,
+          "unit": "W",
+          "tolerance": 0.12
+        },
+        "actual": {
+          "value": 24,
+          "unit": "W"
+        },
+        "absolute_error": 18,
+        "raw": "{\n  \"answer\": 24,\n  \"unit\": \"W\"\n}",
+        "latency_ms": 1652.5998459999973,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "mechanical-stress-01",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 5,
+          "unit": "MPa",
+          "tolerance": 0.05
+        },
+        "actual": {
+          "value": 5,
+          "unit": "MPa"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 5.0, \"unit\": \"MPa\"}",
+        "latency_ms": 1567.8586480000085,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "mechanical-cantilever-deflection-02",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 13.020833333333334,
+          "unit": "mm",
+          "tolerance": 0.6510416666666667
+        },
+        "actual": {
+          "value": 0.000125,
+          "unit": "mm"
+        },
+        "absolute_error": 13.020708333333333,
+        "raw": "{\n  \"answer\": 0.000125,\n  \"unit\": \"mm\"\n}",
+        "latency_ms": 2440.1905890000053,
+        "completion_tokens": 24
+      },
+      {
+        "case_id": "mechanical-mass-03",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 15.700000000000001,
+          "unit": "kg",
+          "tolerance": 0.157
+        },
+        "actual": {
+          "value": 15.7,
+          "unit": "kg"
+        },
+        "absolute_error": 1.7763568394002505e-15,
+        "raw": "{\"answer\": 15.7, \"unit\": \"kg\"}",
+        "latency_ms": 1503.2137010000006,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "mechanical-celsius-fahrenheit-04",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 77,
+          "unit": "degF",
+          "tolerance": 0.1
+        },
+        "actual": {
+          "value": 77,
+          "unit": "degF"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 77.0, \"unit\": \"degF\"}",
+        "latency_ms": 1244.1315939999913,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "constraints-inch-mm-01",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 304.79999999999995,
+          "unit": "mm",
+          "tolerance": 0.30479999999999996
+        },
+        "actual": {
+          "value": 304.8,
+          "unit": "mm"
+        },
+        "absolute_error": 5.684341886080802e-14,
+        "raw": "{\n  \"answer\": 304.8,\n  \"unit\": \"mm\"\n}",
+        "latency_ms": 1560.7721279999969,
+        "completion_tokens": 21
+      },
+      {
+        "case_id": "constraints-kw-w-02",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 2500,
+          "unit": "W",
+          "tolerance": 2.5
+        },
+        "actual": {
+          "value": 2500,
+          "unit": "W"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 2500, \"unit\": \"W\"}",
+        "latency_ms": 1199.5943660000048,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "constraints-resistor-rating-03",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 0.5,
+          "unit": "W",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 0.5,
+          "unit": "W"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 0.5, \"unit\": \"W\"}",
+        "latency_ms": 1883.1440079999884,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "constraints-kwh-joule-04",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 1800000,
+          "unit": "J",
+          "tolerance": 1800
+        },
+        "actual": {
+          "value": 1800000,
+          "unit": "J"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 1800000, \"unit\": \"J\"}",
+        "latency_ms": 1536.7165959999984,
+        "completion_tokens": 19
+      }
+    ]
+  },
+  "v7": {
+    "summary": {
+      "exact_within_tolerance": 13,
+      "valid_json": 36,
+      "unit_correct": 36,
+      "total": 36,
+      "by_category": {
+        "circuits": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "power-electronics": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "embedded-firmware": {
+          "exact_within_tolerance": 0,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "esp32-arduino": {
+          "exact_within_tolerance": 0,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "robotics-kinematics": {
+          "exact_within_tolerance": 3,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "pid-control": {
+          "exact_within_tolerance": 1,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "kicad-project-analysis": {
+          "exact_within_tolerance": 1,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "mechanical-and-units": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        },
+        "engineering-constraints": {
+          "exact_within_tolerance": 2,
+          "valid_json": 4,
+          "unit_correct": 4,
+          "total": 4
+        }
+      }
+    },
+    "cases": [
+      {
+        "case_id": "circuit-ohms-current-01",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 0.006,
+          "unit": "A",
+          "tolerance": 0.000006
+        },
+        "actual": {
+          "value": 0.006,
+          "unit": "A"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 0.006, \"unit\": \"A\"}",
+        "latency_ms": 1745.8531879999996,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "circuit-parallel-resistance-02",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 80,
+          "unit": "ohm",
+          "tolerance": 0.08
+        },
+        "actual": {
+          "value": 80,
+          "unit": "ohm"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 80.0, \"unit\": \"ohm\"}",
+        "latency_ms": 1367.3422810000002,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "circuit-resistor-power-03",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.144,
+          "unit": "W",
+          "tolerance": 0.0014399999999999999
+        },
+        "actual": {
+          "value": 14.4,
+          "unit": "W"
+        },
+        "absolute_error": 14.256,
+        "raw": "{\"answer\": 14.4, \"unit\": \"W\"}",
+        "latency_ms": 1220.1059669999995,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "circuit-divider-voltage-04",
+        "category": "circuits",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 2.5,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 5,
+          "unit": "V"
+        },
+        "absolute_error": 2.5,
+        "raw": "{\"answer\": 5, \"unit\": \"V\"}",
+        "latency_ms": 1247.6412799999998,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "power-buck-duty-01",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 0.5,
+          "unit": "fraction",
+          "tolerance": 0.001
+        },
+        "actual": {
+          "value": 0.5,
+          "unit": "fraction"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 0.5, \"unit\": \"fraction\"}",
+        "latency_ms": 1262.8349370000014,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "power-buck-ripple-02",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.6,
+          "unit": "A",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 0.001,
+          "unit": "A"
+        },
+        "absolute_error": 0.599,
+        "raw": "{\"answer\": 0.001, \"unit\": \"A\"}",
+        "latency_ms": 1706.2030730000006,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "power-boost-duty-03",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.5833333333333333,
+          "unit": "fraction",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 0.4,
+          "unit": "fraction"
+        },
+        "absolute_error": 0.18333333333333324,
+        "raw": "{\"answer\": 0.4, \"unit\": \"fraction\"}",
+        "latency_ms": 1247.4702770000004,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "power-mosfet-loss-04",
+        "category": "power-electronics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 2,
+          "unit": "W",
+          "tolerance": 0.05
+        },
+        "actual": {
+          "value": 2,
+          "unit": "W"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 2, \"unit\": \"W\"}",
+        "latency_ms": 1189.208788,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "firmware-adc-lsb-01",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.0008056640625,
+          "unit": "V",
+          "tolerance": 0.0000040283203125
+        },
+        "actual": {
+          "value": 0.000828125,
+          "unit": "V"
+        },
+        "absolute_error": 0.00002246093750000002,
+        "raw": "{\"answer\": 0.000828125, \"unit\": \"V\"}",
+        "latency_ms": 1631.0962700000018,
+        "completion_tokens": 23
+      },
+      {
+        "case_id": "firmware-timer-frequency-02",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1000000,
+          "unit": "Hz",
+          "tolerance": 1000
+        },
+        "actual": {
+          "value": 1000,
+          "unit": "Hz"
+        },
+        "absolute_error": 999000,
+        "raw": "{\"answer\": 1000, \"unit\": \"Hz\"}",
+        "latency_ms": 1257.651460000001,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "firmware-uart-error-03",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.9366925064599501,
+          "unit": "percent",
+          "tolerance": 0.04683462532299751
+        },
+        "actual": {
+          "value": 0,
+          "unit": "percent"
+        },
+        "absolute_error": 0.9366925064599501,
+        "raw": "{\"answer\": 0.0, \"unit\": \"percent\"}",
+        "latency_ms": 1398.6550029999999,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "firmware-pwm-bits-04",
+        "category": "embedded-firmware",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 11,
+          "unit": "bits",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 12,
+          "unit": "bits"
+        },
+        "absolute_error": 1,
+        "raw": "{\"answer\": 12, \"unit\": \"bits\"}",
+        "latency_ms": 1350.095487999999,
+        "completion_tokens": 14
+      },
+      {
+        "case_id": "esp32-adc-voltage-01",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1.6504029304029304,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 0.3333333333333333,
+          "unit": "V"
+        },
+        "absolute_error": 1.3170695970695971,
+        "raw": "{\"answer\": 0.3333333333333333, \"unit\": \"V\"}",
+        "latency_ms": 2077.719449999997,
+        "completion_tokens": 30
+      },
+      {
+        "case_id": "esp32-pwm-average-02",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 2.4749999999999996,
+          "unit": "V",
+          "tolerance": 0.012374999999999999
+        },
+        "actual": {
+          "value": 1.65,
+          "unit": "V"
+        },
+        "absolute_error": 0.8249999999999997,
+        "raw": "{\"answer\": 1.65, \"unit\": \"V\"}",
+        "latency_ms": 1305.4212909999987,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "esp32-battery-runtime-03",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 360,
+          "unit": "min",
+          "tolerance": 7.2
+        },
+        "actual": {
+          "value": 3.5,
+          "unit": "min"
+        },
+        "absolute_error": 356.5,
+        "raw": "{\"answer\": 3.5, \"unit\": \"min\"}",
+        "latency_ms": 1583.0092360000053,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "esp32-i2c-pullup-current-04",
+        "category": "esp32-arduino",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.6170212765957446,
+          "unit": "mA",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 1.1,
+          "unit": "mA"
+        },
+        "absolute_error": 0.4829787234042555,
+        "raw": "{\"answer\": 1.1, \"unit\": \"mA\"}",
+        "latency_ms": 1865.9409349999987,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "robotics-two-link-x-01",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 1,
+          "unit": "m",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 1,
+          "unit": "m"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 1.0, \"unit\": \"m\"}",
+        "latency_ms": 1849.8543130000035,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "robotics-two-link-y-02",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 1,
+          "unit": "m",
+          "tolerance": 0.002
+        },
+        "actual": {
+          "value": 1,
+          "unit": "m"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 1.0, \"unit\": \"m\"}",
+        "latency_ms": 1338.7057369999966,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "robotics-joint-torque-03",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 3,
+          "unit": "N*m",
+          "tolerance": 0.06
+        },
+        "actual": {
+          "value": 3,
+          "unit": "N*m"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 3.0, \"unit\": \"N*m\"}",
+        "latency_ms": 1645.6523030000026,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "robotics-gear-speed-04",
+        "category": "robotics-kinematics",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 60,
+          "unit": "rpm",
+          "tolerance": 0.6
+        },
+        "actual": {
+          "value": 10,
+          "unit": "rpm"
+        },
+        "absolute_error": 50,
+        "raw": "{\"answer\": 10, \"unit\": \"rpm\"}",
+        "latency_ms": 1501.6673250000022,
+        "completion_tokens": 14
+      },
+      {
+        "case_id": "pid-overshoot-01",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 16.303353482158045,
+          "unit": "percent",
+          "tolerance": 0.3260670696431609
+        },
+        "actual": {
+          "value": 100,
+          "unit": "percent"
+        },
+        "absolute_error": 83.69664651784196,
+        "raw": "{\"answer\": 100.0, \"unit\": \"percent\"}",
+        "latency_ms": 1908.622825999999,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "pid-settling-time-02",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.8,
+          "unit": "s",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 16,
+          "unit": "s"
+        },
+        "absolute_error": 15.2,
+        "raw": "{\"answer\": 16.0, \"unit\": \"s\"}",
+        "latency_ms": 1702.402482999998,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "pid-proportional-output-03",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 20,
+          "unit": "output-units",
+          "tolerance": 0.02
+        },
+        "actual": {
+          "value": 20,
+          "unit": "output-units"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 20.0, \"unit\": \"output-units\"}",
+        "latency_ms": 1697.1399170000077,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "pid-integral-output-04",
+        "category": "pid-control",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 3,
+          "unit": "output-units",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 1.5,
+          "unit": "output-units"
+        },
+        "absolute_error": 1.5,
+        "raw": "{\"answer\": 1.5, \"unit\": \"output-units\"}",
+        "latency_ms": 1712.0582130000112,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "kicad-bom-count-01",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 8,
+          "unit": "components",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 9,
+          "unit": "components"
+        },
+        "absolute_error": 1,
+        "raw": "{\"answer\": 9, \"unit\": \"components\"}",
+        "latency_ms": 1690.4590829999943,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "kicad-net-count-02",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 4,
+          "unit": "nets",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 4,
+          "unit": "nets"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 4, \"unit\": \"nets\"}",
+        "latency_ms": 1582.8965159999934,
+        "completion_tokens": 13
+      },
+      {
+        "case_id": "kicad-divider-review-03",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1.65,
+          "unit": "V",
+          "tolerance": 0.01
+        },
+        "actual": {
+          "value": 3.3,
+          "unit": "V"
+        },
+        "absolute_error": 1.65,
+        "raw": "{\"answer\": 3.3, \"unit\": \"V\"}",
+        "latency_ms": 1909.3257860000012,
+        "completion_tokens": 15
+      },
+      {
+        "case_id": "kicad-load-power-04",
+        "category": "kicad-project-analysis",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 6,
+          "unit": "W",
+          "tolerance": 0.12
+        },
+        "actual": {
+          "value": 14.4,
+          "unit": "W"
+        },
+        "absolute_error": 8.4,
+        "raw": "{\"answer\": 14.4, \"unit\": \"W\"}",
+        "latency_ms": 1780.0402570000006,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "mechanical-stress-01",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 5,
+          "unit": "MPa",
+          "tolerance": 0.05
+        },
+        "actual": {
+          "value": 5,
+          "unit": "MPa"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 5.0, \"unit\": \"MPa\"}",
+        "latency_ms": 1771.8713220000063,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "mechanical-cantilever-deflection-02",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 13.020833333333334,
+          "unit": "mm",
+          "tolerance": 0.6510416666666667
+        },
+        "actual": {
+          "value": 0.01,
+          "unit": "mm"
+        },
+        "absolute_error": 13.010833333333334,
+        "raw": "{\"answer\": 0.01, \"unit\": \"mm\"}",
+        "latency_ms": 2283.856350000002,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "mechanical-mass-03",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 15.700000000000001,
+          "unit": "kg",
+          "tolerance": 0.157
+        },
+        "actual": {
+          "value": 1.57,
+          "unit": "kg"
+        },
+        "absolute_error": 14.13,
+        "raw": "{\"answer\": 1.5700, \"unit\": \"kg\"}",
+        "latency_ms": 1851.452551999988,
+        "completion_tokens": 18
+      },
+      {
+        "case_id": "mechanical-celsius-fahrenheit-04",
+        "category": "mechanical-and-units",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 77,
+          "unit": "degF",
+          "tolerance": 0.1
+        },
+        "actual": {
+          "value": 77,
+          "unit": "degF"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 77.0, \"unit\": \"degF\"}",
+        "latency_ms": 1366.378239999991,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "constraints-inch-mm-01",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 304.79999999999995,
+          "unit": "mm",
+          "tolerance": 0.30479999999999996
+        },
+        "actual": {
+          "value": 304.8,
+          "unit": "mm"
+        },
+        "absolute_error": 5.684341886080802e-14,
+        "raw": "{\"answer\": 304.8, \"unit\": \"mm\"}",
+        "latency_ms": 1552.1179059999995,
+        "completion_tokens": 17
+      },
+      {
+        "case_id": "constraints-kw-w-02",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": true,
+        "expected": {
+          "value": 2500,
+          "unit": "W",
+          "tolerance": 2.5
+        },
+        "actual": {
+          "value": 2500,
+          "unit": "W"
+        },
+        "absolute_error": 0,
+        "raw": "{\"answer\": 2500, \"unit\": \"W\"}",
+        "latency_ms": 1381.6324190000014,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "constraints-resistor-rating-03",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 0.5,
+          "unit": "W",
+          "tolerance": 0
+        },
+        "actual": {
+          "value": 0.25,
+          "unit": "W"
+        },
+        "absolute_error": 0.25,
+        "raw": "{\"answer\": 0.25, \"unit\": \"W\"}",
+        "latency_ms": 2187.325845000014,
+        "completion_tokens": 16
+      },
+      {
+        "case_id": "constraints-kwh-joule-04",
+        "category": "engineering-constraints",
+        "valid_json": true,
+        "unit_ok": true,
+        "within_tolerance": false,
+        "expected": {
+          "value": 1800000,
+          "unit": "J",
+          "tolerance": 1800
+        },
+        "actual": {
+          "value": 180000,
+          "unit": "J"
+        },
+        "absolute_error": 1620000,
+        "raw": "{\"answer\": 180000, \"unit\": \"J\"}",
+        "latency_ms": 1712.4096439999994,
+        "completion_tokens": 18
+      }
+    ]
+  }
+}

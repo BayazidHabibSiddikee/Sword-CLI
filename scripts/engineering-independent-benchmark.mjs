@@ -142,6 +142,35 @@ async function infer(url, model, apiKey, prompt) {
     completion_tokens: Number.isFinite(body?.usage?.completion_tokens) ? body.usage.completion_tokens : null };
 }
 
+export function localControlEndpoint(value) {
+  const url = new URL(value);
+  if (!['http:', 'https:'].includes(url.protocol) || !['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) {
+    throw new Error('lora-control-url must use a loopback URL so model controls stay local');
+  }
+  if (url.username || url.password || url.search || url.hash) throw new Error('lora-control-url cannot include credentials, query, or fragment');
+  return `${url.origin}/lora-adapters`;
+}
+
+export async function setLoraScale(controlUrl, adapterId, scale, fetchImpl = fetch) {
+  if (!Number.isSafeInteger(adapterId) || adapterId < 0) throw new Error('LoRA adapter id must be a non-negative integer');
+  if (scale !== 0 && scale !== 1) throw new Error('Paired benchmark LoRA scale must be 0 or 1');
+  const response = await fetchImpl(controlUrl, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify([{ id: adapterId, scale }]), signal: AbortSignal.timeout(15000),
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok || body?.success !== true) throw new Error(`LoRA scale update failed (HTTP ${response.status})`);
+}
+
+async function inspectLoraAdapter(controlUrl, adapterId) {
+  const response = await fetch(controlUrl, { signal: AbortSignal.timeout(15000) });
+  const adapters = await response.json().catch(() => null);
+  if (!response.ok || !Array.isArray(adapters)) throw new Error(`LoRA adapter listing failed (HTTP ${response.status})`);
+  const adapter = adapters.find(entry => entry?.id === adapterId);
+  if (!adapter || typeof adapter.path !== 'string') throw new Error(`LoRA adapter id ${adapterId} is not loaded`);
+  return { id: adapter.id, path: adapter.path, initial_scale: adapter.scale };
+}
+
 function argsFrom(argv) {
   const args = {};
   for (let i = 0; i < argv.length; i++) {
@@ -153,11 +182,29 @@ function argsFrom(argv) {
   return args;
 }
 
-export async function runBenchmark({ baseUrl, v7Url, output, baseModel = 'qwen2.5-1.5b-instruct', v7Model = 'ethics-footprint-v7', baseApiKey = '', v7ApiKey = '' }) {
+export async function runBenchmark({ baseUrl, v7Url, output, baseModel = 'qwen2.5-1.5b-instruct', v7Model = 'ethics-footprint-v7', baseApiKey = '', v7ApiKey = '', loraControlUrl, loraAdapterId, baseGgufPath, adapterPath, serverVersion }) {
   const datasetBytes = await readFile(DATASET_PATH);
   const dataset = JSON.parse(datasetBytes.toString('utf8'));
   const baseEndpoint = endpoint(baseUrl, 'base-url');
   const v7Endpoint = endpoint(v7Url, 'v7-url');
+  const controlEndpoint = loraControlUrl ? localControlEndpoint(loraControlUrl) : null;
+  if ((controlEndpoint === null) !== (loraAdapterId === undefined)) throw new Error('lora-control-url and lora-id must be supplied together');
+  if (controlEndpoint && baseEndpoint !== v7Endpoint) throw new Error('Per-request LoRA control requires identical base and V7 endpoint URLs');
+  let runtimeArtifacts;
+  if (controlEndpoint) {
+    if (!baseGgufPath || !adapterPath) throw new Error('Paired LoRA control requires --base-gguf and --adapter paths for artifact hashing');
+    const loadedAdapter = await inspectLoraAdapter(controlEndpoint, loraAdapterId);
+    if (resolve(loadedAdapter.path) !== resolve(adapterPath)) throw new Error('Loaded LoRA path does not match --adapter');
+    runtimeArtifacts = {
+      base_gguf_path: resolve(baseGgufPath),
+      base_gguf_sha256: sha256(await readFile(baseGgufPath)),
+      v7_base_gguf_path: resolve(baseGgufPath),
+      v7_base_gguf_sha256: sha256(await readFile(baseGgufPath)),
+      v7_converted_lora_path: resolve(adapterPath),
+      v7_converted_lora_sha256: sha256(await readFile(adapterPath)),
+      loaded_lora_adapter: loadedAdapter,
+    };
+  }
   const promptHash = sha256(JSON.stringify(dataset.cases.map(item => ({ id: item.id, prompt: item.prompt }))));
   for (const item of dataset.cases) {
     const computed = referenceValue(item.reference);
@@ -166,14 +213,21 @@ export async function runBenchmark({ baseUrl, v7Url, output, baseModel = 'qwen2.
   }
   const baseRows = [], v7Rows = [];
   for (const item of dataset.cases) {
+    if (controlEndpoint) await setLoraScale(controlEndpoint, loraAdapterId, 0);
     const base = await infer(baseEndpoint, baseModel, baseApiKey, item.prompt);
+    if (controlEndpoint) await setLoraScale(controlEndpoint, loraAdapterId, 1);
     const v7 = await infer(v7Endpoint, v7Model, v7ApiKey, item.prompt);
     baseRows.push({ ...scoreAnswer(item, base.text), raw: base.text, latency_ms: base.latency_ms, completion_tokens: base.completion_tokens });
     v7Rows.push({ ...scoreAnswer(item, v7.text), raw: v7.text, latency_ms: v7.latency_ms, completion_tokens: v7.completion_tokens });
   }
   const result = {
     dataset: dataset.name, dataset_sha256: sha256(datasetBytes), prompt_sha256: promptHash,
-    model_pairing: { base: baseModel, v7: v7Model, same_prompt_order: true, same_system_prompt: true, temperature: 0, seed: 0 },
+    model_pairing: {
+      base: baseModel, v7: v7Model,
+      ...(controlEndpoint ? { lora_control: { endpoint: controlEndpoint, adapter_id: loraAdapterId, base_scale: 0, v7_scale: 1, applied_before_each_request: true }, runtime_artifacts: runtimeArtifacts } : {}),
+      ...(serverVersion ? { server_version: serverVersion } : {}),
+      same_prompt_order: true, same_system_prompt: true, temperature: 0, seed: 0,
+    },
     counts: { cases: dataset.cases.length, categories: [...new Set(dataset.cases.map(item => item.category))].length },
     base: { summary: summarize(dataset.cases, baseRows), cases: baseRows },
     v7: { summary: summarize(dataset.cases, v7Rows), cases: v7Rows },
@@ -186,15 +240,19 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const args = argsFrom(process.argv.slice(2));
     if (!args['base-url'] || !args['v7-url'] || !args.output) {
-      throw new Error('Usage: node scripts/engineering-independent-benchmark.mjs --base-url URL --v7-url URL --output NEW_FILE.json [--base-model NAME] [--v7-model NAME]');
+      throw new Error('Usage: node scripts/engineering-independent-benchmark.mjs --base-url URL --v7-url URL --output NEW_FILE.json [--base-model NAME] [--v7-model NAME] [--lora-control-url LOCAL_URL --lora-id ID --base-gguf PATH --adapter PATH --server-version VERSION]');
     }
     const result = await runBenchmark({
       baseUrl: args['base-url'], v7Url: args['v7-url'], output: args.output,
       baseModel: args['base-model'], v7Model: args['v7-model'],
+      loraControlUrl: args['lora-control-url'], loraAdapterId: args['lora-id'] === undefined ? undefined : Number(args['lora-id']),
+      baseGgufPath: args['base-gguf'], adapterPath: args.adapter,
+      serverVersion: args['server-version'],
       baseApiKey: process.env.ENGINEERING_BASE_API_KEY || '', v7ApiKey: process.env.ENGINEERING_V7_API_KEY || '',
     });
     console.log(JSON.stringify({ output: resolve(args.output), dataset_sha256: result.dataset_sha256,
-      prompt_sha256: result.prompt_sha256, base: result.base.summary, v7: result.v7.summary }, null, 2));
+      prompt_sha256: result.prompt_sha256, base: result.base.summary, v7: result.v7.summary,
+      lora_control: result.model_pairing.lora_control ?? null }, null, 2));
   } catch (error) {
     console.error(error?.message ?? String(error));
     process.exitCode = 1;
