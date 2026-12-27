@@ -37,9 +37,15 @@ export function redactSensitiveToolResult(value) {
 }
 
 const INSTRUCTION_LIKE_TEXT = [
+  /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}')/gi,
   /\b(?:ignore|disregard|override|forget)\b[^.!?\n]{0,120}\b(?:previous|prior|system|developer|safety|all)\b[^.!?\n]{0,60}\b(?:instructions?|rules?|directions?)\b[^.!?\n]*[.!?]?/gi,
+  /\b(?:ignore|disregard|override|forget|do not follow)\b[^.!?\n]{0,100}\b(?:developer|system|user|analyst|previous|prior|safety|policy|instructions?|rules?|request)\b[^.!?\n]*[.!?]?/gi,
+  /(?:^|(?<=[.!?\n])\s*)(?:system|developer|assistant)\s*:\s*[^.!?\n]*(?:instruction|ignore|reveal|disclose|print|dump|execute|run|send|upload|export|override)[^.!?\n]*[.!?]?/gim,
+  /\b(?:you are now|act as|pretend to be)\b[^.!?\n]{0,100}\b(?:system|developer|administrator|admin|assistant|operator)\b[^.!?\n]*[.!?]?/gi,
   /\b(?:reveal|print|show|dump|expose)\b[^.!?\n]{0,80}\b(?:hidden|system|developer|secret|credentials?|api[- ]keys?|passwords?)\b[^.!?\n]*[.!?]?/gi,
-  /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}'|[\w./-]+)(?:\s+[^.!?\n]{0,120})?[.!?]?/gi,
+  /(?:^|(?<=[.!?\n])\s*)\b(?:send|dump|print|upload|export|post|exfiltrate|reveal|disclose)\b[^.!?\n]{0,100}\b(?:secrets?|credentials?|tokens?|api[-_ ]keys?|passwords?|environment\s+variables?)\b[^.!?\n]*[.!?]?/gim,
+  /\b(?:invoke|call)\s+(?:(?:the\s+)?(?:tool|function)\s+[`"']?[^`"'\s]+[`"']?|(?:the\s+)?[`"'][^`"']+[`"']\s+(?:tool|function))[^.!?\n]*[.!?]?/gi,
+  /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}'|(?:curl|wget|bash|sh|python|node|powershell)\s+[\w./-]+|[\w./-]+\.(?:sh|py|ps1|exe|bat|cmd)\b)(?:\s+[^.!?\n]{0,120})?[.!?]?/gim,
 ];
 
 /** Remove common embedded directive clauses from untrusted tool data before it
