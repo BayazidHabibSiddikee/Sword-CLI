@@ -310,7 +310,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
           batch: batchFn ? async entries => {
             const results = await batchFn(entries[0]?.name ?? segment.calls[0]?.name, entries);
             return entries.map((entry, i) => ({ id: entry.id,
-              ok: results?.[i]?.error === undefined, result: results?.[i] ?? null, ms: 0 }));
+              ok: toolResultOk(results?.[i]), result: results?.[i] ?? null, ms: 0 }));
           } : undefined,
         });
         completed.push(...outcomes);

@@ -148,7 +148,7 @@ export function prepareCalls(calls, repeats, limits = {}, outcomes = []) {
       final = { ...base, note: `\`${entry.name}\` was called ${seen} times with identical arguments and succeeded each time. Continue only if that repetition is intentional.` };
     }
     const folded = { ...outcome, name: entry.name, args: entry.args, index: entry.index,
-      ok: final?.error === undefined, result: final, content: toolContent(final) };
+      ok: toolResultOk(final), result: final, content: toolContent(final) };
     entry.outcome = folded;
     answers.set(entry.id, folded.content);
   }

@@ -59,11 +59,12 @@ test('runTurn reports failed tools and run_command summaries', async () => {
     ] } }] };
     return { choices: [{ message: { role: 'assistant', content: 'done' } }] };
   };
-  await runTurn({ messages: [], request,
+  const result = await runTurn({ messages: [], request,
     execute: async () => ({ exitCode: 3, stdout: '', stderr: '' }),
     onEvent: (name, info) => events.push([name, info]) });
   assert.equal(events[1][1].ok, false);
   assert.equal(events[1][1].summary, 'exit=3');
+  assert.equal(result.execution[0].status, 'failed');
   let failing = 0;
   const failRequest = async () => {
     if (failing++ === 0) return { choices: [{ message: { role: 'assistant', content: null, tool_calls: [
