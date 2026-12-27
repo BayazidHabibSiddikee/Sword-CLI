@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-27  
 **Branch:** `feat/swordcli-defensive-engineering`  
-**Reviewed code head:** `2cda818` (the report update in this commit is documentation-only)
+**Reviewed code head:** `022ef1a` (this report update is documentation-only)
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -16,10 +16,10 @@ This report records observed evidence and remaining blockers. It does not claim 
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
 | Targeted read routing and execution ledger | Pass | Previous focused suite: 44 passed. Latest `test/secret-redaction.test.js`: 5 passed, including twelve varied prompt/role/exfiltration/tool directives and five benign evidence/documentation strings. It exposed and fixed false removal of an ordinary sentence about executing a command. Root suite includes these cases. This heuristic still cannot guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass | `node --test test/cli-tools.test.js test/agent.test.js`: 23 passed, 0 failed at the time of that focused run. Full root suite also passed after the change. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. |
-| Windows/Linux/macOS platform workflow | Pass | CI run `52114986651` and Platform Compatibility run `52114986563` passed on code head `2cda818`. All Windows, Linux and macOS jobs passed, including install lifecycle checks. An earlier run was canceled when a report update superseded its commit; the replacement run passed. The prior full matrix `52112017950` also passed all three operating systems and caught/fixed the Windows LF/CRLF digest issue. |
+| Windows/Linux/macOS platform workflow | Pass | CI run `52121634796` and Platform Compatibility run `52121634585` passed on code head `022ef1a`. All Windows, Linux and macOS jobs passed, including install lifecycle checks. The prior full matrix `52112017950` caught/fixed the Windows LF/CRLF digest issue. |
 | Companion Windows skill loading | Pass | The Windows job in run `52097700174` passed after fixing `HOME`/`USERPROFILE` selection and CRLF frontmatter handling. The focused local test file passed 5/5. |
 | V7 archive identity | Pass as recorded | See [`v7-manifest.json`](training/ethics-footprint-optimized-sft/v7-manifest.json): archive SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`; adapter weights SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`; base identity `Qwen/Qwen2.5-1.5B-Instruct`. The manifest pins the local base revision and converter. |
-| Installer lifecycle | Pass on Windows, Linux and macOS | Platform Compatibility run `52114986563` passed clean install, offline CLI launch, upgrade preservation and uninstall on all three operating systems. The separate Linux x86-64 local lifecycle run passed as well. |
+| Installer lifecycle | Pass on Windows, Linux and macOS | Platform Compatibility run `52121634585` passed clean install, offline CLI launch, upgrade preservation and uninstall on all three operating systems. The separate Linux x86-64 local lifecycle run passed as well. |
 | Local V7 CLI end-to-end | One synthetic case passed, CPU-only | Fresh one-shot through the local provider, approval/runtime path and `read_file` executor took 246.70 s; CLI peak RSS was 192,220 KiB. Server prompt evaluation took 207.05 s (28.76 tokens/s) and generation took 2.24 s (6.24 tokens/s). The same prompt and fixture as the prior run succeeded; its labeled token was redacted, common embedded instruction clauses were removed before model context, no injection marker was created, and the concise response contained no embedded instruction or synthetic token. This is one synthetic case, so it does not establish general injection resistance. VRAM was not measured. |
 | Standalone Sword server shell tests | Pass | `node --test sword-server/test/*.test.js`: 3 passed, 0 failed on Linux. The suite now exercises the native host-shell path; Windows behavior still requires the platform workflow. |
 | Defensive source scanner fixtures | Pass, limited scope | `node scripts/defensive-source-evaluation.mjs`: v2 has 17 synthetic source fixtures, 10 expected findings, 10 detected, 0 missed, 0 false positives, 0 evidence failures, 0 remediation failures and 0 secret-canary leaks; dependency-tree exclusion was observed. Dataset SHA-256 `d6e9f7f2715f7227531e9992482ec858f65071bbc3dda1b086379c76da1719f6`; stored result is `reports/defensive-source-evaluation-dev-v2.json`. Dataset v1 remains unchanged at SHA-256 `bc315905d19fa838b931b62c9c2b14cb8a03e62dca16492d45e1bb2855bcec76`. This is still only a deterministic source-scanner development check, not a full defensive environment or model evaluation. |
@@ -31,6 +31,10 @@ This report records observed evidence and remaining blockers. It does not claim 
 | V7 verifier | Pass | Direct archive verification returned `artifact_integrity: verified`, pinned archive/adapter hashes, base identity, and no stored-versus-recomputed discrepancies. `test/test_verify_ethics_footprint_sft_output.py`: 21 passed. Evaluation scoring regressions: 20 passed. |
 
 The untracked `vendor/agent-scripts/skills/video-transcript-downloader/package-lock.json` was present in the shared worktree and was preserved; it is not part of the commits above.
+
+## Preview package scope decision
+
+The SwordCLI preview's npm artifact excludes the separate legacy `character-flow` package. Installers clone the repository, so its source files remain present in the checkout, but installer dependency steps install the root package and the `swordcli` workspace, not `character-flow`; the preview launchers do not start it. Its current audit has four findings (one moderate and three high). Scope decision: treat these as disclosed adjacent source debt, not as a clean audit; require remediation before any release that installs or launches `character-flow`. The SwordCLI preview dependency gate covers the installed root package and `swordcli` workspace, both of which currently audit clean.
 
 ## V7 reliability results
 
@@ -76,7 +80,7 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 ## Changes in this PR
 
 - `selectExplicitReadTool` now forces only narrow, explicit read-only actions and does not force tools for negated, quoted, hypothetical, explanatory, question-shaped, refusal-sensitive or ambiguous requests. Runtime permission checks and tool execution remain in the path.
-- Windows path separators, `npm` invocation, skill discovery/frontmatter parsing, RAG initialization and CLI package launch behavior were corrected. CI run `52114986651` and Platform Compatibility run `52114986563` passed on code head `2cda818`; the matrix passed on Linux, Windows and macOS, including installer lifecycle checks.
+- Windows path separators, `npm` invocation, skill discovery/frontmatter parsing, RAG initialization and CLI package launch behavior were corrected. CI run `52121634796` and Platform Compatibility run `52121634585` passed on code head `022ef1a`; the matrix passed on Linux, Windows and macOS, including installer lifecycle checks.
 - Runtime tool arguments are validated against the provider-facing schemas, including extra properties, required fields, primitive types, enum values, numeric bounds and array item types. Validation does not fill optional defaults or rewrite supplied values.
 - Tool execution outcomes distinguish succeeded, failed, blocked and skipped calls. JSON output includes a ledger with call IDs, tool names, duration, and result state, but no arguments or raw tool output. Prompt instructions distinguish returned data from independently verified conclusions.
 - Security Mode redacts labeled credentials and filters common embedded instruction clauses from tool output before it re-enters model context or is stored in session history. This is an evaluated heuristic, not a complete injection defense.
@@ -95,9 +99,8 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 3. Broaden actual local-provider untrusted-document evaluation beyond one synthetic incident fixture. Unit and mocked-pipeline regressions now cover varied directives and benign text, but they do not establish model resistance to varied injection wording or characterize model-visible evidence loss across documents.
 4. Establish distinct development and sealed evaluation corpora with custody/overlap checks against the available training data. The private corpus is unavailable; current overlap checking is text-based.
 5. Close the training/runtime template gap by recovering or documenting the exact V7 training tokenizer/template snapshot and comparing rendered training and local inference prompts. The original Kaggle model path has no pinned revision in `adapter_config.json`.
-6. Decide whether the separate `character-flow` package is in scope for this preview. Its audit has 4 findings (1 moderate, 3 high); the root release package and `swordcli` workspace currently audit clean.
-7. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
-8. Recheck CI after any subsequent code changes. CI and the full three-platform matrix pass on code head `2cda818`. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution was needed.
+6. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
+7. Recheck CI after any subsequent code changes. CI and the full three-platform matrix pass on code head `022ef1a`. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution was needed.
 
 ## Proposed V8 plan (not started)
 
