@@ -35,7 +35,12 @@ still verifies the pinned converter commit before using it.
 scripts/run-ethics-footprint-v7-local.sh
 ```
 
-The server binds only to `127.0.0.1:8787`. In another terminal, point the
+The launcher uses deterministic sampling (`temperature 0`, `seed 0`) and a
+16,384-token context so SwordCLI's tool schemas fit;
+the previous 8,192-token default rejected the full CLI request before inference.
+Set `SWORD_ETHICS_V7_CONTEXT_SIZE` to a multiple of 1,024 from 12,288 through
+32,768 when memory limits require a different supported size. The server binds
+only to `127.0.0.1:8787`. In another terminal, point the
 existing local SwordCLI provider at it:
 
 ```sh

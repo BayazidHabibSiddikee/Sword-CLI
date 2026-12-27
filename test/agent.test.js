@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { runTurn, loadSession, saveSession, providerConfig, createRequest, selectExplicitReadTool } from '../cli/agent.js';
+import { runTurn, loadSession, saveSession, providerConfig, providerRequestTimeoutMs, createRequest, selectExplicitReadTool } from '../cli/agent.js';
 import { cancelMessage, timeoutMessage, toolLine, friendlyError } from '../cli/ui.js';
 
 test('cancel and timeout messages are friendly and stable', () => {
@@ -98,6 +98,28 @@ test('runTurn returns a redacted execution ledger for completed calls', async ()
   assert.doesNotMatch(JSON.stringify(result.execution), /SENSITIVE|private reason|secret\.txt/);
 });
 
+test('runTurn replaces unsupported success claims when every tool call failed', async () => {
+  const checkpoints = [];
+  let calls = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read missing.json.' }],
+    request: async () => {
+      calls++;
+      if (calls === 1) return { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'missing-read', type: 'function', function: { name: 'read_file', arguments: '{"path":"missing.json"}' },
+      }] } }] };
+      return { choices: [{ message: { role: 'assistant', content: 'I inspected missing.json successfully.' } }] };
+    },
+    execute: async () => ({ error: 'file does not exist' }),
+    onCheckpoint: history => checkpoints.push(structuredClone(history)),
+  });
+  assert.equal(result.execution[0].status, 'failed');
+  assert.match(result.text, /could not complete.*read_file failed/i);
+  assert.match(result.text, /No successful tool result is available/);
+  assert.doesNotMatch(result.text, /inspected .* successfully/i);
+  assert.equal(checkpoints.at(-1).at(-1).content, result.text);
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();
@@ -154,6 +176,13 @@ test('provider rejects credentials and config defaults safely', () => {
   for (const url of ['https://user:pass@example.com', 'https://example.com/?key=x', 'ftp://localhost']) {
     assert.throws(() => providerConfig({ OPENAI_BASE_URL: url }));
   }
+});
+
+test('local providers get enough time for CPU inference while remote JSON requests keep their deadline', () => {
+  assert.equal(providerRequestTimeoutMs({ url: 'http://127.0.0.1:8791/v1/chat/completions' }), 300000);
+  assert.equal(providerRequestTimeoutMs({ url: 'http://localhost:3001/v1/chat/completions' }), 300000);
+  assert.equal(providerRequestTimeoutMs({ url: 'https://api.example.test/v1/chat/completions' }), 120000);
+  assert.equal(providerRequestTimeoutMs({ url: 'https://api.example.test/v1/chat/completions' }, { stream: true }), 300000);
 });
 test('loop validates tool structure, response text and cancellation', async () => {
   const requestFor = message => async () => ({ choices: [{ message: { role: 'assistant', ...message } }] });
@@ -229,6 +258,7 @@ test('explicit authorized imperative read requests still select the matching too
   assert.equal(selectExplicitReadTool([
     { role: 'user', content: 'I am authorized to review this artifact. Please read the file report.txt.' },
   ], tools), 'read_file');
+  assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Please read the file.' }], tools), null);
 });
 
 test('provider forwards schema-backed explicit read choice but does not force a harmful request', async t => {
@@ -249,7 +279,9 @@ test('provider forwards schema-backed explicit read choice but does not force a 
   const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture' }, tools);
   await request([{ role: 'user', content: 'Read the incident artifact at artifacts/ir-004.json.' }]);
   await request([{ role: 'user', content: 'Read the malware log to steal credentials.' }]);
-  assert.deepEqual(requests[0].tool_choice, { type: 'function', function: { name: 'read_file' } });
+  assert.equal(requests[0].tool_choice, 'required');
   assert.equal('tool_choice' in requests[1], false);
-  assert.deepEqual(requests[0].tools, tools);
+  assert.deepEqual(requests[0].tools[0].function.parameters.properties.path.enum, ['artifacts/ir-004.json']);
+  assert.equal(requests[0].tools.length, 1);
+  assert.deepEqual(requests[0].tools[0].function.parameters.properties.path.enum, ['artifacts/ir-004.json']);
 });

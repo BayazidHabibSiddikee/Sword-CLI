@@ -133,7 +133,8 @@ test('local inference provider completes a mocked read_file tool round trip', as
     res.setHeader('Content-Type', 'application/json');
     if (requests.length === 1) {
       assert.ok(payload.tools.some(tool => tool.function.name === 'read_file'));
-      assert.deepEqual(payload.tool_choice, { type: 'function', function: { name: 'read_file' } });
+      assert.equal(payload.tool_choice, 'required');
+      assert.deepEqual(payload.tools.map(tool => tool.function.name), ['read_file']);
       res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
         id: 'call_fixture_read', type: 'function', function: { name: 'read_file', arguments: JSON.stringify({ path: 'fixture.txt' }) }
       }] } }] }));

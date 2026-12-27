@@ -71,6 +71,23 @@ export const toolDefinitions = [
   definition('character_task_process', 'Process a character\'s task queue using the provided executor. Runs pending tasks respecting priority and dependencies.', { character_name: { type: 'string' }, max_concurrent: { type: 'integer', minimum: 1, maximum: 10, default: 1 } }, ['character_name']),
 ];
 
+const SECURITY_MODE_TOOL_NAMES = new Set([
+  'list_files', 'read_file', 'search_files', 'write_file', 'edit_file', 'apply_patch',
+  'run_command', 'read_pdf', 'fetch_web', 'web_search', 'load_skill',
+  'read_engineering_skill_resource', 'search_kali_tools', 'task',
+]);
+
+/** Keep the defensive mode's provider schema focused while retaining the full
+ * catalog for other modes and every explicitly configured MCP integration.
+ */
+export function filterToolDefinitionsForMode(definitions, mode) {
+  if (mode !== 'security') return definitions;
+  return definitions.filter(tool => {
+    const name = tool?.function?.name;
+    return SECURITY_MODE_TOOL_NAMES.has(name) || (typeof name === 'string' && name.startsWith('mcp__'));
+  });
+}
+
 const TOOL_DEFINITIONS_BY_NAME = new Map(toolDefinitions.map(tool => [tool.function.name, tool.function.parameters]));
 
 /** Validate model supplied values against the same schema shown to the provider.

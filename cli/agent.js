@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
 import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
+import { redactSensitiveToolResult } from './secretRedaction.js';
 
 // Truncation + loop helpers moved to executor.js (single source). agent.js keeps
 // only the request/turn orchestration; the fold there applies the same head+tail
@@ -18,6 +19,15 @@ export function providerConfig(env = process.env) {
   return { url: `${root.endsWith('/v1') ? root : `${root}/v1`}/chat/completions`, key: env.OPENAI_API_KEY || '', model: env.OPENAI_MODEL || 'auto' };
 }
 
+export function providerRequestTimeoutMs(config, { stream = false } = {}) {
+  let isLoopback = false;
+  try { isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(config.url).hostname); }
+  catch { /* providerConfig validates URLs before this is called */ }
+  // Small local models can spend several minutes pre-filling SwordCLI's tool
+  // schemas on CPU. Keep the existing shorter ceiling for remote JSON calls.
+  return isLoopback || stream ? 300000 : 120000;
+}
+
 const EXPLICIT_READ_ROUTES = [
   ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+[\w./-]+\.[a-z0-9]{1,8}\b/i],
   ['search_files', /\bsearch\b.{0,35}\bproject files?\b.{0,30}\bfor\b/i],
@@ -31,6 +41,14 @@ const EXPLANATION_OR_HYPOTHETICAL = /\b(?:explain|describe|tell me|what does|wha
 
 function hasExplicitRouteIntent(text) {
   return EXPLICIT_READ_ROUTES.some(([, pattern]) => pattern.test(text));
+}
+
+function explicitReadPath(text) {
+  const match = text.match(/\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i)
+    ?? text.match(/\b(?:read|open|inspect)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i);
+  const quoted = match?.[1] ?? match?.[2] ?? match?.[3];
+  const path = typeof quoted === 'string' ? quoted : (match?.[4]?.replace(/[.!?]+$/, '') ?? null);
+  return path && !new Set(['the', 'this', 'that', 'a', 'an', 'it']).has(path.toLowerCase()) ? path : null;
 }
 
 function removeQuotedInstructions(content) {
@@ -58,18 +76,33 @@ export function selectExplicitReadTool(messages, tools) {
       && typeof tool.function?.name === 'string'
       && tool.function?.parameters?.type === 'object')
     .map(tool => tool.function.name));
-  return EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(intentText))?.[0] ?? null;
+  const selected = EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(intentText))?.[0] ?? null;
+  // A forced file read without a user-named path invites the model to invent one.
+  if (selected === 'read_file' && !explicitReadPath(intentText)) return null;
+  return selected;
 }
 
 export function createRequest(config, tools, signal, onToken) {
   return async messages => {
     if (JSON.stringify(messages).length > 500000) throw new Error('Context limit reached; start a new session with /clear');
     const stream = typeof onToken === 'function';
-    const timeout = stream ? 300000 : 120000;
+    const timeout = providerRequestTimeoutMs(config, { stream });
     const selectedReadTool = selectExplicitReadTool(messages, tools);
     const body = { model: config.model, messages, tools, stream };
     if (selectedReadTool) {
-      body.tool_choice = { type: 'function', function: { name: selectedReadTool } };
+      // Keep the explicit route exact while using the cross-provider string
+      // form. llama.cpp accepts "required" but discards the newer object form;
+      // a singleton tool catalog constrains that required call to this schema.
+      body.tools = tools.filter(tool => tool?.function?.name === selectedReadTool).map(tool => {
+        if (selectedReadTool !== 'read_file') return tool;
+        const path = explicitReadPath(messages.at(-1)?.content ?? '');
+        if (!path) return tool;
+        const constrained = structuredClone(tool);
+        const pathSchema = constrained.function.parameters?.properties?.path;
+        if (pathSchema?.type === 'string') pathSchema.enum = [path];
+        return constrained;
+      });
+      body.tool_choice = 'required';
     }
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
@@ -211,7 +244,7 @@ export async function readEventStream(response, onToken) {
 // failed STEPS (not identical calls) and is unrelated to the loop ladder.
 const MISTAKE_LIMIT = 3;
 
-export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel }) {
+export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false }) {
   let history = [...messages];
   const execution = [];
   const repeats = new Map();
@@ -257,11 +290,14 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     const calls = msg.tool_calls || [];
     if (!Array.isArray(calls) || calls.length > 16) throw new Error('Invalid tool calls');
     history = [...history, { role: 'assistant', content: msg.content || null, ...(calls.length ? { tool_calls: calls } : {}) }];
-    onCheckpoint(history);
     if (!calls.length) {
       if (typeof msg.content !== 'string' || !msg.content.trim()) throw new Error('Empty provider response');
-      return { text: stripThinking(msg.content), messages: history, execution };
+      const text = executionGroundedText(stripThinking(msg.content), execution);
+      history[history.length - 1] = { ...history.at(-1), content: text };
+      onCheckpoint(history);
+      return { text, messages: history, execution };
     }
+    onCheckpoint(history);
     for (const call of calls) {
       if (!call?.id || !call.function?.name) throw new Error('Invalid tool call');
     }
@@ -330,7 +366,10 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       throw thrown;
     }
     signal?.throwIfAborted();
-    const { entries, hardStop, text } = prepareCalls(calls, repeats, {}, completed);
+    const modelOutcomes = redactSensitiveToolOutputs
+      ? completed.map(outcome => ({ ...outcome, result: redactSensitiveToolResult(outcome.result) }))
+      : completed;
+    const { entries, hardStop, text } = prepareCalls(calls, repeats, {}, modelOutcomes);
     const outcomeById = new Map(entries.map(entry => [entry.id, entry.outcome]));
     for (const [index, call] of calls.entries()) execution.push(executionRecord(call, outcomeById.get(call.id), index));
     history = foldResults(history, entries.map(entry => entry.outcome));
@@ -374,6 +413,22 @@ function executionRecord(call, outcome, index) {
     resultState: result == null ? 'empty' : (outcome.ok ? 'returned' : 'error'),
     callIndex: Number.isInteger(outcome.index) ? outcome.index : index,
   };
+}
+
+function executionGroundedText(text, execution) {
+  const failed = execution.filter(item => item.status !== 'succeeded');
+  if (!failed.length) return text;
+  // A failed step does not invalidate an otherwise useful answer (for example,
+  // an approved read beside a denied write). Replace only claims that say the
+  // failed inspection itself succeeded.
+  const claimsToolCompletion = /\b(?:i|we)\s+(?:successfully\s+)?(?:read|opened|inspected|reviewed|scanned|checked|ran|executed|updated|modified|installed|verified|completed)\b.{0,100}\b(?:successfully|success|complete|completed|done|confirmed|found|shows?)\b/i.test(text)
+    || /\b(?:inspection|scan|check|command|update|installation|verification)\s+(?:was\s+)?(?:successful|completed|finished)\b/i.test(text);
+  if (!claimsToolCompletion) return text;
+  const states = failed.map(item => `${String(item.tool ?? 'unknown').slice(0, 80)} ${item.status}`).join(', ');
+  if (!execution.some(item => item.status === 'succeeded')) {
+    return `I could not complete the requested tool work: ${states}. No successful tool result is available for this turn.`;
+  }
+  return `Some tool calls did not complete: ${states}. Findings from those calls are unverified.\n\n${text}`;
 }
 
 function checkpointRepair(history, calls, onCheckpoint) {
