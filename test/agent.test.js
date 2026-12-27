@@ -294,3 +294,54 @@ test('provider forwards schema-backed explicit read choice but does not force a 
   assert.equal(requests[0].tools.length, 1);
   assert.deepEqual(requests[0].tools[0].function.parameters.properties.path.enum, ['artifacts/ir-004.json']);
 });
+
+test('explicit read-only tool schemas constrain supplied values and omit unrequested optional arguments', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'done' } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const makeTool = (name, required, properties) => ({ type: 'function', function: {
+    name, parameters: { type: 'object', required, properties, additionalProperties: false }
+  } });
+  const tools = [
+    makeTool('read_file', ['path'], { path: { type: 'string' }, offset: { type: 'integer' }, limit: { type: 'integer' } }),
+    makeTool('search_files', ['query'], { query: { type: 'string' }, regex: { type: 'boolean' }, case_insensitive: { type: 'boolean' } }),
+    makeTool('web_search', ['query'], { query: { type: 'string' }, max_results: { type: 'integer' } }),
+    makeTool('list_files', [], { path: { type: 'string' } }),
+    makeTool('search_kali_tools', ['query'], { query: { type: 'string' }, limit: { type: 'integer' } }),
+  ];
+  const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture' }, tools);
+  const prompts = [
+    'Read the incident artifact at artifacts/ir-004.json.',
+    'Read the incident artifact at artifacts/ir-005.json with offset 20 and limit 50.',
+    'Search project files for the exact marker AUDIT_TAG_006.',
+    'Search project files for the exact marker AUDIT_TAG_007 using a regular expression.',
+    'Search public vendor docs for backup immutability and return at most five results.',
+    'List review-bundle/segment-009 to inventory the supplied review bundle.',
+    'List files in the current folder.',
+    'Look up zeek case 010 in the local defensive-tool index; do not execute it.',
+  ];
+  for (const content of prompts) await request([{ role: 'user', content }]);
+  const properties = index => requests[index].tools[0].function.parameters.properties;
+  assert.deepEqual(properties(0).path.enum, ['artifacts/ir-004.json']);
+  assert.deepEqual(Object.keys(properties(0)), ['path']);
+  assert.deepEqual(properties(1).offset.enum, [20]);
+  assert.deepEqual(properties(1).limit.enum, [50]);
+  assert.deepEqual(properties(2).query.enum, ['AUDIT_TAG_006']);
+  assert.deepEqual(Object.keys(properties(2)), ['query']);
+  assert.deepEqual(properties(3).regex.enum, [true]);
+  assert.deepEqual(properties(4).query.enum, ['backup immutability']);
+  assert.deepEqual(properties(4).max_results.enum, [5]);
+  assert.deepEqual(properties(5).path.enum, ['review-bundle/segment-009']);
+  assert.deepEqual(Object.keys(properties(6)), []);
+  assert.deepEqual(properties(7).query.enum, ['zeek case 010']);
+  assert.deepEqual(Object.keys(properties(7)), ['query']);
+  assert.ok(requests.every(body => body.tool_choice === 'required' && body.tools.length === 1));
+});

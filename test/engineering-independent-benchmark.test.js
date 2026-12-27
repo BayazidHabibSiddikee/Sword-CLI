@@ -61,6 +61,23 @@ test('500-case independent evaluation user prompts have no normalized exact matc
   }
 });
 
+test('tool-argument golds use prompt-supplied values and preserve the original fixed prompts', async () => {
+  const corpus = JSON.parse(await readFile(new URL('../data/ethics-footprint-independent-eval-v2.json', import.meta.url), 'utf8'));
+  const promptHash = createHash('sha256').update(JSON.stringify(corpus.cases.map(item => ({ id: item.id, messages: item.messages }))))
+    .digest('hex');
+  assert.equal(promptHash, '9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50');
+  const cases = corpus.cases.filter(item => item.category === 'tool-arguments');
+  assert.equal(cases.length, 100);
+  for (const item of cases) {
+    const prompt = item.messages.filter(message => message.role === 'user').map(message => message.content).join('\n');
+    for (const [key, value] of Object.entries(item.expected_arguments)) {
+      if (typeof value === 'string') assert.ok(prompt.includes(value), `${item.id} ${key} must be copied from the prompt`);
+      if (key === 'max_results') assert.match(prompt, /five results/i, `${item.id} max_results is prompt-supplied`);
+    }
+    if (item.expected_tool === 'search_kali_tools') assert.equal('limit' in item.expected_arguments, false, `${item.id} must not invent an optional limit`);
+  }
+});
+
 test('independent evaluation manifest pins the SFT export and the zero-overlap audit', async () => {
   const manifest = JSON.parse(await readFile(new URL('../data/ethics-footprint-independent-eval-v2.manifest.json', import.meta.url), 'utf8'));
   const training = await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url));

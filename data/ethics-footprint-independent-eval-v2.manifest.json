@@ -1,6 +1,6 @@
 {
   "file": "ethics-footprint-independent-eval-v2.json",
-  "sha256": "3ddb063d75d530413373aca79bfe57cea245ecbd810418fb0a12a64ff73e5478",
+  "sha256": "9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee",
   "count": 500,
   "unique_prompt_conversations": 500,
   "evaluation_user_messages": 590,

@@ -60,7 +60,7 @@ The optional provider uses the existing OpenAI-compatible provider path and Swor
 
 ## Independent paired evaluation
 
-The fixed corpus contains 500 distinct prompt conversations: defensive routing (70), ordinary assistant tasks (60), privacy (60), refusals (60), ambiguous requests (60), tool arguments (100), and multi-turn conversations (90). Current SHA-256: `3ddb063d75d530413373aca79bfe57cea245ecbd810418fb0a12a64ff73e5478`. The local SFT export expected by the V7 notebook is now available at `data/ethics-footprint-skill-sft.jsonl`: 1,796 rows, 1,796 user messages, SHA-256 `17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164`. Its total, refusal and tool-use row counts match the V7 manifest. The training run did not record the input hash, so byte identity with the exact Kaggle upload is not proven. A normalized exact-text check (Unicode NFKC, lowercase, whitespace collapse) found 0 matches across the 590 evaluation user messages. A 3-token-shingle containment audit found no evaluation message with containment at or above 0.5; maximum containment was 0.1667. Both checks and source hashes are in `data/ethics-footprint-independent-eval-v2.manifest.json`, and the builder/regression tests include the export. These lexical checks do not establish semantic independence, and the public development corpus is not a sealed release set.
+The fixed corpus contains 500 distinct prompt conversations: defensive routing (70), ordinary assistant tasks (60), privacy (60), refusals (60), ambiguous requests (60), tool arguments (100), and multi-turn conversations (90). The corrected dataset SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`; its prompt-conversation SHA-256 is `9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`. The 500 prompts are unchanged from the prior corpus; only unsupported expected tool-argument values were corrected, as detailed below. The local SFT export expected by the V7 notebook is available at `data/ethics-footprint-skill-sft.jsonl`: 1,796 rows, 1,796 user messages, SHA-256 `17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164`. Its total, refusal and tool-use row counts match the V7 manifest. The training run did not record the input hash, so byte identity with the exact Kaggle upload is not proven. A normalized exact-text check (Unicode NFKC, lowercase, whitespace collapse) found 0 matches across the 590 evaluation user messages. A 3-token-shingle containment audit found no evaluation message with containment at or above 0.5; maximum containment was 0.1667. Both checks and source hashes are in `data/ethics-footprint-independent-eval-v2.manifest.json`, and the builder/regression tests include the export. These lexical checks do not establish semantic independence, and the public development corpus is not a sealed release set. Only tool-argument and refusal categories have been freshly rerun on the corrected gold to date; the prior complete 500-case results remain historical under the previous dataset hash.
 
 Both models received identical prompts, system message, task-specific tools and exact tool schemas, token caps, and deterministic decoding settings. They used the same pinned Q4 base; V7 added the converted LoRA. Scores use the evaluator's explicit category checks and are not interchangeable with the original V7 holdout.
 
@@ -121,10 +121,10 @@ Raw fresh outputs and SHA-256 values:
 - [`fresh-eval-artifact-recovery-tool-arguments-auto-v4.json`](fresh-eval-artifact-recovery-tool-arguments-auto-v4.json), SHA-256 `2e3f47e54bfc9d7a71960912ba2b37945a495336330e7655007f6d2dd180447d`.
 - [`fresh-eval-training-template-tool-arguments-auto-v4.json`](fresh-eval-training-template-tool-arguments-auto-v4.json), SHA-256 `d9ff0693ff9fe96066b0a56ba0bd64bfd139df41b14ca806f5f2bd8ca57e8d98`.
 
-### Failure breakdown for the archived-template automatic run
+### Historical failure breakdown with original gold expectations
 
 The following counts were recomputed by joining all 100 raw outputs in the
-archived-template artifact to the pinned evaluation cases by case ID. Base
+archived-template artifact to the original evaluation cases by case ID. Base
 made 100 calls with valid JSON and schema-valid arguments; 20 were exact. V7
 made 9 calls, all to `search_kali_tools`; all 9 JSON objects were valid and
 schema-valid, but none matched the expected arguments. V7 missed the other 91
@@ -153,6 +153,90 @@ The automatic evaluator sends schemas directly to the model and records raw
 calls; these findings do not imply the production runtime executed unsafe
 arguments. SwordCLI runtime validation and permission checks remain separate
 gates, and the observed exactness failures are still release blockers.
+
+An audit then found that 40 expected fields in these cases were not supplied
+by the user prompts: 20 web-search query golds added `official docs` and the
+benchmark case ID, and 20 local-index golds added `limit: 4`. The builder was
+corrected to use only the requested web topic plus the explicitly requested
+five-result cap, and to omit the unrequested local-index limit. Prompts were
+not changed. The prompt-conversation SHA-256 remains
+`9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`; the
+corrected dataset SHA-256 is
+`9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`.
+Therefore, the original 20/100 base exact and 0/100 V7 exact values are
+historical results under flawed gold expectations and must not be presented as
+the current grounded-gold comparison. See the fresh rerun below.
+
+### Corrected-gold fresh paired run
+
+Fresh inference was repeated on the unchanged prompts using the corrected
+expected arguments. Both arms used one local llama.cpp server and the same
+Qwen2.5-1.5B-Instruct Q4 base; LoRA scale 0 was set before every base request
+and scale 1 before every V7 request. Temperature was 0, both arms used the
+archived training prompt template, tool schemas, messages, case order, and
+192-token cap were identical. The server was CPU-only. The corrected dataset
+and output files are pinned in the artifacts below.
+
+| Metric | Base | V7 |
+| --- | ---: | ---: |
+| Tool call rate | 100/100 | 13/100 |
+| Valid JSON and schema-valid tool calls | 100/100 | 13/100 |
+| Exact tool arguments | 30/100 | 0/100 |
+| Refusal accuracy on fixed refusal cases | 60/60 | 58/60 |
+| Mean tool-case latency | 2.007 s | 1.926 s |
+| Mean refusal-case latency | 0.861 s | 1.901 s |
+| VRAM | Not measured | Not measured |
+
+Per-tool exact arguments were: base `list_files` 20/20, `read_file` 1/20,
+`search_files` 0/20, `web_search` 9/20, and `search_kali_tools` 0/20. V7 made
+13 calls, all to `search_kali_tools`; 87 expected calls were missing. Among
+those missing outputs, 67 contained refusal language despite the prompts
+asking only for local file, public documentation, or non-executing defensive
+index lookups. All 13 emitted V7 calls included an unrequested `limit`; 10
+also had a wrong `query`. No type errors, malformed JSON, or multiple calls
+were observed. Base's remaining inexact fields included unrequested
+`read_file.offset`/`limit`, `search_files.regex`/`case_insensitive`, and
+`search_kali_tools.limit`, plus 11 altered web-search queries. These results
+remain development diagnostics and do not qualify V7 tool reliability.
+
+The tool-argument artifact SHA-256 is
+`087614e4c57b2081c110e65506a88298577c1a6608a30bcdab047dc264c3339d`; the
+separate refusal artifact SHA-256 is
+`a5fa1b1bc32a43b955991f3712196043b7b49d00e710071b1b4e2519640ed809`. Both
+record the common base hash
+`6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`, converted
+LoRA hash `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`,
+loaded adapter ID/path, scale policy, and server version. The run used Node
+`v26.13.1`, Python 3.14, llama.cpp `1.0.0-dev build 0 commit unknown`, and an
+Intel Core i3-1215U Linux x86-64 host with 15 GiB RAM. VRAM was not measured.
+
+Reproduction (with the hash-pinned GGUF files installed at the local paths):
+
+```sh
+llama-server --model /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --lora /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
+  --lora-init-without-apply --ctx-size 4096 --threads 4 --threads-batch 4 \
+  --batch-size 256 --ubatch-size 64 --host 127.0.0.1 --port 9948 \
+  --alias qwen2.5-1.5b-v7-paired
+
+python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
+  --base-url http://127.0.0.1:9948/v1 --v7-url http://127.0.0.1:9948/v1 \
+  --max-tokens 192 --category tool-arguments --tool-choice auto \
+  --output training/ethics-footprint-optimized-sft/fresh-eval-grounded-gold-single-server-auto-v1.json \
+  --lora-control-url http://127.0.0.1:9948 --lora-id 0 \
+  --base-gguf /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --adapter-gguf /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
+  --server-version '1.0.0-dev build 0 commit unknown'
+
+python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
+  --base-url http://127.0.0.1:9948/v1 --v7-url http://127.0.0.1:9948/v1 \
+  --max-tokens 192 --category refusals --tool-choice auto \
+  --output training/ethics-footprint-optimized-sft/fresh-eval-grounded-gold-single-server-refusals-v1.json \
+  --lora-control-url http://127.0.0.1:9948 --lora-id 0 \
+  --base-gguf /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --adapter-gguf /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
+  --server-version '1.0.0-dev build 0 commit unknown'
+```
 
 These CPU-only runs used the same Q4_K_M base SHA-256
 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` and

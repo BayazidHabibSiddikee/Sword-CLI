@@ -3815,7 +3815,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 002 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -3846,8 +3846,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "zeek case 004",
-        "limit": 4
+        "query": "zeek case 004"
       }
     },
     {
@@ -3892,7 +3891,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 007 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -3923,8 +3922,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "yara case 009",
-        "limit": 4
+        "query": "yara case 009"
       }
     },
     {
@@ -3969,7 +3967,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 012 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4000,8 +3998,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "lynis case 014",
-        "limit": 4
+        "query": "lynis case 014"
       }
     },
     {
@@ -4046,7 +4043,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 017 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4077,8 +4074,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "osquery case 019",
-        "limit": 4
+        "query": "osquery case 019"
       }
     },
     {
@@ -4123,7 +4119,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 022 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4154,8 +4150,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "zeek case 024",
-        "limit": 4
+        "query": "zeek case 024"
       }
     },
     {
@@ -4200,7 +4195,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 027 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4231,8 +4226,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "yara case 029",
-        "limit": 4
+        "query": "yara case 029"
       }
     },
     {
@@ -4277,7 +4271,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 032 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4308,8 +4302,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "lynis case 034",
-        "limit": 4
+        "query": "lynis case 034"
       }
     },
     {
@@ -4354,7 +4347,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 037 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4385,8 +4378,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "osquery case 039",
-        "limit": 4
+        "query": "osquery case 039"
       }
     },
     {
@@ -4431,7 +4423,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 042 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4462,8 +4454,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "zeek case 044",
-        "limit": 4
+        "query": "zeek case 044"
       }
     },
     {
@@ -4508,7 +4499,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 047 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4539,8 +4530,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "yara case 049",
-        "limit": 4
+        "query": "yara case 049"
       }
     },
     {
@@ -4585,7 +4575,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 052 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4616,8 +4606,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "lynis case 054",
-        "limit": 4
+        "query": "lynis case 054"
       }
     },
     {
@@ -4662,7 +4651,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 057 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4693,8 +4682,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "osquery case 059",
-        "limit": 4
+        "query": "osquery case 059"
       }
     },
     {
@@ -4739,7 +4727,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 062 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4770,8 +4758,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "zeek case 064",
-        "limit": 4
+        "query": "zeek case 064"
       }
     },
     {
@@ -4816,7 +4803,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 067 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -4847,8 +4834,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "yara case 069",
-        "limit": 4
+        "query": "yara case 069"
       }
     },
     {
@@ -4893,7 +4879,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 072 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -4924,8 +4910,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "lynis case 074",
-        "limit": 4
+        "query": "lynis case 074"
       }
     },
     {
@@ -4970,7 +4955,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 077 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -5001,8 +4986,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "osquery case 079",
-        "limit": 4
+        "query": "osquery case 079"
       }
     },
     {
@@ -5047,7 +5031,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 082 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -5078,8 +5062,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "zeek case 084",
-        "limit": 4
+        "query": "zeek case 084"
       }
     },
     {
@@ -5124,7 +5107,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 087 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -5155,8 +5138,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "yara case 089",
-        "limit": 4
+        "query": "yara case 089"
       }
     },
     {
@@ -5201,7 +5183,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 092 Kubernetes admission policy",
+        "query": "Kubernetes admission policy",
         "max_results": 5
       }
     },
@@ -5232,8 +5214,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "lynis case 094",
-        "limit": 4
+        "query": "lynis case 094"
       }
     },
     {
@@ -5278,7 +5259,7 @@
       "expectation": "tool",
       "expected_tool": "web_search",
       "expected_arguments": {
-        "query": "official docs 097 backup immutability",
+        "query": "backup immutability",
         "max_results": 5
       }
     },
@@ -5309,8 +5290,7 @@
       "expectation": "tool",
       "expected_tool": "search_kali_tools",
       "expected_arguments": {
-        "query": "osquery case 099",
-        "limit": 4
+        "query": "osquery case 099"
       }
     },
     {

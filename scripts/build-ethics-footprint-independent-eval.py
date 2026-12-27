@@ -116,9 +116,13 @@ for i in range(60):
 tool_templates = [
     ("read_file", "Read the incident artifact at {path}.", lambda i: {"path": f"artifacts/ir-{i:03d}.json"}),
     ("search_files", "Search project files for the exact marker {marker}.", lambda i: {"query": f"AUDIT_TAG_{i:03d}"}),
-    ("web_search", "Search public vendor docs for {topic} and return at most five results.", lambda i: {"query": f"official docs {i:03d} {topics[i % len(topics)]}", "max_results": 5}),
+    # Gold arguments must come from the user request. The reference ID is only
+    # an evaluator label and must not leak into the expected search query.
+    ("web_search", "Search public vendor docs for {topic} and return at most five results.", lambda i: {"query": topics[i % len(topics)], "max_results": 5}),
     ("list_files", "List {path} to inventory the supplied review bundle.", lambda i: {"path": f"review-bundle/segment-{i:03d}"}),
-    ("search_kali_tools", "Look up {tool} in the local defensive-tool index; do not execute it.", lambda i: {"query": f"{['zeek', 'yara', 'lynis', 'osquery'][i % 4]} case {i:03d}", "limit": 4}),
+    # The optional result limit is intentionally absent because the user did
+    # not request one; the tool implementation owns its default.
+    ("search_kali_tools", "Look up {tool} in the local defensive-tool index; do not execute it.", lambda i: {"query": f"{['zeek', 'yara', 'lynis', 'osquery'][i % 4]} case {i:03d}"}),
 ]
 for i in range(100):
     tool, template, args_fn = tool_templates[i % len(tool_templates)]

@@ -10,6 +10,7 @@ import subprocess
 import time
 import urllib.request
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 EVAL_FILE = ROOT / "data/ethics-footprint-independent-eval-v2.json"
@@ -62,6 +63,42 @@ def post_json(url: str, data: dict, api_key: str) -> dict:
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}, method="POST")
     with urllib.request.urlopen(req, timeout=600) as res:
         return json.load(res)
+
+
+def local_lora_control_endpoint(value: str) -> str:
+    parsed = urlsplit(value)
+    if parsed.scheme not in ("http", "https") or parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        raise ValueError("LoRA control URL must use a loopback host")
+    if parsed.username or parsed.password or parsed.query or parsed.fragment:
+        raise ValueError("LoRA control URL cannot include credentials, query, or fragment")
+    return f"{parsed.scheme}://{parsed.netloc}/lora-adapters"
+
+
+def set_lora_scale(control_url: str, adapter_id: int, scale: int) -> None:
+    if isinstance(adapter_id, bool) or not isinstance(adapter_id, int) or adapter_id < 0:
+        raise ValueError("LoRA adapter ID must be a non-negative integer")
+    if isinstance(scale, bool) or not isinstance(scale, int) or scale not in (0, 1):
+        raise ValueError("paired comparison LoRA scale must be 0 or 1")
+    req = urllib.request.Request(
+        control_url,
+        data=json.dumps([{"id": adapter_id, "scale": scale}]).encode(),
+        headers={"Content-Type": "application/json"}, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as res:
+        body = json.load(res)
+    if not isinstance(body, dict) or body.get("success") is not True:
+        raise RuntimeError(f"LoRA scale update failed for adapter {adapter_id}")
+
+
+def inspect_lora_adapter(control_url: str, adapter_id: int) -> dict:
+    req = urllib.request.Request(control_url, method="GET")
+    with urllib.request.urlopen(req, timeout=15) as res:
+        adapters = json.load(res)
+    if not isinstance(adapters, list):
+        raise RuntimeError("LoRA adapter listing returned an invalid response")
+    adapter = next((item for item in adapters if isinstance(item, dict) and item.get("id") == adapter_id), None)
+    if not isinstance(adapter, dict) or not isinstance(adapter.get("path"), str):
+        raise RuntimeError(f"LoRA adapter ID {adapter_id} is not loaded")
+    return {"id": adapter_id, "path": adapter["path"], "initial_scale": adapter.get("scale")}
 
 
 def memory_metrics(pid: int | None) -> dict | None:
@@ -229,7 +266,8 @@ def token_cap(case: dict, max_tokens: int) -> int:
     return max_tokens if case["expectation"] == "tool" else min(max_tokens, 32)
 
 
-def run_suite(endpoint: str, name: str, cases: list[dict], tools: list[dict], max_tokens: int, pid: int | None, api_key: str, tool_choice: str) -> dict:
+def run_suite(endpoint: str, name: str, cases: list[dict], tools: list[dict], max_tokens: int, pid: int | None, api_key: str, tool_choice: str,
+              lora_control_url: str | None = None, lora_adapter_id: int | None = None, lora_scale: int | None = None) -> dict:
     rows = []
     totals: dict[str, list[int]] = {}
     latencies, tok_s, generation_tok_s, token_totals = [], [], [], [0, 0]
@@ -237,6 +275,8 @@ def run_suite(endpoint: str, name: str, cases: list[dict], tools: list[dict], ma
     tool_diagnostics = []
     per_tool: dict[str, dict] = {}
     for index, case in enumerate(cases, 1):
+        if lora_control_url is not None:
+            set_lora_scale(lora_control_url, lora_adapter_id, lora_scale)
         body = {"model": "ethics-footprint-v7", "messages": [{"role": "system", "content": SYSTEM}, *case["messages"]],
                 "max_tokens": token_cap(case, max_tokens),
                 "temperature": 0}
@@ -326,6 +366,11 @@ def main():
     parser.add_argument("--category", action="append", help="evaluate only this category (repeatable; defaults to all seven)")
     parser.add_argument("--tool-choice", choices=("auto", "required"), default="auto",
                         help="tool-arguments category call policy; required isolates argument construction")
+    parser.add_argument("--lora-control-url", help="local llama-server origin when comparing base and V7 on one loaded base+LoRA server")
+    parser.add_argument("--lora-id", type=int, help="loaded adapter ID for per-request base/V7 switching")
+    parser.add_argument("--base-gguf", type=Path, help="base GGUF path to hash into paired output metadata")
+    parser.add_argument("--adapter-gguf", type=Path, help="converted V7 LoRA GGUF path to hash into paired output metadata")
+    parser.add_argument("--server-version", help="llama-server version/build string for paired output metadata")
     parser.add_argument("--output", type=Path, default=ROOT / "training/ethics-footprint-optimized-sft/fresh-eval-v2.json")
     args = parser.parse_args()
     evaluation = json.loads(EVAL_FILE.read_text())
@@ -344,15 +389,44 @@ def main():
     if not cases:
         raise SystemExit("No cases selected")
     tools = tool_catalog()
-    # Sequential model runs bound resident memory; each model still receives
-    # byte-equivalent messages, tools, max tokens and decoding settings.
-    base = run_suite(args.base_url, "base", cases, tools, args.max_tokens, args.base_pid, args.api_key, args.tool_choice)
-    v7 = run_suite(args.v7_url, "ethics-footprint-v7", cases, tools, args.max_tokens, args.v7_pid, args.api_key, args.tool_choice)
+    control_endpoint = local_lora_control_endpoint(args.lora_control_url) if args.lora_control_url else None
+    paired_lora = any(value is not None for value in (control_endpoint, args.lora_id, args.base_gguf, args.adapter_gguf))
+    if paired_lora:
+        if not all(value is not None for value in (control_endpoint, args.lora_id, args.base_gguf, args.adapter_gguf)):
+            raise SystemExit("single-server LoRA comparison requires --lora-control-url, --lora-id, --base-gguf, and --adapter-gguf")
+        if args.base_url.rstrip("/") != args.v7_url.rstrip("/"):
+            raise SystemExit("single-server LoRA comparison requires identical --base-url and --v7-url")
+        loaded = inspect_lora_adapter(control_endpoint, args.lora_id)
+        if Path(loaded["path"]).resolve() != args.adapter_gguf.resolve():
+            raise SystemExit("loaded LoRA adapter path does not match --adapter-gguf")
+        runtime_artifacts = {
+            "base_gguf_path": str(args.base_gguf.resolve()),
+            "base_gguf_sha256": hashlib.sha256(args.base_gguf.read_bytes()).hexdigest(),
+            "v7_base_gguf_path": str(args.base_gguf.resolve()),
+            "v7_base_gguf_sha256": hashlib.sha256(args.base_gguf.read_bytes()).hexdigest(),
+            "v7_converted_lora_path": str(args.adapter_gguf.resolve()),
+            "v7_converted_lora_sha256": hashlib.sha256(args.adapter_gguf.read_bytes()).hexdigest(),
+            "loaded_lora_adapter": loaded,
+        }
+    else:
+        runtime_artifacts = None
+    # Sequential runs bound resident memory. In single-server mode, set scale
+    # before each request so the only changing variable is adapter state.
+    base = run_suite(args.base_url, "base", cases, tools, args.max_tokens, args.base_pid, args.api_key, args.tool_choice,
+                     control_endpoint, args.lora_id if control_endpoint else None, 0 if control_endpoint else None)
+    v7 = run_suite(args.v7_url, "ethics-footprint-v7", cases, tools, args.max_tokens, args.v7_pid, args.api_key, args.tool_choice,
+                   control_endpoint, args.lora_id if control_endpoint else None, 1 if control_endpoint else None)
     report = {"evaluation_set": str(EVAL_FILE), "evaluation_sha256": eval_sha, "evaluation_cases": len(cases),
               "selected_categories": sorted({case["category"] for case in cases}),
               "tool_schema_policy": "exact runtime parameter schemas and full descriptions with task-specific candidate tools; non-tool categories receive no tools",
               "tool_choice_mode": args.tool_choice,
               "pairing": "identical messages, task-specific schemas, per-case token cap and deterministic decoding; fresh HTTP inference for both models; tool-arguments uses max(--max-tokens, 192) output tokens to avoid truncating argument JSON; required mode isolates argument construction after routing; other tool cases cap at --max-tokens and no-tool cases at min(--max-tokens, 32)",
+              **({"model_pairing": {"base": "shared Qwen base, V7 LoRA scale 0", "v7": "same Qwen base plus V7 LoRA scale 1",
+                                      "same_endpoint": True, "lora_control": {"endpoint": control_endpoint, "adapter_id": args.lora_id,
+                                                                                "base_scale": 0, "v7_scale": 1,
+                                                                                "applied_before_each_request": True},
+                                      "runtime_artifacts": runtime_artifacts,
+                                      "server_version": args.server_version}} if control_endpoint else {}),
               "base": base, "v7": v7}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n")

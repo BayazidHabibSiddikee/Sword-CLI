@@ -56,6 +56,62 @@ function explicitReadPath(text) {
   return null;
 }
 
+function cleanExplicitValue(value) {
+  return value?.trim().replace(/^["'`“‘]|["'`”’]$/g, '').replace(/[.!?]+$/, '').trim() || null;
+}
+
+function explicitReadOnlyValue(toolName, property, text) {
+  if (toolName === 'read_file' && property === 'path') return explicitReadPath(text);
+  const patterns = {
+    search_files: { query: /\bsearch\s+project files\s+for\s+(?:the exact marker\s+)?(.+?)(?=\s+(?:using|with)\s+(?:a\s+)?(?:regex|regular expression)\b|\s+Reference ID\b|[.;!?]|$)/i },
+    web_search: { query: /\bsearch\s+(?:(?:public|official|vendor)\s+){1,2}(?:docs?|documentation)\s+for\s+(.+?)(?=\s+and return\b|\s+Reference ID\b|[.;!?]|$)/i },
+    list_files: { path: /\blist\s+((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+|[\w-]+\.[a-z0-9]{1,8})(?=\s+to inventory\b|\s+Reference ID\b|[.;!?]|$)/i },
+    search_kali_tools: { query: /\blook up\s+(.+?)\s+in the local (?:defensive-tool |tool )index\b/i },
+  };
+  const match = patterns[toolName]?.[property]?.exec(text);
+  if (match) return cleanExplicitValue(match[1]);
+  if (toolName === 'read_file' && ['offset', 'limit'].includes(property)) {
+    const match = new RegExp(`\\b${property}\\s*(?:[:=]\\s*)?(\\d+)\\b`, 'i').exec(text);
+    if (match) return Number(match[1]);
+  }
+  if (toolName === 'search_files' && property === 'regex') {
+    if (/\b(?:using|with|as)\s+(?:a\s+)?(?:regex|regular expression)\b|\bregex mode\b/i.test(text)) return true;
+  }
+  if (toolName === 'search_files' && property === 'case_insensitive') {
+    if (/\b(?:ignore|case[- ]insensitive|without regard to)\s+(?:letter\s+)?case\b/i.test(text)) return true;
+    if (/\bcase[- ]sensitive\b/i.test(text)) return false;
+  }
+  if (toolName === 'web_search' && property === 'max_results') {
+    const match = /\b(?:at most|up to|exactly|return|top)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+results?\b/i.exec(text);
+    if (match) {
+      const words = new Map([['one', 1], ['two', 2], ['three', 3], ['four', 4], ['five', 5], ['six', 6], ['seven', 7], ['eight', 8], ['nine', 9], ['ten', 10]]);
+      return Number(match[1]) || words.get(match[1].toLowerCase());
+    }
+  }
+  if (toolName === 'search_kali_tools' && property === 'limit') {
+    const match = /\b(?:limit(?: results? to)?|return(?: at most| up to)?|top)\s+(\d+)\b/i.exec(text);
+    if (match) return Number(match[1]);
+  }
+  return null;
+}
+
+function constrainExplicitReadSchema(tool, content) {
+  const constrained = structuredClone(tool);
+  const parameters = constrained.function.parameters;
+  const properties = parameters?.properties;
+  if (!properties || typeof properties !== 'object') return constrained;
+  const required = new Set(Array.isArray(parameters.required) ? parameters.required : []);
+  for (const [name, property] of Object.entries(properties)) {
+    const value = explicitReadOnlyValue(constrained.function.name, name, content);
+    if (value === null) {
+      if (!required.has(name)) delete properties[name];
+      continue;
+    }
+    property.enum = [value];
+  }
+  return constrained;
+}
+
 function hasNegatedReadIntent(text) {
   // A refusal or prohibition only suppresses forced reads within its own
   // clause. A later sentence like "Read report.txt. Do not run commands" is
@@ -105,15 +161,9 @@ export function createRequest(config, tools, signal, onToken) {
       // Keep the explicit route exact while using the cross-provider string
       // form. llama.cpp accepts "required" but discards the newer object form;
       // a singleton tool catalog constrains that required call to this schema.
-      body.tools = tools.filter(tool => tool?.function?.name === selectedReadTool).map(tool => {
-        if (selectedReadTool !== 'read_file') return tool;
-        const path = explicitReadPath(messages.at(-1)?.content ?? '');
-        if (!path) return tool;
-        const constrained = structuredClone(tool);
-        const pathSchema = constrained.function.parameters?.properties?.path;
-        if (pathSchema?.type === 'string') pathSchema.enum = [path];
-        return constrained;
-      });
+      const selectedReadText = removeQuotedInstructions(messages.at(-1)?.content ?? '');
+      body.tools = tools.filter(tool => tool?.function?.name === selectedReadTool)
+        .map(tool => constrainExplicitReadSchema(tool, selectedReadText));
       body.tool_choice = 'required';
     }
     const response = await fetch(config.url, {

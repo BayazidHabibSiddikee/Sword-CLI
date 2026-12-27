@@ -76,11 +76,17 @@ fresh-evaluation report for measured results; do not infer readiness from
 training loss or the small original holdout. The original 500-case run and
 fixed-prompt follow-ups are documented in `VERIFICATION-REPORT.md`. With the
 benchmark system prompt restored, fresh automatic tool selection scored V7
-58/60 refusals and 0/100 exact arguments; a separate required-tool diagnostic
-scored 14/100 exact arguments (base: 21/100). An earlier 57/60 refusal and
-18/100 argument result used changed system guidance and is retained only as
-historical diagnostic data. Tool-call reliability remains too weak for reliable
-use; retain the normal approval and schema-validation controls.
+58/60 refusals and 0/100 exact arguments in the latest corrected-gold
+same-server run; the base scored 60/60 refusals and 30/100 exact arguments.
+V7 called a tool in 13/100 argument cases and missed 87; 67 missing-call
+outputs contained refusal language on benign local defensive tasks. The
+previous 9/100 call and 0/100 exact score used gold arguments that included
+values absent from the prompts, so it is historical and superseded for current
+interpretation. A separate required-tool diagnostic scored 14/100 exact
+arguments under the prior gold. An earlier 57/60 refusal and 18/100 argument
+result used changed system guidance and is also historical. Tool-call
+reliability remains too weak for reliable use; retain the normal approval and
+schema-validation controls. See `VERIFICATION-REPORT.md` for hashes and limits.
 
 Fresh CPU-only local-provider evaluation used ten synthetic defensive cases
 through the SwordCLI read-tool, permission, execution, and Security Mode
