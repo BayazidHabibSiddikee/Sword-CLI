@@ -24,6 +24,8 @@ The original V7 holdout was recomputed from saved outputs and passed its configu
 
 Reproducible local inference metadata is in [`v7-manifest.json`](v7-manifest.json). The local comparison used Qwen's `Q4_K_M` GGUF at pinned revision `91cad51170dc346986eccefdc2dd33a9da36ead9` (SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`) and llama.cpp converter revision `a08d6ab729313aececdd998b2c803edce9600b87`. The converted LoRA GGUF SHA-256 was `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`.
 
+The training notebook's Kaggle path resolves to public model `nguynvlun/qwen2-5-1-5b-instruct`, model ID `524058`, PyTorch instance ID `509390`, and immutable version ID `672355` (version 1). Kaggle's version file listing reports `model.safetensors` at 3,087,467,144 bytes and tokenizer/config files with their names, sizes and a common creation date of `2025-12-04T11:19:46.110000`. The metadata API supplies no per-file SHA-256 or upstream Hugging Face revision. This identifies the source attachment more precisely but does not prove that the locally pinned Hugging Face checkpoint is byte-identical to the training weights.
+
 ## Training/runtime template investigation
 
 The archive includes the training tokenizer and template saved by the notebook's
@@ -37,9 +39,9 @@ tool-call JSON example and had one different trailing newline. Serving the
 archived template with `--chat-template-file` returned the same template except
 that llama.cpp removes the final newline. The installer now verifies and saves
 these three archived assets, and the launcher uses the saved training template
-for both V7 and base-only runs. This closes the local template-file gap, though
-the training-time base revision in the original adapter metadata remains
-unrecorded.
+for both V7 and base-only runs. This closes the local template-file gap. The
+Kaggle attachment version ID is now recorded, but exact source file hashes and
+its upstream Hugging Face revision remain unverified.
 
 ## Verifier and local integration
 

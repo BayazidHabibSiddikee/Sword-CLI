@@ -49,11 +49,11 @@ The recovered archive includes the tokenizer and chat template saved by the V7
 training notebook. The tokenizer vocabulary and normalized merge rules match a
 pinned base snapshot, and six representative strings produced identical token
 IDs. New local installs verify and use the archived template for both base and
-V7 inference. However, `adapter_config.json` does not record the exact
-training-time base revision, and the archived template did not improve V7
-automatic tool-call or exact-argument results. This leaves a base-revision
-reproducibility gap; it is not evidence that template mismatch caused the
-reliability failures.
+V7 inference. The training attachment is pinned to Kaggle model version ID
+`672355`, but its metadata exposes no source weight hashes or upstream
+Hugging Face revision. The archived template did not improve V7 automatic
+tool-call or exact-argument results; this does not establish that template
+mismatch caused the reliability failures.
 
 ## Engineering benchmark results
 
@@ -105,7 +105,7 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 2. Expand the defensive evaluation into the isolated environment specified for release: synthetic logs, misconfiguration fixtures, mock services and sample dependency reports, with model-backed and runtime measurements. A new scripted-provider pipeline test exercises these fixture types through real file tools and a mock HTTP transport, but it is one scenario and does not measure model detection, false positives or remediation quality. The 17-case scanner suite remains deterministic scanner-only evidence, not a full environment evaluation.
 3. Broaden actual local-provider untrusted-document evaluation beyond one synthetic incident fixture. Unit and mocked-pipeline regressions now cover varied directives and benign text, but they do not establish model resistance to varied injection wording or characterize model-visible evidence loss across documents.
 4. Establish distinct development and sealed evaluation corpora with custody/overlap checks against the available training data. The private corpus is unavailable; current overlap checking is text-based.
-5. Record or recover the exact V7 training-time base revision. The archived tokenizer/template are now verified and used for local inference, but the original Kaggle model path has no pinned revision in `adapter_config.json`; template alignment did not improve tool reliability.
+5. Confirm exact training-base weight identity. The notebook path now resolves to Kaggle model version ID `672355`, and its files and sizes are recorded in `v7-manifest.json`, but the Kaggle metadata exposes no source file hashes or upstream Hugging Face revision. The archived tokenizer/template are verified and used for local inference; template alignment did not improve tool reliability.
 6. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
 7. Recheck CI after any subsequent code changes. CI run `52143428223` and the full three-platform matrix `52143428315` pass on `ba73095`. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution was needed.
 
