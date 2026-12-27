@@ -1,12 +1,16 @@
 # SwordCLI preview release readiness
 
-**Review date:** 2026-12-27  
-**Branch:** `feat/swordcli-defensive-engineering`  
-**Reviewed code commit:** `ba73095`; reports include the local model and package verification below
+**Review date:** 2026-12-28
+**Branch:** `feat/swordcli-defensive-engineering`
+**Reviewed branch head:** `065726dbd4e222bf0eda02c27e73f307b11fd157` (the latest commit adds V7 provenance metadata; runtime source was last changed and validated at `ba73095`)
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
+
+## Current worktree validation (2026-12-28)
+
+On the current source tree before this report-only update: `npm test` passed 617/618 tests (one skipped); the SwordCLI server Vitest suite passed 517/518 (one skipped); `node --test sword-server/test/*.test.js` passed 3/3; the V7 archive verifier tests passed 23/23; evaluation scorer tests passed 20/20; and `npm run eval:defensive-source` completed. `npm audit --omit=dev` and `npm audit --prefix swordcli` each reported zero vulnerabilities. CI run [52148607896](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52148607896) and Platform Compatibility run [52148607936](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52148607936) passed at `065726d`, including Windows, Linux and macOS lifecycle coverage. The remaining untracked vendor lockfile was not part of these checks or changes.
 
 ## Existing public preview
 
@@ -20,7 +24,7 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
 | Targeted read routing and execution ledger | Pass | Previous focused suite: 44 passed. Latest `test/secret-redaction.test.js`: 5 passed, including twelve varied prompt/role/exfiltration/tool directives and five benign evidence/documentation strings. It exposed and fixed false removal of an ordinary sentence about executing a command. Root suite includes these cases. This heuristic still cannot guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass | `node --test test/cli-tools.test.js test/agent.test.js`: 23 passed, 0 failed at the time of that focused run. Full root suite also passed after the change. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. |
-| Windows/Linux/macOS platform workflow | Pass | CI run `52143428223` and Platform Compatibility run `52143428315` passed on code head `ba73095`. All Windows, Linux and macOS jobs passed, including installer clean install, offline launch, upgrade preservation and uninstall. The test run also caught and fixed mixed path separators in the new launcher tests and replaced random server test ports with OS-assigned ephemeral ports. Earlier green runs are listed in the workflow history. |
+| Windows/Linux/macOS platform workflow | Pass | Latest CI run `52148607896` and Platform Compatibility run `52148607936` passed on branch head `065726d`. Windows, Linux and macOS all passed tests, builds, smoke tests, and installer clean install, offline launch, upgrade preservation and uninstall. The same workflow coverage had also passed on code head `ba73095` (`52143428223` / `52143428315`) and documentation head `ce9155f` (`52145900317` / `52145900430`). |
 | Companion Windows skill loading | Pass | The Windows job in run `52097700174` passed after fixing `HOME`/`USERPROFILE` selection and CRLF frontmatter handling. The focused local test file passed 5/5. |
 | V7 archive identity | Pass as recorded | See [`v7-manifest.json`](training/ethics-footprint-optimized-sft/v7-manifest.json): archive SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`; adapter weights SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`; base identity `Qwen/Qwen2.5-1.5B-Instruct`. The manifest pins the local base revision and converter. |
 | Installer lifecycle | Pass on Windows, Linux and macOS | Platform Compatibility run `52143428315` passed clean install, offline CLI launch, upgrade preservation and uninstall on all three operating systems at `ba73095`. The separate Linux x86-64 local lifecycle run passed as well. |
