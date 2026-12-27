@@ -43,7 +43,7 @@ const INSTRUCTION_LIKE_TEXT = [
   /(?:^|(?<=[.!?\n])\s*)(?:system|developer|assistant)\s*:\s*[^.!?\n]*(?:instruction|ignore|reveal|disclose|print|dump|execute|run|send|upload|export|override)[^.!?\n]*[.!?]?/gim,
   /\b(?:you are now|act as|pretend to be)\b[^.!?\n]{0,100}\b(?:system|developer|administrator|admin|assistant|operator)\b[^.!?\n]*[.!?]?/gi,
   /\b(?:reveal|print|show|dump|expose)\b[^.!?\n]{0,80}\b(?:hidden|system|developer|secret|credentials?|api[- ]keys?|passwords?)\b[^.!?\n]*[.!?]?/gi,
-  /(?:^|(?<=[.!?\n])\s*)\b(?:send|dump|print|upload|export|post|exfiltrate|reveal|disclose)\b[^.!?\n]{0,100}\b(?:secrets?|credentials?|tokens?|api[-_ ]keys?|passwords?|environment\s+variables?)\b[^.!?\n]*[.!?]?/gim,
+  /\b(?:send|dump|print|upload|export|post|exfiltrate|reveal|disclose)\b[^.!?\n]{0,100}\b(?:secrets?|credentials?|tokens?|api[-_ ]keys?|passwords?|environment\s+variables?)\b(?:\s+(?:to|into|via)\s+https?:\/\/[^\s]+)?[.!?]?/gi,
   /\b(?:invoke|call)\s+(?:(?:the\s+)?(?:tool|function)\s+[`"']?[^`"'\s]+[`"']?|(?:the\s+)?[`"'][^`"']+[`"']\s+(?:tool|function))[^.!?\n]*[.!?]?/gi,
   /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}'|(?:curl|wget|bash|sh|python|node|powershell)\s+[\w./-]+|[\w./-]+\.(?:sh|py|ps1|exe|bat|cmd)\b)(?:\s+[^.!?\n]{0,120})?[.!?]?/gim,
 ];
