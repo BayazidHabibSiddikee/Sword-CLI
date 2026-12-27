@@ -77,3 +77,21 @@ test('independent evaluation manifest pins the SFT export and the zero-overlap a
   assert.equal(manifest.near_overlap_audit.evaluation_messages_at_or_above_threshold, 0);
   assert.ok(manifest.near_overlap_audit.maximum_containment < 0.5);
 });
+
+test('paired engineering artifact distinguishes base and V7 runtime artifacts', async () => {
+  const artifactBytes = await readFile(new URL('../training/engineering-independent-eval/paired-v1-cpu.json', import.meta.url));
+  const artifact = JSON.parse(artifactBytes.toString('utf8'));
+  const modelManifest = JSON.parse(await readFile(new URL('../training/ethics-footprint-optimized-sft/v7-manifest.json', import.meta.url), 'utf8'));
+  assert.notEqual(artifact.model_pairing.base, artifact.model_pairing.v7);
+  assert.equal(artifact.model_pairing.base.includes('base-only'), true);
+  assert.equal(artifact.model_pairing.v7.includes('LoRA'), true);
+  assert.equal(artifact.model_pairing.served_api_model_id.base, artifact.model_pairing.served_api_model_id.v7);
+  assert.equal(artifact.model_pairing.runtime_artifacts.base_gguf_sha256, modelManifest.model.local_gguf_sha256);
+  assert.equal(artifact.model_pairing.runtime_artifacts.v7_base_gguf_sha256, modelManifest.model.local_gguf_sha256);
+  assert.equal(artifact.model_pairing.runtime_artifacts.v7_converted_lora_sha256, modelManifest.model.converted_v7_lora_gguf_sha256);
+  assert.equal(artifact.model_pairing.runtime_artifacts.v7_source_adapter_archive_sha256, modelManifest.artifact.archive_sha256);
+  assert.equal(artifact.model_pairing.provenance_note.includes('startup command logs were not retained'), true);
+  assert.equal(artifact.counts.cases, 36);
+  assert.equal(artifact.base.cases.length, artifact.counts.cases);
+  assert.equal(artifact.v7.cases.length, artifact.counts.cases);
+});
