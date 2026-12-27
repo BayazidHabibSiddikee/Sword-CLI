@@ -1,0 +1,3 @@
+# This SFT export is hash-pinned model provenance data. Keep its bytes stable
+# across Windows checkouts instead of applying CRLF conversion.
+data/ethics-footprint-skill-sft.jsonl -text
