@@ -19,6 +19,11 @@ GGUF_FILE = "qwen2.5-1.5b-instruct-q4_k_m.gguf"
 LLAMA_CPP_REVISION = "a08d6ab729313aececdd998b2c803edce9600b87"
 ARCHIVE_SHA256 = "81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8"
 WEIGHTS_SHA256 = "0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb"
+TRAINING_ASSET_HASHES = {
+    "tokenizer.json": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+    "tokenizer_config.json": "1cc816812993bff176eb4f7495433b736f06fba9b6e7b05cac7b4a1780650c95",
+    "chat_template.jinja": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+}
 
 
 def sha256(path: Path) -> str:
@@ -66,6 +71,16 @@ def install(archive_path: Path, destination: Path) -> dict:
                 raise ValueError(f"Expected exactly one root {name}")
             with archive.open(roots[0]) as src, (adapter_dir / name).open("wb") as dst:
                 shutil.copyfileobj(src, dst)
+        training_assets = {}
+        for name, expected_hash in TRAINING_ASSET_HASHES.items():
+            if name not in archive.namelist():
+                raise ValueError(f"V7 archive is missing its training tokenizer asset: {name}")
+            data = archive.read(name)
+            digest = hashlib.sha256(data).hexdigest()
+            if digest != expected_hash:
+                raise ValueError(f"V7 training tokenizer asset SHA-256 mismatch for {name}")
+            (adapter_dir / name).write_bytes(data)
+            training_assets[name] = digest
     if sha256(adapter_dir / "adapter_model.safetensors") != WEIGHTS_SHA256:
         raise ValueError("Extracted V7 adapter weights failed SHA-256 verification")
     config = json.loads((adapter_dir / "adapter_config.json").read_text())
@@ -101,6 +116,7 @@ def install(archive_path: Path, destination: Path) -> dict:
         "base_gguf_sha256": sha256(model_path), "adapter_archive_sha256": ARCHIVE_SHA256,
         "adapter_weights_sha256": WEIGHTS_SHA256, "converted_lora_gguf": str(lora_gguf.resolve()),
         "converted_lora_sha256": sha256(lora_gguf), "llama_cpp_converter_revision": LLAMA_CPP_REVISION,
+        "training_tokenizer_assets_sha256": training_assets,
         "offline_after_install": True,
     }
     (destination / "install-manifest.json").write_text(json.dumps(metadata, indent=2) + "\n")

@@ -37,10 +37,17 @@ configuration, training metadata, and pinned Hugging Face commits for local
 reproduction. The Kaggle adapter configuration names a Kaggle model
 path, not a commit SHA; therefore the training-time base revision cannot be
 claimed as exactly reproducible from the adapter metadata alone.
-The training notebook uses the tokenizer's `apply_chat_template` with tool
-schemas, while local inference uses the GGUF's llama.cpp Jinja template. The
-training tokenizer snapshot is not preserved, so exact template equivalence is
-unverified and should be resolved in a future reproducibility plan.
+The verified V7 archive contains the training `tokenizer.json`,
+`tokenizer_config.json` and `chat_template.jinja`; their hashes are recorded in
+`v7-manifest.json`. The saved training template matches the pinned base
+tokenizer config. The parsed vocabulary and merge rules also match after JSON
+normalization, and representative token IDs match. The default GGUF runtime
+template differs in the literal tool-call JSON example and a trailing newline.
+The local V7 launcher now uses the archived training template for both base and
+adapter inference. On the fixed 100-case tool-argument comparison this changed
+the V7 call rate from 8% to 9% and exact-argument accuracy stayed at 0%; it did
+not improve measured tool reliability. The adapter config still does not pin
+the training-time base revision.
 
 Verify the archive before installation:
 

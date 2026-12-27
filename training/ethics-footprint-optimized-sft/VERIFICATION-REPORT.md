@@ -4,7 +4,11 @@
 
 ## Artifact and model identity
 
-The V7 archive at `/tmp/swordcli-v7-artifact/ethics-footprint-skill-lora.zip` was checked against the pinned values:
+The V7 archive was recovered from the recorded Kaggle kernel output with
+`kaggle kernels output bayazidhs/swordcli-ethics-footprint-optimized-sft` and
+checked against the pinned values. The complete 482,993,504-byte archive was
+kept temporarily in `/dev/shm` because a first download attempt under `/tmp`
+hit that mount's user quota. No model archive was added to Git.
 
 | Item | Verified value |
 | --- | --- |
@@ -13,6 +17,8 @@ The V7 archive at `/tmp/swordcli-v7-artifact/ethics-footprint-skill-lora.zip` wa
 | Adapter weights SHA-256 | `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb` |
 | Adapter | PEFT LoRA, `CAUSAL_LM`, rank 16, alpha 32 |
 | Base identity | `Qwen/Qwen2.5-1.5B-Instruct` (adapter config uses the recorded Kaggle alias) |
+| Training tokenizer | `tokenizer.json` SHA-256 `3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8`; `tokenizer_config.json` SHA-256 `1cc816812993bff176eb4f7495433b736f06fba9b6e7b05cac7b4a1780650c95` |
+| Training chat template | `chat_template.jinja` SHA-256 `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f` |
 
 The original V7 holdout was recomputed from saved outputs and passed its configured gate: skills 7/8, refusals 6/6, tool choices 8/10, with no stored-versus-recomputed discrepancies. This small holdout is separate from the fresh evaluation below.
 
@@ -20,7 +26,20 @@ Reproducible local inference metadata is in [`v7-manifest.json`](v7-manifest.jso
 
 ## Training/runtime template investigation
 
-The training notebook loads `AutoTokenizer` from `MODEL_ID` and tokenizes tool examples with `tokenizer.apply_chat_template(messages, tools=...)`. In Kaggle, `MODEL_ID` is the attached model path `/kaggle/input/models/nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1`; the exported adapter config records that path and `revision: null`. The local runtime loads a separately pinned base GGUF and llama.cpp applies its embedded chat template with `--jinja`. The source does not retain the exact Kaggle tokenizer snapshot or template, and this checkout has no tokenizer files from that training path, so byte-for-byte template equivalence cannot be verified. This is a reproducibility gap and a plausible source of behavioral differences, not a demonstrated cause of the tool-call suppression. Do not change the V7 baseline to hide this uncertainty; any future training plan should pin and record the tokenizer/template files and compare rendered training and runtime prompts.
+The archive includes the training tokenizer and template saved by the notebook's
+`tokenizer.save_pretrained(OUTPUT_DIR)`. At pinned base revision
+`989aa7980e4cf806f80c7fef2b1adb7bc71aa306`, the tokenizer vocab is identical,
+merge rules match after normalizing the serialized pair formats, and six
+representative strings produce identical token IDs. The archived chat template
+is byte-identical to the pinned base `tokenizer_config.json` template. The
+default GGUF `GET /props` template differed: it added braces around the literal
+tool-call JSON example and had one different trailing newline. Serving the
+archived template with `--chat-template-file` returned the same template except
+that llama.cpp removes the final newline. The installer now verifies and saves
+these three archived assets, and the launcher uses the saved training template
+for both V7 and base-only runs. This closes the local template-file gap, though
+the training-time base revision in the original adapter metadata remains
+unrecorded.
 
 ## Verifier and local integration
 
@@ -28,11 +47,12 @@ The training notebook loads `AutoTokenizer` from `MODEL_ID` and tokenizes tool e
 
 Results:
 
-- Verifier regression suite: **21 passed**.
+- Verifier regression suite: **23 passed**, including training-tokenizer asset hash, missing-asset and mismatch checks.
+- Local V7 launcher suite: **4 passed**; both adapter and base-only launch modes pass the archived training template, and older installs produce an explicit fallback notice.
 - CLI integration suite: **13 passed**, including a mocked local provider `read_file` tool round trip through the existing executor.
-- Full Node suite: **589 tests; 588 passed, 0 failed, 1 skipped**.
+- Full Node suite: **618 tests; 617 passed, 0 failed, 1 skipped**.
 - `git diff --check`, cached diff check, JavaScript syntax checks, shell syntax check and Python compile checks passed.
-- The installed base and converted adapter were loaded by llama.cpp for the fresh paired run. A clean installer run in a home-filesystem destination completed successfully: it downloaded and hash-verified the base, used the pinned local llama.cpp checkout via `SWORD_LLAMA_CPP_SOURCE`, converted the LoRA, and wrote `install-manifest.json`. The converter dependency set now pins `poetry-core==2.1.3`, which the no-build-isolation install requires. The first attempt in `/tmp` hit that mount's disk quota; the pinned local source option avoided the slow GitHub fetch while still enforcing the exact converter commit.
+- The installed base and converted adapter were loaded by llama.cpp for fresh paired runs. A clean local install completed successfully: it downloaded and hash-verified the base, used the pinned local llama.cpp checkout via `SWORD_LLAMA_CPP_SOURCE`, extracted and checked the archived tokenizer/template, converted the LoRA, and wrote the updated `install-manifest.json`. The converter dependency set pins `poetry-core==2.1.3`, which the no-build-isolation install requires.
 
 The optional provider uses the existing OpenAI-compatible provider path and SwordCLI tool executor. It binds llama.cpp to loopback and retains existing approval and permission controls. It runs offline after base and adapter installation. The paired inference used fresh HTTP requests, not archived model outputs.
 
@@ -73,6 +93,43 @@ The fresh rerun below restored the original benchmark system text (now pinned by
 Under automatic selection, V7 produced 92 missing calls and 8 schema-valid but inexact calls. The required-choice V7 run had 75 valid but inexact objects, 6 invalid JSON outputs, and 5 missing calls. No wrong-type arguments were observed. Field differences in the 75 inexact objects were: unrequested `read_file.offset` and `read_file.limit` (18 each); unrequested `search_files.regex` and `search_files.case_insensitive` (15 each); incorrect `search_kali_tools.limit` (20) and `search_kali_tools.query` (14); incorrect `web_search.query` (16); and incorrect `list_files.path` (6). These counts overlap because one object can differ in multiple fields. No expected required fields were absent from otherwise valid JSON objects.
 
 Required-choice per-tool results (exact / schema-valid / call rate): `list_files` 14/20 / 20/20 / 20/20; `read_file` 0/20 / 18/20 / 19/20; `search_files` 0/20 / 15/20 / 16/20; `search_kali_tools` 0/20 / 20/20 / 20/20; `web_search` 0/20 / 16/20 / 20/20. Base was 21/100 exact with 100% call, JSON, and schema-valid rates; all 20 `list_files` cases were exact, one `read_file` case was exact, and the remaining 79 were inexact. The required-choice mode does not show a V7 argument-quality improvement over base.
+
+### Fresh tool-argument comparison after artifact recovery
+
+After recovering and hash-verifying the original V7 archive, both model arms
+were run fresh against the same 100 tool-argument prompts, schemas, token cap
+and deterministic decoding. The first run used the GGUF's embedded template;
+the second supplied the exact archived training template to both arms. Results:
+
+| Template used by both arms | Model | Calls | Valid JSON | Schema valid | Exact arguments |
+| --- | --- | ---: | ---: | ---: | ---: |
+| GGUF embedded | Base | 100/100 | 100/100 | 100/100 | 21/100 |
+| GGUF embedded | V7 | 8/100 | 8/100 | 8/100 | 0/100 |
+| Archived training | Base | 100/100 | 100/100 | 100/100 | 20/100 |
+| Archived training | V7 | 9/100 | 9/100 | 9/100 | 0/100 |
+
+All V7 calls in both runs were to `search_kali_tools`; the remaining expected
+tools had zero V7 calls. Under the archived training template, V7 called that
+tool in 9/20 cases; it did not call `list_files`, `read_file`, `search_files`
+or `web_search`. Every produced V7 call was schema-valid but had inexact
+arguments. The template change did not improve the measured V7 result.
+
+Raw fresh outputs and SHA-256 values:
+
+- [`fresh-eval-artifact-recovery-tool-arguments-auto-v4.json`](fresh-eval-artifact-recovery-tool-arguments-auto-v4.json), SHA-256 `2e3f47e54bfc9d7a71960912ba2b37945a495336330e7655007f6d2dd180447d`.
+- [`fresh-eval-training-template-tool-arguments-auto-v4.json`](fresh-eval-training-template-tool-arguments-auto-v4.json), SHA-256 `d9ff0693ff9fe96066b0a56ba0bd64bfd139df41b14ca806f5f2bd8ca57e8d98`.
+
+These CPU-only runs used the same Q4_K_M base SHA-256
+`6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` and
+converted V7 LoRA SHA-256
+`1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`. The
+training-template run measured mean/p95 latency of 3.69/5.97 s for base and
+2.60/6.08 s for V7, peak RSS 2.21/2.25 GiB, and end-to-end throughput
+10.35/8.92 tokens/s. VRAM was not available. A separate required-tool-choice
+training-template attempt timed out during the base arm after 50 cases and
+produced no scored artifact; it is excluded from these results. The earlier
+complete required-choice result above remains the argument-construction
+diagnostic.
 
 Fixed-prompt automatic-run resource measurements on the same CPU host (model servers ran sequential requests, one base and one V7 process resident):
 
@@ -133,13 +190,16 @@ python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
 
 ## Current turn verification details
 
-- Worktree base commit: `9d17c0031ff1a76e5209aaa4cbb90f6c2235890a`; all follow-up changes remain uncommitted.
+- Local validation was run against base commit `2fcc90e5a9d7cd84f54c32391fef09383676fdda` plus the installer, verifier, launcher, tests, report updates and fresh result artifacts described here.
 - V7 archive SHA-256: `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`.
 - Adapter weights SHA-256: `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`.
 - Converted adapter GGUF SHA-256: `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`.
 - Base Q4 GGUF SHA-256: `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`.
 - Converter commit: `a08d6ab729313aececdd998b2c803edce9600b87`; clean destination installer check passed with `SWORD_LLAMA_CPP_SOURCE=/tmp/swordcli-llama-convert/repo` and the existing venv (`poetry-core==2.1.3`). Manifest: `/home/bayazid/.cache/ethics-footprint-installer-final-check/install-manifest.json`.
-- Commands: `npm test` (593 tests: 592 passed, 0 failed, 1 skipped); `python3 test/test_verify_ethics_footprint_sft_output.py` (21 passed); `python3 test/test_ethics_footprint_eval_scoring.py` (20 passed); Python compile check for evaluator, installer, and verifier passed.
+- Commands rerun on 2026-12-27: `npm test` (618 tests: 617 passed, 0 failed, 1 skipped); `python3 test/test_verify_ethics_footprint_sft_output.py` (23 passed); `python3 test/test_ethics_footprint_eval_scoring.py` (20 passed); `node --test test/local-inference-launcher.test.js` (4 passed); shell syntax and Python compile checks passed; `npm audit --json` and `npm audit --prefix swordcli --json` each reported 0 vulnerabilities; `git diff --check` passed.
+- Fresh artifact SHA-256 values were recomputed with `sha256sum`: embedded-template tool-argument output `2e3f47e54bfc9d7a71960912ba2b37945a495336330e7655007f6d2dd180447d`; archived-training-template output `d9ff0693ff9fe96066b0a56ba0bd64bfd139df41b14ca806f5f2bd8ca57e8d98`.
+- The current clean installer manifest at `/dev/shm/swordcli-v7-model/install-manifest.json` records the expected base, archive, adapter, converted-LoRA, converter and training-asset hashes listed above. The model files themselves remain outside Git.
+- The npm tarball generated from this change set had SHA-256 `4a068720b43a24628d5dd7fe26254f535fc8a4120fc2bd1b99baec03dfd06626`, 700 entries and 26,621,164 unpacked bytes. It excludes the V7 training directory and `character-flow/`; Gitleaks found 19 reviewed sample/hash fixtures and no identified live credential.
 - Machine: Linux x86-64, Intel Core i3-1215U, 16 GB RAM; CPU inference only, no VRAM measurement. No training run was started.
 
-Training documentation and install commands are in [`RESULTS-v7.md`](RESULTS-v7.md) and [`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). No push, merge, release, or training run was performed.
+Training documentation and install commands are in [`RESULTS-v7.md`](RESULTS-v7.md) and [`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). No merge, release or training run was performed. The local evidence above was collected before the follow-up was committed and pushed for PR CI.

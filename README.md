@@ -266,6 +266,10 @@ providers or SwordCLI permissions. It uses the pinned Qwen2.5-1.5B-Instruct base
 and works offline after installation. See
 [`LOCAL-INFERENCE.md`](training/ethics-footprint-optimized-sft/LOCAL-INFERENCE.md)
 and the [V7 model card](training/ethics-footprint-optimized-sft/MODEL_CARD.md).
+New local installs verify and use the chat template saved with V7 for both
+adapter and base-only runs. A fresh 100-case check showed no exact tool-argument
+improvement from template alignment; automatic V7 calls remained 9/100 and
+exact arguments 0/100.
 The independent 500-case evaluation set has 500 distinct prompt conversations
 and exact-text overlap checks against the available SFT/evaluation inputs:
 [`data/ethics-footprint-independent-eval-v2.json`](data/ethics-footprint-independent-eval-v2.json);

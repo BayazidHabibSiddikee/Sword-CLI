@@ -94,6 +94,22 @@ class VerifierRegressionTests(unittest.TestCase):
             verifier.verify(artifact, expected_archive_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
                             expected_weights_sha256="0" * 64, expected_weights_bytes=14)
 
+    def test_training_template_hash_is_enforced_and_reported(self):
+        tmp, artifact = self._make_artifact()
+        template = b"{{ training template }}"
+        with zipfile.ZipFile(artifact, "a") as archive:
+            archive.writestr("chat_template.jinja", template)
+        expected = {"chat_template.jinja": hashlib.sha256(template).hexdigest()}
+        with tmp:
+            self.assertEqual(verifier.verify_training_assets(artifact, expected), expected)
+            with self.assertRaisesRegex(ValueError, "Training asset SHA-256 mismatch"):
+                verifier.verify_training_assets(artifact, {"chat_template.jinja": "0" * 64})
+
+    def test_required_training_asset_cannot_be_missing(self):
+        tmp, artifact = self._make_artifact()
+        with tmp, self.assertRaisesRegex(ValueError, "Expected exactly one root training asset tokenizer.json, found 0"):
+            verifier.verify_training_assets(artifact, {"tokenizer.json": "0" * 64})
+
     def test_wrong_base_model_identity_fails(self):
         tmp, artifact = self._make_artifact("Qwen/Qwen2.5-7B-Instruct")
         with tmp, self.assertRaisesRegex(ValueError, "Unexpected base model identity"):

@@ -27,6 +27,7 @@ if [[ ! "$CONTEXT_SIZE" =~ ^[0-9]+$ ]] || ((CONTEXT_SIZE < 12288 || CONTEXT_SIZE
   exit 2
 fi
 MODEL="$MODEL_ROOT/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf"
+TEMPLATE="$MODEL_ROOT/adapter/chat_template.jinja"
 if [[ ! -s "$MODEL" ]]; then
   echo "Base GGUF not found: $MODEL" >&2
   exit 1
@@ -34,6 +35,11 @@ fi
 
 ARGS=(--model "$MODEL" --host 127.0.0.1 --port "$PORT" --alias ethics-footprint-v7 --jinja --ctx-size "$CONTEXT_SIZE" --temp 0 --seed 0
   --api-key "${SWORD_ETHICS_V7_API_KEY:-local}")
+if [[ -s "$TEMPLATE" ]]; then
+  ARGS+=(--chat-template-file "$TEMPLATE")
+else
+  echo "V7 training chat template is missing; using the GGUF embedded template. Reinstall V7 to reproduce its saved training prompt format." >&2
+fi
 if [[ "$BASE_ONLY" -eq 0 ]]; then
   ADAPTER="$MODEL_ROOT/adapter/ethics-footprint-v7-lora.gguf"
   if [[ ! -s "$ADAPTER" ]]; then

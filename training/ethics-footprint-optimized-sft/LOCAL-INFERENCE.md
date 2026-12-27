@@ -21,9 +21,10 @@ python3 -m venv --system-site-packages ~/.sword/venvs/ethics-footprint-v7
   scripts/install-ethics-footprint-local.py /path/to/ethics-footprint-skill-lora.zip
 ```
 
-The installer enforces the V7 archive and adapter hashes, checks the adapter's
-base identity, downloads the pinned Q4_K_M base and the small base config,
-converts the LoRA with a pinned llama.cpp converter revision, and writes
+The installer enforces the V7 archive and adapter hashes, verifies and saves
+the archived tokenizer and training chat template, checks the adapter's base
+identity, downloads the pinned Q4_K_M base and the small base config, converts
+the LoRA with a pinned llama.cpp converter revision, and writes
 `~/.sword/models/ethics-footprint-v7/install-manifest.json`. The output
 directory is reusable offline after installation. To use a preinstalled
 converter checkout, set `SWORD_LLAMA_CPP_SOURCE` to its path; the installer
@@ -38,6 +39,10 @@ scripts/run-ethics-footprint-v7-local.sh
 The launcher uses deterministic sampling (`temperature 0`, `seed 0`) and a
 16,384-token context so SwordCLI's tool schemas fit;
 the previous 8,192-token default rejected the full CLI request before inference.
+New installs pass the archived training template to llama.cpp. Base-only
+comparison mode uses the same template as V7. Older installs without that file
+continue to use the GGUF template and print a notice; reinstall V7 to restore
+training-template parity.
 Set `SWORD_ETHICS_V7_CONTEXT_SIZE` to a multiple of 1,024 from 12,288 through
 32,768 when memory limits require a different supported size. The server binds
 only to `127.0.0.1:8787`. In another terminal, point the

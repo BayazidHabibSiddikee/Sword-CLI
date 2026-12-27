@@ -18,6 +18,11 @@ EXPECTED_ARCHIVE_SHA256 = "81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79ae
 EXPECTED_WEIGHTS_SHA256 = "0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb"
 EXPECTED_WEIGHTS_BYTES = 73911112
 EXPECTED_BASE_MODEL = "Qwen/Qwen2.5-1.5B-Instruct"
+EXPECTED_TRAINING_ASSET_SHA256 = {
+    "tokenizer.json": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+    "tokenizer_config.json": "1cc816812993bff176eb4f7495433b736f06fba9b6e7b05cac7b4a1780650c95",
+    "chat_template.jinja": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+}
 ACCEPTED_BASE_IDENTITIES = {
     EXPECTED_BASE_MODEL,
     "Qwen2.5-1.5B-Instruct",
@@ -189,12 +194,28 @@ def inspect_artifact(artifact: Path) -> tuple[dict, list, int, str]:
     return adapter_config, result_rows, weight_info.file_size, weights_sha.hexdigest()
 
 
+def verify_training_assets(artifact: Path, expected_hashes: dict[str, str]) -> dict[str, str]:
+    actual_hashes = {}
+    with zipfile.ZipFile(artifact) as archive:
+        names = archive.namelist()
+        for basename, expected_hash in expected_hashes.items():
+            roots = [name for name in names if name == basename]
+            if len(roots) != 1:
+                raise ValueError(f"Expected exactly one root training asset {basename}, found {len(roots)}")
+            actual_hash = sha256_bytes(archive.read(roots[0]))
+            if actual_hash != expected_hash:
+                raise ValueError(f"Training asset SHA-256 mismatch for {basename}: expected {expected_hash}, got {actual_hash}")
+            actual_hashes[basename] = actual_hash
+    return actual_hashes
+
+
 def verify(artifact: Path, skill_eval: Path = SKILL_EVAL, tool_eval: Path = TOOL_EVAL,
            expected_archive_sha256: str = EXPECTED_ARCHIVE_SHA256,
            expected_weights_sha256: str = EXPECTED_WEIGHTS_SHA256,
            expected_base_model: str = EXPECTED_BASE_MODEL,
            allow_extra_results: bool = False,
-           expected_weights_bytes: int = EXPECTED_WEIGHTS_BYTES) -> tuple[dict, int]:
+           expected_weights_bytes: int = EXPECTED_WEIGHTS_BYTES,
+           expected_training_asset_hashes: dict[str, str] | None = None) -> tuple[dict, int]:
     artifact = artifact.resolve()
     if not artifact.is_file():
         raise FileNotFoundError(artifact)
@@ -206,6 +227,8 @@ def verify(artifact: Path, skill_eval: Path = SKILL_EVAL, tool_eval: Path = TOOL
         raise ValueError(f"Adapter SHA-256 mismatch: expected {expected_weights_sha256}, got {weight_sha}")
     if weight_bytes != expected_weights_bytes:
         raise ValueError(f"Adapter weight size mismatch: expected {expected_weights_bytes}, got {weight_bytes}")
+    training_asset_hashes = (verify_training_assets(artifact, expected_training_asset_hashes)
+                             if expected_training_asset_hashes is not None else {})
     if config.get("peft_type") != "LORA":
         raise ValueError(f"Unexpected PEFT adapter type: {config.get('peft_type')}")
     if config.get("task_type") != "CAUSAL_LM":
@@ -243,6 +266,7 @@ def verify(artifact: Path, skill_eval: Path = SKILL_EVAL, tool_eval: Path = TOOL
     report = {
         "artifact": str(artifact), "artifact_sha256": artifact_sha,
         "adapter_weights_bytes": weight_bytes, "adapter_weights_sha256": weight_sha,
+        "training_tokenizer_assets_sha256": training_asset_hashes,
         "base_model": base, "canonical_base_model": expected_base_model,
         "adapter_type": config["peft_type"], "holdout_scores": {
             name: {"passed": passed, "total": total, "rate": rates[name]} for name, (passed, total) in scores.items()
@@ -265,7 +289,8 @@ def main() -> int:
     args = parser.parse_args()
     report, code = verify(args.artifact, args.skill_eval, args.tool_eval,
                           args.expected_archive_sha256, args.expected_weights_sha256,
-                          allow_extra_results=args.allow_extra_results)
+                          allow_extra_results=args.allow_extra_results,
+                          expected_training_asset_hashes=EXPECTED_TRAINING_ASSET_SHA256)
     print(json.dumps(report, indent=2))
     return code
 

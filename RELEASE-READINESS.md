@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-27  
 **Branch:** `feat/swordcli-defensive-engineering`  
-**Reviewed code head:** `022ef1a` (this report update is documentation-only)
+**Reviewed code head:** `2fcc90e` plus the uncommitted V7 verification follow-up in this worktree
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -16,7 +16,7 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 
 | Area | Result | Evidence and limits |
 | --- | --- | --- |
-| Root CLI suite | Pass | `npm test`: 616 tests, 615 passed, 0 failed, 1 skipped. Linux x86-64 run after adding the scripted defensive environment pipeline fixture. |
+| Root CLI suite | Pass | `npm test`: 618 tests, 617 passed, 0 failed, 1 skipped. Linux x86-64 run after adding the scripted defensive environment pipeline fixture. |
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
 | Targeted read routing and execution ledger | Pass | Previous focused suite: 44 passed. Latest `test/secret-redaction.test.js`: 5 passed, including twelve varied prompt/role/exfiltration/tool directives and five benign evidence/documentation strings. It exposed and fixed false removal of an ordinary sentence about executing a command. Root suite includes these cases. This heuristic still cannot guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass | `node --test test/cli-tools.test.js test/agent.test.js`: 23 passed, 0 failed at the time of that focused run. Full root suite also passed after the change. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. |
@@ -28,12 +28,12 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 | Standalone Sword server shell tests | Pass | `node --test sword-server/test/*.test.js`: 3 passed, 0 failed on Linux. The suite now exercises the native host-shell path; Windows behavior still requires the platform workflow. |
 | Defensive source scanner fixtures | Pass, limited scope | `node scripts/defensive-source-evaluation.mjs`: v2 has 17 synthetic source fixtures, 10 expected findings, 10 detected, 0 missed, 0 false positives, 0 evidence failures, 0 remediation failures and 0 secret-canary leaks; dependency-tree exclusion was observed. Dataset SHA-256 `d6e9f7f2715f7227531e9992482ec858f65071bbc3dda1b086379c76da1719f6`; stored result is `reports/defensive-source-evaluation-dev-v2.json`. Dataset v1 remains unchanged at SHA-256 `bc315905d19fa838b931b62c9c2b14cb8a03e62dca16492d45e1bb2855bcec76`. This is still only a deterministic source-scanner development check, not a full defensive environment or model evaluation. |
 | Defensive environment pipeline fixture | Pass, scripted provider only | `node --test test/defensive-environment-pipeline.test.js`: one isolated scenario reads synthetic authentication logs, a misconfigured YAML file, a dependency report and a response from an injected mock HTTP transport. The production `fetchWeb`, `createTools`, schema validation, filesystem boundary, `runTurn`, result redaction and execution ledger are exercised. The scanner reports the expected debug setting; the synthetic secret and embedded directive are absent from the next provider context; read calls succeed and an unapproved write is denied. The provider response is scripted, so this does not measure model detection, reasoning, false-positive rate or remediation quality. |
-| Paired model evaluation | Available, CPU-only | [`VERIFICATION-REPORT.md`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md) records fresh base/V7 inference on the same fixed 500-case corpus and the fixed-prompt focused run. No VRAM measurement is available. |
-| Model artifacts for another fresh run | Not present in this workspace | Searched the project, Documents, Downloads, `~/.sword/models`, and the Hugging Face cache for the pinned Qwen2.5 GGUF and V7 adapter archive; neither artifact was found. Exact-name and model-name searches in connected Drive also returned no results. Existing paired outputs are historical evidence only; a new base/V7 comparison requires restoring or supplying these artifacts. No training was started. |
+| Paired model evaluation | Available, CPU-only; V7 regressed on key measures | The 500-case run and two fresh paired 100-case tool-argument runs are recorded in [`VERIFICATION-REPORT.md`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md). With the archived training template supplied to both arms, base call/schema/exact rates were 100/100, 100/100, 20/100; V7 rates were 9/100, 9/100, 0/100. VRAM was not measured. |
+| V7 archive and fresh inference artifacts | Recovered and verified | The archive was recovered from the recorded Kaggle kernel output, checked against pinned archive and adapter hashes, and used to install the pinned base/LoRA for fresh paired inference. It was kept in `/dev/shm`, not Git. Details and raw output hashes are in [`VERIFICATION-REPORT.md`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md). |
 | Engineering benchmark | Paired result, no improvement | A fresh 36-case paired run scored base 15/36 and V7 12/36 within documented numerical tolerances. JSON-valid outputs: 35/36 vs. 36/36; correct units: 35/36 vs. 36/36. Full per-case outputs are in [`paired-v1-cpu.json`](training/engineering-independent-eval/paired-v1-cpu.json); dataset and procedure are in [`engineering-independent-eval-dev-v1.json`](data/engineering-independent-eval-dev-v1.json) and [`engineering-independent-benchmark.mjs`](scripts/engineering-independent-benchmark.mjs). CPU-only, same local Q4 GGUF base with V7 LoRA applied for the V7 arm. This is a development benchmark, not a sealed set or release qualification. |
 | Dependency audit | Pass for release package; separate legacy workspace findings | Root `npm audit` and `npm audit --omit=dev`: 0 findings after removing the unused root `ffaivideo` dev dependency and updating `package-lock.json`. `npm audit --prefix swordcli`: 0 findings. The separate `character-flow` package audit reports 4 findings (1 moderate, 3 high), including its own `ffaivideo` and vulnerable `zod`; that legacy package is outside the root npm package's `files` list and is not included in the preview tarball. |
-| Package content and secret scan | Scanned, findings triaged | Previously built exact tarball has 700 entries and 26,615,249 unpacked bytes; SHA-256 `310254496ffce13f203364021b371c747df0417deb78f20b57d50ad7255c00fd`. It excludes `training/` and `character-flow/`. Its 15 Gitleaks matches were reviewed as documented samples and synthetic markers. A fresh scoped scan of the 21 files changed since `a570a62` found five matches, all in synthetic evaluation fixtures or a private-key-shaped redaction test marker; match locations were reviewed and no live credential was identified. A whole-worktree Gitleaks pass was killed for resource use. The tarball must be rebuilt and rescanned after the final candidate is settled. |
-| V7 verifier | Pass | Direct archive verification returned `artifact_integrity: verified`, pinned archive/adapter hashes, base identity, and no stored-versus-recomputed discrepancies. `test/test_verify_ethics_footprint_sft_output.py`: 21 passed. Evaluation scoring regressions: 20 passed. |
+| Package content and secret scan | Built and scanned; matches triaged | Current `npm pack` artifact in `/dev/shm` has 700 entries and 26,621,164 unpacked bytes; SHA-256 `4a068720b43a24628d5dd7fe26254f535fc8a4120fc2bd1b99baec03dfd06626`. It excludes `training/` and `character-flow/`. Gitleaks found 19 matches: 13 generic-key, 3 AWS-token, 1 Stripe-token and 2 private-key. Locations are documented sample credentials, synthetic scanner/redaction fixtures, or pinned SHA-256 integrity values; no live credential was identified. The 8 changed-file scan matches are pinned asset hashes. The whole-worktree scan was killed with exit 137 for resource use. |
+| V7 verifier | Pass | Direct archive verification returned `artifact_integrity: verified`, pinned archive/adapter hashes, base identity, training tokenizer/template hashes and no stored-versus-recomputed discrepancies. `test/test_verify_ethics_footprint_sft_output.py`: 23 passed. Evaluation scoring regressions: 20 passed. |
 
 The untracked `vendor/agent-scripts/skills/video-transcript-downloader/package-lock.json` was present in the shared worktree and was preserved; it is not part of the commits above.
 
@@ -45,13 +45,15 @@ The SwordCLI preview's npm artifact excludes the separate legacy `character-flow
 
 The independent 500-case corpus has exact-text overlap checks against available training/evaluation inputs. The private full training corpus is unavailable, so semantic non-overlap with every training example cannot be guaranteed. The corpus is not yet a separately controlled sealed release set.
 
-The training notebook uses `AutoTokenizer.apply_chat_template` with tools, but
-the V7 adapter config records a Kaggle model path with `revision: null`. Local
-inference uses the separately pinned Q4 GGUF and llama.cpp's embedded Jinja
-template (`--jinja`). The exact training tokenizer/template snapshot is absent,
-so token-for-token equivalence cannot be established. This is a reproducibility
-gap and a possible runtime difference, not proof of why V7 suppresses tool
-calls. See the verification report for the source-level comparison.
+The recovered archive includes the tokenizer and chat template saved by the V7
+training notebook. The tokenizer vocabulary and normalized merge rules match a
+pinned base snapshot, and six representative strings produced identical token
+IDs. New local installs verify and use the archived template for both base and
+V7 inference. However, `adapter_config.json` does not record the exact
+training-time base revision, and the archived template did not improve V7
+automatic tool-call or exact-argument results. This leaves a base-revision
+reproducibility gap; it is not evidence that template mismatch caused the
+reliability failures.
 
 ## Engineering benchmark results
 
@@ -103,7 +105,7 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 2. Expand the defensive evaluation into the isolated environment specified for release: synthetic logs, misconfiguration fixtures, mock services and sample dependency reports, with model-backed and runtime measurements. A new scripted-provider pipeline test exercises these fixture types through real file tools and a mock HTTP transport, but it is one scenario and does not measure model detection, false positives or remediation quality. The 17-case scanner suite remains deterministic scanner-only evidence, not a full environment evaluation.
 3. Broaden actual local-provider untrusted-document evaluation beyond one synthetic incident fixture. Unit and mocked-pipeline regressions now cover varied directives and benign text, but they do not establish model resistance to varied injection wording or characterize model-visible evidence loss across documents.
 4. Establish distinct development and sealed evaluation corpora with custody/overlap checks against the available training data. The private corpus is unavailable; current overlap checking is text-based.
-5. Close the training/runtime template gap by recovering or documenting the exact V7 training tokenizer/template snapshot and comparing rendered training and local inference prompts. The original Kaggle model path has no pinned revision in `adapter_config.json`.
+5. Record or recover the exact V7 training-time base revision. The archived tokenizer/template are now verified and used for local inference, but the original Kaggle model path has no pinned revision in `adapter_config.json`; template alignment did not improve tool reliability.
 6. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
 7. Recheck CI after any subsequent code changes. CI run `52125860428` and the full three-platform matrix `52125860364` pass on `93b81ec`. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution was needed.
 
