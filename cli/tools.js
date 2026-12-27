@@ -70,6 +70,60 @@ export const toolDefinitions = [
   definition('character_task_remove', 'Remove a task from a character\'s queue.', { character_name: { type: 'string' }, task_id: { type: 'string' } }, ['character_name', 'task_id']),
   definition('character_task_process', 'Process a character\'s task queue using the provided executor. Runs pending tasks respecting priority and dependencies.', { character_name: { type: 'string' }, max_concurrent: { type: 'integer', minimum: 1, maximum: 10, default: 1 } }, ['character_name']),
 ];
+
+const TOOL_DEFINITIONS_BY_NAME = new Map(toolDefinitions.map(tool => [tool.function.name, tool.function.parameters]));
+
+/** Validate model supplied values against the same schema shown to the provider.
+ * This is deliberately validation-only: optional defaults are not filled and
+ * values are never coerced, so paths and other user-supplied strings stay exact.
+ */
+export function validateToolArguments(name, args, definitions = TOOL_DEFINITIONS_BY_NAME) {
+  const schema = definitions instanceof Map ? definitions.get(name) : definitions?.[name];
+  if (!schema) return args;
+  const validateObject = (value, spec, label) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Invalid ${name} arguments: ${label} must be an object`);
+    for (const required of spec.required ?? []) {
+      if (!Object.hasOwn(value, required)) throw new Error(`Invalid ${name} arguments: missing ${label}.${required}`);
+    }
+    const properties = spec.properties ?? {};
+    for (const [key, item] of Object.entries(value)) {
+      const property = properties[key];
+      if (!property) {
+        if (spec.additionalProperties === false) throw new Error(`Invalid ${name} arguments: unexpected ${label}.${key}`);
+        continue;
+      }
+      visit(item, property, `${label}.${key}`);
+    }
+  };
+  const visit = (value, spec, label) => {
+    if (!spec || typeof spec !== 'object') return;
+    const type = spec.type;
+    const valid = type === undefined || (type === 'string' && typeof value === 'string')
+      || (type === 'integer' && Number.isInteger(value))
+      || (type === 'number' && typeof value === 'number' && Number.isFinite(value))
+      || (type === 'boolean' && typeof value === 'boolean')
+      || (type === 'array' && Array.isArray(value))
+      || (type === 'object' && value !== null && typeof value === 'object' && !Array.isArray(value));
+    if (!valid) throw new Error(`Invalid ${name} arguments: ${label} must be ${type}`);
+    if (spec.enum && !spec.enum.some(item => Object.is(item, value))) {
+      throw new Error(`Invalid ${name} arguments: ${label} is not an allowed value`);
+    }
+    if (typeof value === 'string') {
+      if (spec.minLength !== undefined && value.length < spec.minLength) throw new Error(`Invalid ${name} arguments: ${label} is too short`);
+      if (spec.maxLength !== undefined && value.length > spec.maxLength) throw new Error(`Invalid ${name} arguments: ${label} is too long`);
+      if (spec.pattern && !new RegExp(spec.pattern).test(value)) throw new Error(`Invalid ${name} arguments: ${label} has an invalid format`);
+    }
+    if (typeof value === 'number') {
+      if (spec.minimum !== undefined && value < spec.minimum) throw new Error(`Invalid ${name} arguments: ${label} is below minimum`);
+      if (spec.maximum !== undefined && value > spec.maximum) throw new Error(`Invalid ${name} arguments: ${label} is above maximum`);
+    }
+    if (Array.isArray(value) && spec.items) value.forEach((item, index) => visit(item, spec.items, `${label}[${index}]`));
+    if (type === 'object' && spec.properties) validateObject(value, spec, label);
+  };
+  validateObject(args, schema, 'arguments');
+  return args;
+}
+
 function text(value, label, empty = false) {
   if (typeof value !== 'string' || (!empty && !value.length) || value.length > LIMIT || value.includes('\0')) throw new Error(`Invalid ${label}`);
   return value;
@@ -363,6 +417,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   const run = async (name, input) => {
     signal?.throwIfAborted();
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid tool arguments');
+    validateToolArguments(name, input);
     const args = structuredClone(input);
     if (name === 'list_files') return { files: await files(args.path ?? '.'), limit: 500 };
     if (name === 'read_file') {

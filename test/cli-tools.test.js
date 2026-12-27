@@ -3,13 +3,33 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile, readFile, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createTools } from '../cli/tools.js';
+import { createTools, validateToolArguments } from '../cli/tools.js';
 
 async function fixture(t, approve) {
   const cwd = await mkdtemp(join(tmpdir(), 'flow-tools-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   return { cwd, execute: createTools({ cwd, approve, timeout: 1000 }) };
 }
+test('tool argument validation rejects unknown fields and types without coercing values or adding defaults', () => {
+  const args = { path: './exact-name.txt', offset: 0 };
+  assert.equal(validateToolArguments('read_file', args), args);
+  assert.deepEqual(args, { path: './exact-name.txt', offset: 0 });
+  assert.doesNotThrow(() => validateToolArguments('read_file', { path: 'report.txt' }));
+  assert.throws(() => validateToolArguments('read_file', { path: 'report.txt', unexpected: true }), /unexpected/);
+  assert.throws(() => validateToolArguments('read_file', { path: 'report.txt', offset: '0' }), /must be integer/);
+  assert.throws(() => validateToolArguments('search_files', { query: 'x', regex: 'false' }), /must be boolean/);
+  assert.throws(() => validateToolArguments('run_command', { command: 'node', args: ['--version', 4] }), /must be string/);
+  assert.throws(() => validateToolArguments('export_character', { name: 'A', format: 'yaml' }), /not an allowed value/);
+});
+
+test('runtime rejects extra fields before permission prompts or tool effects', async t => {
+  let approvals = 0;
+  const { cwd, execute } = await fixture(t, async () => { approvals++; return true; });
+  await assert.rejects(execute('write_file', { path: 'created.txt', content: 'x', extra: 'no' }), /unexpected/);
+  assert.equal(approvals, 0);
+  await assert.rejects(readFile(join(cwd, 'created.txt')));
+});
+
 test('read, list and literal search work with project files', async t => {
   const { cwd, execute } = await fixture(t);
   await writeFile(join(cwd, 'hello.txt'), 'hello\nworld');

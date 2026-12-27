@@ -42,8 +42,6 @@ test('engineering CLI archive contains and loads its selected skill resources', 
     const loaded = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', script], { cwd: temp, env, encoding: 'utf8' }));
     assert.equal(loaded.skill.loaded, true);
     assert.match(loaded.resource.content, /Second-order control loop/);
-    const executable = join(temp, 'sword-engineering');
-    symlinkSync(join(temp, 'package', 'cli', 'flow.js'), executable);
     let system = '';
     const server = createServer(async (req, res) => {
       let body = '';
@@ -56,7 +54,9 @@ test('engineering CLI archive contains and loads its selected skill resources', 
     server.listen(0, '127.0.0.1');
     await once(server, 'listening');
     try {
-      const child = spawn(executable, ['--local', '--mode', 'robotics', '--prompt', 'robotics PID', '--json'], {
+      // npm's Windows shim launches node with this same package entry point;
+      // an extensionless POSIX symlink is not a runnable Windows executable.
+      const child = spawn(process.execPath, [join(temp, 'package', 'cli', 'flow.js'), '--local', '--mode', 'robotics', '--prompt', 'robotics PID', '--json'], {
         cwd: temp, env: { ...env, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'test' },
       });
       let stdout = '', stderr = '';
