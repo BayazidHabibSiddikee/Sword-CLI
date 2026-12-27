@@ -16,7 +16,8 @@ test('engineering CLI archive contains and loads its selected skill resources', 
     execFileSync(process.execPath, [join(root, 'scripts', 'build-engineering-app.mjs'), temp]);
     const archive = readdirSync(temp).find(name => /^sword-engineering-cli-.*\.tgz$/.test(name));
     assert.ok(archive);
-    const paths = execFileSync('tar', ['-tzf', join(temp, archive)], { encoding: 'utf8' }).trim().split('\n');
+    const paths = execFileSync('tar', ['-tzf', join(temp, archive)], { encoding: 'utf8' })
+      .trim().split(/\r?\n/).map(path => path.replaceAll('\\', '/'));
     const bundled = paths.filter(path => /^package\/cli\/skills\/[^/]+\/SKILL\.md$/.test(path))
       .map(path => path.split('/')[3]).sort();
     assert.deepEqual(bundled, [...engineeringSkills, 'sword-tool-guide'].sort());
@@ -79,7 +80,8 @@ test('defensive CLI archive includes the Kali defensive toolkit and excludes eng
     execFileSync(process.execPath, [join(root, 'scripts', 'build-engineering-app.mjs'), '--defensive', temp]);
     const archive = readdirSync(temp).find(name => /^sword-defensive-cli-.*\.tgz$/.test(name));
     assert.ok(archive);
-    const paths = execFileSync('tar', ['-tzf', join(temp, archive)], { encoding: 'utf8' }).trim().split('\n');
+    const paths = execFileSync('tar', ['-tzf', join(temp, archive)], { encoding: 'utf8' })
+      .trim().split(/\r?\n/).map(path => path.replaceAll('\\', '/'));
     assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/catalog.json'));
     assert.ok(paths.includes('package/cli/skills/defensive-environment-review/SKILL.md'));

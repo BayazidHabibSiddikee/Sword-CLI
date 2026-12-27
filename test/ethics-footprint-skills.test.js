@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { sep } from 'node:path';
 import { readFileSync } from 'node:fs';
 import { discoverSkills, loadSkill, filterSkillsForMode, constrainLoadSkillSchema } from '../cli/externalSkills.js';
 import { rankSkills } from '../cli/skills/store.js';
@@ -9,7 +10,8 @@ const suite = JSON.parse(readFileSync(new URL('../data/ethics-footprint-skill-ev
 
 test('Ethics Footprint library is discoverable and loaded imported skills inherit the defensive boundary', async () => {
   const skills = await discoverSkills();
-  const library = skills.filter(skill => skill.fullPath.includes('/ethics-footprint/library/'));
+  const librarySuffix = ['ethics-footprint', 'library'].join(sep) + sep;
+  const library = skills.filter(skill => skill.fullPath.includes(librarySuffix));
   assert.ok(library.length >= 350, `expected at least 350 imported references, found ${library.length}`);
   for (const name of ['ethics-footprint', 'ethics-footprint-spiderfoot', 'analyzing-indicators-of-compromise',
     'apk-reverse-reference', 'ruview-verify', 'strix-appsec-planning']) {

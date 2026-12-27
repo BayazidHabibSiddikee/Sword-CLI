@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rename, lstat, realpath } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, rename, rm, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
@@ -370,6 +370,7 @@ async function sessionPath(cwd, name) {
 
 /** Session format version. v1 = { cwd, messages }; v2 adds version + savedAt. */
 export const SESSION_VERSION = 2;
+const sessionSaveQueues = new Map();
 
 export async function loadSession(cwd, name) {
   const file = await sessionPath(cwd, name);
@@ -389,7 +390,20 @@ export async function loadSession(cwd, name) {
 export async function saveSession(cwd, name, messages) {
   const file = await sessionPath(cwd, name);
   await mkdir(join(cwd, '.sword'), { recursive: true, mode: 0o700 });
-  const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
-  await writeFile(temp, JSON.stringify({ version: SESSION_VERSION, cwd, savedAt: new Date().toISOString(), messages }), { mode: 0o600 });
-  await rename(temp, file);
+  const previous = sessionSaveQueues.get(file) || Promise.resolve();
+  const current = previous.catch(() => {}).then(async () => {
+    const temp = `${file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+    try {
+      await writeFile(temp, JSON.stringify({ version: SESSION_VERSION, cwd, savedAt: new Date().toISOString(), messages }), { mode: 0o600 });
+      // Windows cannot consistently replace an existing file with rename. The
+      // per-path queue prevents concurrent saves from racing through this step.
+      if (process.platform === 'win32') await rm(file, { force: true });
+      await rename(temp, file);
+    } finally {
+      await rm(temp, { force: true }).catch(() => {});
+    }
+  });
+  sessionSaveQueues.set(file, current);
+  try { await current; }
+  finally { if (sessionSaveQueues.get(file) === current) sessionSaveQueues.delete(file); }
 }

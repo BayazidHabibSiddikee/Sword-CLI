@@ -14,7 +14,8 @@ test('npm package excludes local runtime data and nested installed dependencies'
     const result = JSON.parse(execFileSync(npm.command, npm.args, {
       cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
     }))[0];
-    const paths = execFileSync('tar', ['-tzf', join(destination, result.filename)], { encoding: 'utf8' }).trim().split('\n');
+    const paths = execFileSync('tar', ['-tzf', join(destination, result.filename)], { encoding: 'utf8' })
+      .trim().split(/\r?\n/).map(path => path.replaceAll('\\', '/'));
     assert.ok(paths.includes('package/cli/flow.js'));
     assert.ok(paths.includes('package/cli/skills/mechatronics-robotics-engineering-suite/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/SKILL.md'));

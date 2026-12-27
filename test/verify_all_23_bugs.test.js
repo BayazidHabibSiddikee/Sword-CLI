@@ -115,13 +115,17 @@ test('BUG-15: removeServer in cli/mcpManage.js returns false on missing server',
 // BUG-16: Atomic session save unique temp file
 test('BUG-16: saveSession uses unique temp file without flag wx collision', async () => {
   const { saveSession, loadSession } = await import('../cli/agent.js');
-  const name = `test_session_${Date.now()}`;
-  await Promise.all([
-    saveSession(ROOT, name, [{ role: 'user', content: 'test1' }]),
-    saveSession(ROOT, name, [{ role: 'user', content: 'test2' }])
-  ]);
-  const msgs = await loadSession(ROOT, name);
-  assert.ok(Array.isArray(msgs));
+  const name = `test_session_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  try {
+    await Promise.all([
+      saveSession(ROOT, name, [{ role: 'user', content: 'test1' }]),
+      saveSession(ROOT, name, [{ role: 'user', content: 'test2' }])
+    ]);
+    const msgs = await loadSession(ROOT, name);
+    assert.ok(Array.isArray(msgs));
+  } finally {
+    rmSync(join(ROOT, '.sword', `${name}.json`), { force: true });
+  }
 });
 
 // BUG-17: ctrlCArmed auto-disarms
