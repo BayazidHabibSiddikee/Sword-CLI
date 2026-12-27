@@ -56,7 +56,7 @@ jobs:
 
       - name: Install media runtimes (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg espeak
+        run: brew install ffmpeg espeak-ng
         continue-on-error: true
 
       - name: Root CLI tests
