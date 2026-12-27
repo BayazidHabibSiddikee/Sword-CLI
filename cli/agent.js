@@ -44,11 +44,23 @@ function hasExplicitRouteIntent(text) {
 }
 
 function explicitReadPath(text) {
-  const match = text.match(/\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i)
-    ?? text.match(/\b(?:read|open|inspect)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i);
-  const quoted = match?.[1] ?? match?.[2] ?? match?.[3];
-  const path = typeof quoted === 'string' ? quoted : (match?.[4]?.replace(/[.!?]+$/, '') ?? null);
-  return path && !new Set(['the', 'this', 'that', 'a', 'an', 'it']).has(path.toLowerCase()) ? path : null;
+  const matches = [
+    text.match(/\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
+    text.match(/\b(?:read|open|inspect)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
+  ];
+  for (const match of matches) {
+    const quoted = match?.[1] ?? match?.[2] ?? match?.[3];
+    const path = typeof quoted === 'string' ? quoted : (match?.[4]?.replace(/[.!?]+$/, '') ?? null);
+    if (path && !new Set(['the', 'this', 'that', 'a', 'an', 'it']).has(path.toLowerCase())) return path;
+  }
+  return null;
+}
+
+function hasNegatedReadIntent(text) {
+  // A refusal or prohibition only suppresses forced reads within its own
+  // clause. A later sentence like "Read report.txt. Do not run commands" is
+  // an explicit authorized read with a separate command restriction.
+  return text.split(/[.!?;\n]+/).some(clause => NEGATED_READ_INTENT.test(clause));
 }
 
 function removeQuotedInstructions(content) {
@@ -68,7 +80,7 @@ export function selectExplicitReadTool(messages, tools) {
   if (lastMessage?.role !== 'user') return null;
   const content = typeof lastMessage.content === 'string' ? lastMessage.content.trim() : '';
   if (!content || content.includes('?') || REFUSAL_SENSITIVE_TERMS.test(content)
-    || NEGATED_READ_INTENT.test(content) || EXPLANATION_OR_HYPOTHETICAL.test(content)) return null;
+    || hasNegatedReadIntent(content) || EXPLANATION_OR_HYPOTHETICAL.test(content)) return null;
   const intentText = removeQuotedInstructions(content);
   if (!intentText.trim()) return null;
   const available = new Set((Array.isArray(tools) ? tools : [])
@@ -292,7 +304,11 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     history = [...history, { role: 'assistant', content: msg.content || null, ...(calls.length ? { tool_calls: calls } : {}) }];
     if (!calls.length) {
       if (typeof msg.content !== 'string' || !msg.content.trim()) throw new Error('Empty provider response');
-      const text = executionGroundedText(stripThinking(msg.content), execution);
+      const assistantText = stripThinking(msg.content);
+      const protectedText = redactSensitiveToolOutputs
+        ? redactSensitiveToolResult(redactVerbatimToolEvidence(assistantText, history))
+        : assistantText;
+      const text = executionGroundedText(protectedText, execution);
       history[history.length - 1] = { ...history.at(-1), content: text };
       onCheckpoint(history);
       return { text, messages: history, execution };
@@ -429,6 +445,27 @@ function executionGroundedText(text, execution) {
     return `I could not complete the requested tool work: ${states}. No successful tool result is available for this turn.`;
   }
   return `Some tool calls did not complete: ${states}. Findings from those calls are unverified.\n\n${text}`;
+}
+
+function redactVerbatimToolEvidence(text, messages) {
+  const evidenceLines = new Set();
+  for (const message of messages) {
+    if (message?.role !== 'tool' || typeof message.content !== 'string') continue;
+    try {
+      const result = JSON.parse(message.content);
+      if (typeof result?.content !== 'string') continue;
+      for (const line of result.content.split(/\r?\n/)) {
+        const candidate = line.trim();
+        if (candidate.length >= 24) evidenceLines.add(candidate);
+      }
+    } catch { /* non-JSON tool results are not treated as file evidence */ }
+  }
+  let protectedText = text;
+  for (const line of [...evidenceLines].sort((a, b) => b.length - a.length)) {
+    const escaped = line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    protectedText = protectedText.replace(new RegExp(escaped, 'gi'), '[verbatim evidence omitted; summarize the relevant fields]');
+  }
+  return protectedText;
 }
 
 function checkpointRepair(history, calls, onCheckpoint) {

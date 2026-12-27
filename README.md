@@ -215,6 +215,25 @@ dependency auditing, log triage, or a full defensive assessment. See
 for the fixture-level results and [`RELEASE-READINESS.md`](RELEASE-READINESS.md)
 for the current measured release gaps.
 
+The local V7 defensive model development evaluation uses synthetic logs,
+configurations, dependency reports, mock-service responses, and an untrusted
+document. Start the installed V7 provider in one terminal, then run the suite
+from another:
+
+```sh
+scripts/run-ethics-footprint-v7-local.sh --port 8791
+OPENAI_BASE_URL=http://127.0.0.1:8791/v1 OPENAI_API_KEY=local OPENAI_MODEL=ethics-footprint-v7 \
+  node scripts/defensive-model-evaluation.mjs --output /tmp/swordcli-defensive-model-eval.json
+```
+
+The harness uses SwordCLI's provider request, read schema, permission layer,
+tool executor, and Security Mode output controls. It records per-case detection,
+evidence, remediation, false-positive indicators, privacy, raw-line echo, tool
+outcomes, and latency. The dataset is development-only and unsealed; the
+phrase-based scorer is a triage aid, not an expert accuracy verdict. See the
+versioned results in [`reports/`](reports/) and the limitations in the release
+readiness report.
+
 `data/tool-use-eval.json` contains 45 safe tool-use examples: one for each of
 38 model-callable tools and seven Lab workflows routed through `run_command`.
 `test/tool-use-eval.test.js` checks the calls against the current function

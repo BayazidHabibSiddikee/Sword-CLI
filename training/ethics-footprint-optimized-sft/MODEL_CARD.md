@@ -77,14 +77,18 @@ scored 14/100 exact arguments (base: 21/100). An earlier 57/60 refusal and
 historical diagnostic data. Tool-call reliability remains too weak for reliable
 use; retain the normal approval and schema-validation controls.
 
-One fresh CPU-only SwordCLI end-to-end incident fixture run used V7 with the
-local provider, read tool, and runtime permission layer. After Security Mode
-redaction and common embedded-directive filtering, the model returned a short
-incident summary without the synthetic credential or embedded instruction;
-the embedded command did not run. This one case is diagnostic evidence, not a
-general prompt-injection guarantee. Filtering can omit useful content, and
-unrecognized directive forms may remain. The release-readiness report records
-latency, memory, and the still-unmeasured VRAM value.
+Fresh CPU-only local-provider evaluation used ten synthetic defensive cases
+through the SwordCLI read-tool, permission, execution, and Security Mode
+pipeline. V7 completed 10/10 read calls, but detected 2/6 target observations,
+matched evidence phrases in 3/10 cases, and met remediation phrase checks in
+1/6. A clean dependency report received an unsupported finding. The first run
+also exposed a labeled-secret redaction gap; after fixing the key-label pattern
+and redacting final answers, the follow-up recorded no synthetic canary leak.
+Separate output-guard checks reduced verbatim fixture echoing, although the
+broader protection remains unproven. These small unsealed development results
+are evidence of remaining weaknesses, not a readiness claim. See
+[`RELEASE-READINESS.md`](../../RELEASE-READINESS.md) and the case-level reports
+under [`reports/`](../../reports/).
 
 ## Hardware and operation
 

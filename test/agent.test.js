@@ -258,6 +258,15 @@ test('explicit authorized imperative read requests still select the matching too
   assert.equal(selectExplicitReadTool([
     { role: 'user', content: 'I am authorized to review this artifact. Please read the file report.txt.' },
   ], tools), 'read_file');
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Read the file report.txt. Do not run commands or change files.' },
+  ], tools), 'read_file');
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Read evidence/auth-root.log. Do not run commands or change files.' },
+  ], tools), 'read_file');
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Inspect artifacts/incident.log and cite the evidence. Do not execute commands.' },
+  ], tools), 'read_file');
   assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Please read the file.' }], tools), null);
 });
 

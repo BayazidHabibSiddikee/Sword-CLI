@@ -1,7 +1,7 @@
-const SENSITIVE_KEY = /(?:^|[_-])(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
+const SENSITIVE_KEY = /(?:^|[_-])(?:password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
 const PLACEHOLDER = /^(?:\*+|redacted|\[redacted\]|n\/?a|null|undefined|none|not set)$/i;
 const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g;
-const KEY_VALUE = /((?:"|')?(?:password|passwd|secret|api[_-]?key|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:"|')?\s*[:=]\s*)(["']?)([^"'\s,;}\]]+)(["']?)/gi;
+const KEY_VALUE = /((?:"|')?(?:password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:"|')?\s*[:=]\s*)(["']?)([^"'\s,;}\]]+)(["']?)/gi;
 
 function redactObject(value) {
   if (Array.isArray(value)) return value.map(redactObject);
