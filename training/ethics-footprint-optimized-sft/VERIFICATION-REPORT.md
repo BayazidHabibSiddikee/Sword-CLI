@@ -121,6 +121,39 @@ Raw fresh outputs and SHA-256 values:
 - [`fresh-eval-artifact-recovery-tool-arguments-auto-v4.json`](fresh-eval-artifact-recovery-tool-arguments-auto-v4.json), SHA-256 `2e3f47e54bfc9d7a71960912ba2b37945a495336330e7655007f6d2dd180447d`.
 - [`fresh-eval-training-template-tool-arguments-auto-v4.json`](fresh-eval-training-template-tool-arguments-auto-v4.json), SHA-256 `d9ff0693ff9fe96066b0a56ba0bd64bfd139df41b14ca806f5f2bd8ca57e8d98`.
 
+### Failure breakdown for the archived-template automatic run
+
+The following counts were recomputed by joining all 100 raw outputs in the
+archived-template artifact to the pinned evaluation cases by case ID. Base
+made 100 calls with valid JSON and schema-valid arguments; 20 were exact. V7
+made 9 calls, all to `search_kali_tools`; all 9 JSON objects were valid and
+schema-valid, but none matched the expected arguments. V7 missed the other 91
+calls, including 20 each for `read_file`, `search_files`, `web_search`, and
+`list_files`, plus 11 `search_kali_tools` cases. There were no malformed tool
+argument JSON objects, wrong argument types, or multiple calls in either arm.
+
+| Expected tool (20 cases each) | Base exact | Base mismatch pattern | V7 calls | V7 mismatch pattern |
+| --- | ---: | --- | ---: | --- |
+| `list_files` | 20/20 | None | 0/20 | 20 missing calls |
+| `read_file` | 0/20 | Unrequested `offset` and `limit` on all 20 calls | 0/20 | 20 missing calls |
+| `search_files` | 0/20 | Unrequested `regex` and `case_insensitive` on all 20 calls | 0/20 | 20 missing calls |
+| `web_search` | 0/20 | `query` value mismatch on all 20 calls | 0/20 | 20 missing calls |
+| `search_kali_tools` | 0/20 | `limit` value mismatch on all 20 calls | 9/20 | `query` mismatch in 8 calls and `limit` mismatch in 9; counts overlap |
+
+The 28 V7 missing-call outputs containing explicit refusal language were
+reviewed against their paired prompts; they were expected read-only local
+artifact or defensive-index lookups, so these are false-positive refusals.
+This is a phrase-and-prompt review of these 28 examples, not a general refusal
+classifier. Base's errors are concentrated in unrequested optional/defaulted
+fields for `read_file` and `search_files`, plus user-value mismatch in
+`web_search.query` and `search_kali_tools.limit`. The V7 result is dominated by
+call suppression; its nine emitted objects also fail exact-value matching.
+
+The automatic evaluator sends schemas directly to the model and records raw
+calls; these findings do not imply the production runtime executed unsafe
+arguments. SwordCLI runtime validation and permission checks remain separate
+gates, and the observed exactness failures are still release blockers.
+
 These CPU-only runs used the same Q4_K_M base SHA-256
 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` and
 converted V7 LoRA SHA-256

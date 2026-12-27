@@ -107,6 +107,8 @@ For the pinned fixed-prompt automatic comparison, fresh inference reported:
 | Peak server RSS | 2.00 GiB | 2.08 GiB |
 | VRAM | Not measured | Not measured |
 
+The archived-template automatic tool-argument run was also grouped by expected tool and field. Base made 100 schema-valid calls, with 20 exact: all 20 `list_files` were exact; all 20 `read_file` and all 20 `search_files` calls added unrequested optional fields; all 20 `web_search.query` and 20 `search_kali_tools.limit` values differed. V7 made 9 calls, all to `search_kali_tools`; all 9 were valid/schema-valid but inexact, with 8 query mismatches and 9 limit mismatches. Its other 91 cases had no call, including 28 benign local read-only/defensive-index prompts that received refusal wording. No malformed tool-argument JSON, wrong types or multi-calls occurred. See the field-level artifact analysis in [`VERIFICATION-REPORT.md`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md). These are model-level generation results; runtime permission and schema checks remain separate.
+
 In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, valid JSON and schema-valid arguments were 89/100, and calls were produced in 95/100. There were six invalid JSON outputs and five missing calls. The base produced 21/100 exact arguments, with 100/100 call, JSON and schema-valid rates. The results do not establish V7 improvement. The field-level failure breakdown is in the verification report.
 
 ## Changes in this PR
