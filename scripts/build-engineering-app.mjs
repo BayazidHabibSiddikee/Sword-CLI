@@ -6,6 +6,14 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { engineeringSkills } from './engineering-skill-list.mjs';
+import { npmInvocation } from './npm-cli.js';
+
+function npmPack(cwd, staging) {
+  const invocation = npmInvocation(['pack', '--json', '--ignore-scripts', '--pack-destination', staging]);
+  return JSON.parse(execFileSync(invocation.command, invocation.args, {
+    cwd, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
+  }))[0];
+}
 
 const args = process.argv.slice(2);
 const edition = ['--combined', '--defensive'].includes(args[0]) ? args.shift().slice(2) : 'engineering';
@@ -22,9 +30,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDir = resolve(args[0] || join(root, 'dist'));
 const staging = mkdtempSync(join(tmpdir(), 'sword-engineering-app-'));
 try {
-  const source = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', staging], {
-    cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
-  }))[0];
+  const source = npmPack(root, staging);
   execFileSync('tar', ['-xzf', join(staging, source.filename), '-C', staging]);
   const pkgDir = join(staging, 'package');
   const skillDir = join(pkgDir, 'cli', 'skills');
@@ -49,9 +55,7 @@ try {
   delete manifest.scripts;
   delete manifest.comments;
   writeFileSync(join(pkgDir, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`);
-  const packed = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', staging], {
-    cwd: pkgDir, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
-  }))[0];
+  const packed = npmPack(pkgDir, staging);
   mkdirSync(outputDir, { recursive: true });
   const output = join(outputDir, packed.filename);
   copyFileSync(join(staging, packed.filename), output);

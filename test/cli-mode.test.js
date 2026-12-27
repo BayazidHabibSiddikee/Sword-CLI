@@ -7,8 +7,9 @@ import { loadSkill } from '../cli/externalSkills.js';
 import { toolDefinitions } from '../cli/tools.js';
 import { registerLabAdapters } from '../cli/lab/index.js';
 import { getTool } from '../cli/tool-registry.js';
+import { fileURLToPath } from 'node:url';
 
-const cli = new URL('../cli/flow.js', import.meta.url).pathname;
+const cli = fileURLToPath(new URL('../cli/flow.js', import.meta.url));
 
 test('tool guide covers every model tool and Lab adapter that SwordCLI exposes', async () => {
   const guide = await loadSkill('sword-tool-guide');

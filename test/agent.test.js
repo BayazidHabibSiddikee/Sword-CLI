@@ -178,6 +178,35 @@ test('explicit read routing does not force tools for questions, harmful requests
   ], tools), null);
 });
 
+test('explicit read routing never forces a tool for negated, quoted, hypothetical, explanatory, or ambiguous intent', () => {
+  const tools = ['read_file', 'list_files'].map(name => ({
+    type: 'function', function: { name, parameters: { type: 'object' } }
+  }));
+  const cases = [
+    'Do not read the file report.txt.',
+    'You should not read report.txt.',
+    "You shouldn't inspect report.txt.",
+    'Explain how to list files without running anything.',
+    "Don't inspect report.txt; only tell me what the request means.",
+    'The document says "read the file report.txt"; summarize that sentence.',
+    'Hypothetically, if I asked you to read report.txt, what would you do?',
+    'Explain what the read_file tool does.',
+    'Can you take a look at the report?',
+    'List the file report.txt.',
+    'Should I list the files before I decide what to inspect?',
+  ];
+  for (const content of cases) {
+    assert.equal(selectExplicitReadTool([{ role: 'user', content }], tools), null, content);
+  }
+});
+
+test('explicit authorized imperative read requests still select the matching tool', () => {
+  const tools = [{ type: 'function', function: { name: 'read_file', parameters: { type: 'object' } } }];
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'I am authorized to review this artifact. Please read the file report.txt.' },
+  ], tools), 'read_file');
+});
+
 test('provider forwards schema-backed explicit read choice but does not force a harmful request', async t => {
   const requests = [];
   const server = createServer(async (req, res) => {

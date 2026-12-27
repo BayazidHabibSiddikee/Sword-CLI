@@ -12,10 +12,11 @@ import { join, dirname } from 'path';
 import { homedir } from 'os';
 import { fileURLToPath } from 'url';
 import { RagEngine } from '../cli/brain/rag.js';
+import { ragDatabasePath } from '../cli/brain/rag-path.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const DB_PATH = join(ROOT, 'cli', 'brain', 'rag.db');
+const DB_PATH = ragDatabasePath();
 const SKILLS_DIR = join(homedir(), '.agents', 'skills');
 
 function collectDocuments() {

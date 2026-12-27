@@ -4,13 +4,14 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
+import { npmInvocation } from '../scripts/npm-cli.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function sword(args, env = {}) {
-  const child = spawn('npm', ['run', '--silent', 'sword', '--', ...args], {
+  const npm = npmInvocation(['run', '--silent', 'sword', '--', ...args]);
+  const child = spawn(npm.command, npm.args, {
     cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
-    // npm is a .cmd shim on Windows; Node needs a shell to launch it there.
-    shell: process.platform === 'win32'  });
+  });
   let stdout = '', stderr = '';
   child.stdout.on('data', chunk => { stdout += chunk; });
   child.stderr.on('data', chunk => { stderr += chunk; });

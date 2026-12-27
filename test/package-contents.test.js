@@ -4,12 +4,14 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { npmInvocation } from '../scripts/npm-cli.js';
 
 test('npm package excludes local runtime data and nested installed dependencies', () => {
   const destination = mkdtempSync(join(tmpdir(), 'sword-package-'));
   try {
     const root = join(import.meta.dirname, '..');
-    const result = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', destination], {
+    const npm = npmInvocation(['pack', '--json', '--ignore-scripts', '--pack-destination', destination]);
+    const result = JSON.parse(execFileSync(npm.command, npm.args, {
       cwd: root, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024,
     }))[0];
     const paths = execFileSync('tar', ['-tzf', join(destination, result.filename)], { encoding: 'utf8' }).trim().split('\n');

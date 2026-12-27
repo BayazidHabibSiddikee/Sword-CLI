@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile, symlink, mkdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { isAbsolute } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import * as ext from '../cli/externalSkills.js';
@@ -87,7 +88,30 @@ test('discoverSkills returns a non-empty list when home-skill dirs exist', async
   for (const s of skills) {
     assert.ok(typeof s.name === 'string' && s.name.length > 0, `name on ${s.source}`);
     assert.ok(typeof s.desc === 'string', `desc on ${s.name}`);
-    assert.ok(s.fullPath.startsWith('/'), 'fullPath must be absolute');
+    assert.ok(isAbsolute(s.fullPath), 'fullPath must be absolute');
+  }
+});
+
+test('discoverSkills parses CRLF frontmatter and follows the current Windows home path', async t => {
+  const home = await mkdtemp(join(tmpdir(), 'sword-crlf-home-'));
+  const originalHome = process.env.HOME;
+  const skillPath = join(home, '.sword', 'skills', 'windows-fixture', 'SKILL.md');
+  try {
+    await mkdir(join(home, '.sword', 'skills', 'windows-fixture'), { recursive: true });
+    await writeFile(skillPath, '---\r\nname: windows-fixture\r\ndescription: CRLF fixture\r\n---\r\nLoaded on Windows.\r\n');
+    process.env.HOME = home;
+    ext.invalidateSkillCache();
+    const index = await ext.discoverSkills();
+    const entry = index.find(skill => skill.name === 'windows-fixture');
+    assert.ok(entry, 'CRLF skill frontmatter should be parsed');
+    const loaded = await ext.loadSkill('windows-fixture');
+    assert.match(loaded.content, /Loaded on Windows\./);
+    assert.equal(loaded.directory, join(home, '.sword', 'skills', 'windows-fixture'));
+  } finally {
+    if (originalHome === undefined) delete process.env.HOME;
+    else process.env.HOME = originalHome;
+    ext.invalidateSkillCache();
+    await rm(home, { recursive: true, force: true });
   }
 });
 test('discoverSkills deduplicates across dirs by name', async t => {

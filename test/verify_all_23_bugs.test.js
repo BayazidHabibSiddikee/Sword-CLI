@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { RagEngine } from '../cli/brain/rag.js';
 
 const ROOT = process.cwd();
 
@@ -158,10 +160,24 @@ test('BUG-21: character-flow cli files stay consistent with root cli', () => {
   assert.ok(existsSync('character-flow/cli/flow.js'));
 });
 
-// BUG-22: RAG databases and runtime DBs are healthy
-test('BUG-22: cli/brain/rag.db is populated and valid', () => {
-  const stat = statSync(join(ROOT, 'cli', 'brain', 'rag.db'));
-  assert.ok(stat.size > 1000, `cli/brain/rag.db size is ${stat.size} bytes`);
+// BUG-22: RAG database initialization is deterministic and does not depend on
+// an ignored, pre-generated checkout-local database.
+test('BUG-22: RAG indexer initializes and populates a clean database', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sword-rag-index-test-'));
+  const database = join(dir, 'rag.db');
+  let rag;
+  try {
+    execFileSync(process.execPath, [join(ROOT, 'scripts', 'index-skills-rag.js')], {
+      cwd: ROOT, env: { ...process.env, HOME: dir, USERPROFILE: dir, SWORD_RAG_DB: database }, encoding: 'utf8', timeout: 30000,
+    });
+    const stat = statSync(database);
+    assert.ok(stat.size > 1000, `RAG database size is ${stat.size} bytes`);
+    rag = new RagEngine(database);
+    assert.ok(rag.getStats().k > 0, 'indexer should insert project documentation');
+  } finally {
+    rag?.db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // BUG-23: __pycache__ and runtime dirs properly excluded in .gitignore

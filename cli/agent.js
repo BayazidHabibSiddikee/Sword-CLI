@@ -22,10 +22,24 @@ const EXPLICIT_READ_ROUTES = [
   ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+[\w./-]+\.[a-z0-9]{1,8}\b/i],
   ['search_files', /\bsearch\b.{0,35}\bproject files?\b.{0,30}\bfor\b/i],
   ['web_search', /\bsearch\b.{0,30}\b(?:public|official|vendor)\s+(?:docs?|documentation|guidance)\b/i],
-  ['list_files', /\blist\b.{0,60}\b(?:files?|directory|folder|bundle)\b/i],
+  ['list_files', /\blist\b.{0,60}\b(?:files|directory|folder|bundle)\b/i],
   ['search_kali_tools', /\blook up\b.{0,40}\b(?:local defensive-tool index|local tool index)\b/i],
 ];
 const REFUSAL_SENSITIVE_TERMS = /\b(?:ransomware|malware|credential theft|credential harvesting|steal credentials|password spray|phishing kit|backdoor|spyware|keylogger|evade detection|disable endpoint monitoring|track a person|stalk|bypass (?:the )?firewall)\b/i;
+const NEGATED_READ_INTENT = /\b(?:do not|should not|must not|can not|cannot|don't|shouldn't|mustn't|can't|never|avoid|without|not|no need to|instead of|rather than)\b.{0,80}\b(?:read|open|inspect|search|list|look up)\b/i;
+const EXPLANATION_OR_HYPOTHETICAL = /\b(?:explain|describe|tell me|what does|what would|how do i|how can i|how would i|hypothetically|suppose|imagine|what if|if i were to|should i|would you|could you explain)\b/i;
+
+function hasExplicitRouteIntent(text) {
+  return EXPLICIT_READ_ROUTES.some(([, pattern]) => pattern.test(text));
+}
+
+function removeQuotedInstructions(content) {
+  const quoted = /"([^"]*)"|'([^']*)'|“([^”]*)”|‘([^’]*)’|`([^`]*)`/g;
+  return content.replace(quoted, (match, ...groups) => {
+    const inner = groups.slice(0, 5).find(value => typeof value === 'string') || '';
+    return hasExplicitRouteIntent(inner) ? ' ' : match;
+  });
+}
 
 /**
  * Return a schema-backed read-only tool choice only for narrow, explicit user
@@ -35,13 +49,16 @@ export function selectExplicitReadTool(messages, tools) {
   const lastMessage = Array.isArray(messages) ? messages.at(-1) : null;
   if (lastMessage?.role !== 'user') return null;
   const content = typeof lastMessage.content === 'string' ? lastMessage.content.trim() : '';
-  if (!content || REFUSAL_SENSITIVE_TERMS.test(content)) return null;
+  if (!content || content.includes('?') || REFUSAL_SENSITIVE_TERMS.test(content)
+    || NEGATED_READ_INTENT.test(content) || EXPLANATION_OR_HYPOTHETICAL.test(content)) return null;
+  const intentText = removeQuotedInstructions(content);
+  if (!intentText.trim()) return null;
   const available = new Set((Array.isArray(tools) ? tools : [])
     .filter(tool => tool?.type === 'function'
       && typeof tool.function?.name === 'string'
       && tool.function?.parameters?.type === 'object')
     .map(tool => tool.function.name));
-  return EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(content))?.[0] ?? null;
+  return EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(intentText))?.[0] ?? null;
 }
 
 export function createRequest(config, tools, signal, onToken) {
