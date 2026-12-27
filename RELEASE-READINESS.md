@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed branch head:** `d594805` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)); CI and the Windows, Linux and macOS installer lifecycle jobs passed for this head.
+**Reviewed branch head:** `61fff63` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)); source commit `d594805` and subsequent metadata/report commits are pushed, and fresh CI plus Windows, Linux and macOS installer checks passed.
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -10,7 +10,7 @@ This report records observed evidence and remaining blockers. It does not claim 
 
 ## Current worktree validation (2026-12-28)
 
-The latest local root run passed 626/627 tests (one skipped); `npm run test:coverage` also completed successfully. The SwordCLI server Vitest suite passed 517/518 (one skipped); `node --test sword-server/test/*.test.js` passed 3/3; V7 archive verifier tests passed 23/23; evaluation-scoring tests passed 20/20; focused agent, redaction and defensive-evaluation regressions passed 30/30; the independent overlap regressions passed 10/10; and `npm run eval:defensive-source` completed. Root and SwordCLI workspace audits each reported zero vulnerabilities. For `d594805`, CI [52168926900](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168926900) and Platform Compatibility [52168927044](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168927044) passed; installer lifecycle checks completed on Windows, Linux and macOS. Earlier successful runs on `9634cab` and `1eccabe` are retained in the PR history. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
+The latest local root run passed 627/628 tests (one skipped); `npm run test:coverage` passed under Node 26.13.1 and Node 22.24.0; focused engineering benchmark tests passed 7/7. The SwordCLI server Vitest suite passed 517/518 (one skipped); `node --test sword-server/test/*.test.js` passed 3/3; V7 archive verifier tests passed 23/23; evaluation-scoring tests passed 20/20; focused agent, redaction and defensive-evaluation regressions passed 30/30; the independent overlap regressions passed 10/10; and `npm run eval:defensive-source` completed. Root and SwordCLI workspace audits each reported zero vulnerabilities. For the code candidate `d594805`, CI [52168926900](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168926900) and Platform Compatibility [52168927044](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168927044) passed; installer lifecycle checks completed on Windows, Linux and macOS. On current head `61fff63`, CI rerun [52173628348](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52173628348) (attempt 2) and Platform Compatibility [52173628370](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52173628370) passed. The first CI attempt ended after all tests passed when Node's coverage reporter could not parse an unterminated JSON result at byte 786432; the rerun and local coverage runs passed without a source change. Earlier successful runs on `9634cab` and `1eccabe` are retained in the PR history. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
 
 ## Existing public preview
 
