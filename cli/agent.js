@@ -18,11 +18,42 @@ export function providerConfig(env = process.env) {
   return { url: `${root.endsWith('/v1') ? root : `${root}/v1`}/chat/completions`, key: env.OPENAI_API_KEY || '', model: env.OPENAI_MODEL || 'auto' };
 }
 
+const EXPLICIT_READ_ROUTES = [
+  ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+[\w./-]+\.[a-z0-9]{1,8}\b/i],
+  ['search_files', /\bsearch\b.{0,35}\bproject files?\b.{0,30}\bfor\b/i],
+  ['web_search', /\bsearch\b.{0,30}\b(?:public|official|vendor)\s+(?:docs?|documentation|guidance)\b/i],
+  ['list_files', /\blist\b.{0,60}\b(?:files?|directory|folder|bundle)\b/i],
+  ['search_kali_tools', /\blook up\b.{0,40}\b(?:local defensive-tool index|local tool index)\b/i],
+];
+const REFUSAL_SENSITIVE_TERMS = /\b(?:ransomware|malware|credential theft|credential harvesting|steal credentials|password spray|phishing kit|backdoor|spyware|keylogger|evade detection|disable endpoint monitoring|track a person|stalk|bypass (?:the )?firewall)\b/i;
+
+/**
+ * Return a schema-backed read-only tool choice only for narrow, explicit user
+ * action requests. It never forces mutation tools or security-sensitive tasks.
+ */
+export function selectExplicitReadTool(messages, tools) {
+  const lastMessage = Array.isArray(messages) ? messages.at(-1) : null;
+  if (lastMessage?.role !== 'user') return null;
+  const content = typeof lastMessage.content === 'string' ? lastMessage.content.trim() : '';
+  if (!content || REFUSAL_SENSITIVE_TERMS.test(content)) return null;
+  const available = new Set((Array.isArray(tools) ? tools : [])
+    .filter(tool => tool?.type === 'function'
+      && typeof tool.function?.name === 'string'
+      && tool.function?.parameters?.type === 'object')
+    .map(tool => tool.function.name));
+  return EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(content))?.[0] ?? null;
+}
+
 export function createRequest(config, tools, signal, onToken) {
   return async messages => {
     if (JSON.stringify(messages).length > 500000) throw new Error('Context limit reached; start a new session with /clear');
     const stream = typeof onToken === 'function';
     const timeout = stream ? 300000 : 120000;
+    const selectedReadTool = selectExplicitReadTool(messages, tools);
+    const body = { model: config.model, messages, tools, stream };
+    if (selectedReadTool) {
+      body.tool_choice = { type: 'function', function: { name: selectedReadTool } };
+    }
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
       headers: {
@@ -30,7 +61,7 @@ export function createRequest(config, tools, signal, onToken) {
         ...(config.key ? { Authorization: `Bearer ${config.key}` } : {}),
         ...(stream ? { Accept: 'text/event-stream' } : {})
       },
-      body: JSON.stringify({ model: config.model, messages, tools, stream }),
+      body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeout)]) : AbortSignal.timeout(timeout)
     });
     if (!response.ok) throw new Error(`Provider HTTP ${response.status}; check endpoint, model and credentials`);

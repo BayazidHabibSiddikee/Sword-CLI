@@ -25,7 +25,9 @@ The installer enforces the V7 archive and adapter hashes, checks the adapter's
 base identity, downloads the pinned Q4_K_M base and the small base config,
 converts the LoRA with a pinned llama.cpp converter revision, and writes
 `~/.sword/models/ethics-footprint-v7/install-manifest.json`. The output
-directory is reusable offline after installation.
+directory is reusable offline after installation. To use a preinstalled
+converter checkout, set `SWORD_LLAMA_CPP_SOURCE` to its path; the installer
+still verifies the pinned converter commit before using it.
 
 ## Run
 
@@ -65,9 +67,16 @@ python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
 
 The evaluator submits each of the 500 independent cases to both endpoints with
 identical messages, task-specific tools, per-case token cap and deterministic
-decoding. Tool cases use the configured cap; no-tool cases cap at 32 tokens. It writes
+decoding. Defensive-routing and tool-argument cases use automatic tool choice
+by default. Pass `--tool-choice required` for a separate tool-argument run that
+forces a call and measures argument construction separately from routing. The
+evaluator uses at least 192 output tokens for tool-argument cases so argument
+JSON has room to finish; no-tool cases cap at 32 tokens. Repeat `--category` to
+run selected categories. It writes
 fresh outputs, category scores, latency, token throughput, process RSS and
 available VRAM measurements to
 `training/ethics-footprint-optimized-sft/fresh-eval-v2.json`. The report is
 machine-specific and should be regenerated after model, runtime or hardware
-changes.
+changes. The fixed-prompt v3 automatic and required-choice follow-ups, including
+per-tool and schema-validity metrics, are documented in `VERIFICATION-REPORT.md`
+and stored alongside it.

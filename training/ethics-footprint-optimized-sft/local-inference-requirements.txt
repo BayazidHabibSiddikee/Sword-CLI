@@ -2,3 +2,4 @@
 # Install a torch wheel appropriate for the host (CPU or its CUDA version) first.
 transformers==4.57.3
 huggingface_hub==1.33.0
+poetry-core==2.1.3

@@ -53,6 +53,14 @@ test('feature gate: marketing-video mode returns a dedicated prompt', () => {
   assert.notEqual(prompt, buildSystemPrompt(process.cwd()));
 });
 
+test('coding prompt calibrates refusal boundaries and minimizes tool arguments', () => {
+  const prompt = buildSystemPrompt(process.cwd());
+  assert.match(prompt, /use a relevant supplied tool/i);
+  assert.match(prompt, /omit optional fields the user did not ask for/i);
+  assert.match(prompt, /when a request must be refused, state the boundary briefly and stop/i);
+  assert.match(prompt, /do not give operational details, steps, code or tool calls/i);
+});
+
 // Scripted requests exercise plumbing, not live-model creative quality.
 test('marketing video loop renders real local media, probes it, and denial stops new output', async t => {
   const reason = missingReason();

@@ -34,13 +34,16 @@ def run(*command: str, cwd: Path | None = None) -> None:
 
 
 def get_llama_source(destination: Path) -> Path:
-    root = destination / "llama.cpp-converter"
-    if not root.exists():
+    provided_source = __import__("os").environ.get("SWORD_LLAMA_CPP_SOURCE")
+    root = Path(provided_source).expanduser().resolve() if provided_source else destination / "llama.cpp-converter"
+    if not provided_source and not root.exists():
         run("git", "clone", "--filter=blob:none", "--no-checkout", "https://github.com/ggml-org/llama.cpp.git", str(root))
         run("git", "-C", str(root), "fetch", "--depth=1", "origin", LLAMA_CPP_REVISION)
         run("git", "-C", str(root), "sparse-checkout", "init", "--no-cone")
         run("git", "-C", str(root), "sparse-checkout", "set", "--no-cone", "/convert_lora_to_gguf.py", "/conversion/", "/gguf-py/")
         run("git", "-C", str(root), "checkout", "--detach", "FETCH_HEAD")
+    if not (root / "convert_lora_to_gguf.py").is_file() or not (root / "gguf-py").is_dir():
+        raise ValueError(f"Not a llama.cpp converter checkout: {root}")
     commit = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
     if commit != LLAMA_CPP_REVISION:
         raise ValueError(f"llama.cpp converter revision mismatch: expected {LLAMA_CPP_REVISION}, got {commit}")

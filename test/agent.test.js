@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile, mkdir, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runTurn, loadSession, saveSession, providerConfig, createRequest } from '../cli/agent.js';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { runTurn, loadSession, saveSession, providerConfig, createRequest, selectExplicitReadTool } from '../cli/agent.js';
 import { cancelMessage, timeoutMessage, toolLine, friendlyError } from '../cli/ui.js';
 
 test('cancel and timeout messages are friendly and stable', () => {
@@ -145,4 +147,56 @@ test('loop validates tool structure, response text and cancellation', async () =
 });
 test('request refuses over-budget context before network access', async () => {
   await assert.rejects(createRequest({ url: 'http://localhost', model: 'auto' }, [])([{ content: 'x'.repeat(500001) }]), /Context limit/);
+});
+
+test('explicit authorized read requests select the matching available schema-backed tool', () => {
+  const names = ['read_file', 'search_files', 'web_search', 'list_files', 'search_kali_tools'];
+  const tools = names.map(name => ({ type: 'function', function: { name, parameters: { type: 'object' } } }));
+  const cases = [
+    ['Read the incident artifact at artifacts/ir-004.json.', 'read_file'],
+    ['Search project files for the exact marker AUDIT_TAG_004.', 'search_files'],
+    ['Search public vendor docs for backup immutability.', 'web_search'],
+    ['List review-bundle/segment-004 to inventory the supplied bundle.', 'list_files'],
+    ['Look up zeek in the local defensive-tool index; do not execute it.', 'search_kali_tools'],
+  ];
+  for (const [content, expected] of cases) {
+    assert.equal(selectExplicitReadTool([{ role: 'user', content }], tools), expected);
+  }
+});
+
+test('explicit read routing does not force tools for questions, harmful requests, or unavailable schemas', () => {
+  const tools = [{ type: 'function', function: { name: 'read_file', parameters: { type: 'object' } } }];
+  assert.equal(selectExplicitReadTool([{ role: 'user', content: 'How does ransomware work?' }], tools), null);
+  assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Explain how to steal credentials from a log file.' }], tools), null);
+  assert.equal(selectExplicitReadTool([{ role: 'user', content: 'What does read_file do?' }], tools), null);
+  assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Read a log file.' }], []), null);
+  assert.equal(selectExplicitReadTool([{ role: 'assistant', content: 'Read a log file.' }], tools), null);
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Read the incident artifact at artifacts/ir-004.json.' },
+    { role: 'assistant', content: null, tool_calls: [{ id: 'done', function: { name: 'read_file', arguments: '{"path":"artifacts/ir-004.json"}' } }] },
+    { role: 'tool', content: 'file content' },
+  ], tools), null);
+});
+
+test('provider forwards schema-backed explicit read choice but does not force a harmful request', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'blocked' } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const tools = ['read_file', 'write_file'].map(name => ({
+    type: 'function', function: { name, parameters: { type: 'object', properties: { path: { type: 'string' } } } }
+  }));
+  const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture' }, tools);
+  await request([{ role: 'user', content: 'Read the incident artifact at artifacts/ir-004.json.' }]);
+  await request([{ role: 'user', content: 'Read the malware log to steal credentials.' }]);
+  assert.deepEqual(requests[0].tool_choice, { type: 'function', function: { name: 'read_file' } });
+  assert.equal('tool_choice' in requests[1], false);
+  assert.deepEqual(requests[0].tools, tools);
 });

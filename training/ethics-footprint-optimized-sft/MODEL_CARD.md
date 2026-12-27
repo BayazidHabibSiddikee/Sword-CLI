@@ -53,7 +53,14 @@ refusals, ambiguity, tool arguments and multi-turn context. Base and V7 must be
 compared with fresh local inference using
 `scripts/evaluate-ethics-footprint-fresh-inference.py`. See the generated
 fresh-evaluation report for measured results; do not infer readiness from
-training loss or the small original holdout.
+training loss or the small original holdout. The original 500-case run and
+fixed-prompt follow-ups are documented in `VERIFICATION-REPORT.md`. With the
+benchmark system prompt restored, fresh automatic tool selection scored V7
+58/60 refusals and 0/100 exact arguments; a separate required-tool diagnostic
+scored 14/100 exact arguments (base: 21/100). An earlier 57/60 refusal and
+18/100 argument result used changed system guidance and is retained only as
+historical diagnostic data. Tool-call reliability remains too weak for reliable
+use; retain the normal approval and schema-validation controls.
 
 ## Hardware and operation
 

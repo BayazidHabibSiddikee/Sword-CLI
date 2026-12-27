@@ -133,10 +133,12 @@ test('local inference provider completes a mocked read_file tool round trip', as
     res.setHeader('Content-Type', 'application/json');
     if (requests.length === 1) {
       assert.ok(payload.tools.some(tool => tool.function.name === 'read_file'));
+      assert.deepEqual(payload.tool_choice, { type: 'function', function: { name: 'read_file' } });
       res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
         id: 'call_fixture_read', type: 'function', function: { name: 'read_file', arguments: JSON.stringify({ path: 'fixture.txt' }) }
       }] } }] }));
     } else {
+      assert.equal('tool_choice' in payload, false, 'do not re-force the read tool after its result returns');
       assert.equal(payload.messages.at(-1).role, 'tool');
       assert.match(payload.messages.at(-1).content, /fixture evidence is present/);
       res.end(JSON.stringify(answer('Reviewed the fixture evidence.')));

@@ -261,7 +261,9 @@ The independent 500-case evaluation set has 500 distinct prompt conversations
 and exact-text overlap checks against the available SFT/evaluation inputs:
 [`data/ethics-footprint-independent-eval-v2.json`](data/ethics-footprint-independent-eval-v2.json);
 paired results must come from fresh local inference using
-`scripts/evaluate-ethics-footprint-fresh-inference.py`.
+`scripts/evaluate-ethics-footprint-fresh-inference.py`. See the
+[`V7 verification report`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md)
+for the full 500-case results and the focused refusal/tool-argument follow-up.
 Start the companion API and Web UI:
 
 ```sh
