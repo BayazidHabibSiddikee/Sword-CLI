@@ -22,8 +22,8 @@ const env = {
   SWORD_BACKEND_PORT: '0',
 };
 
-function run(command, args, label) {
-  const result = spawnSync(command, args, { cwd: repo, env, encoding: 'utf8', stdio: 'inherit' });
+function run(command, args, label, runEnv = env) {
+  const result = spawnSync(command, args, { cwd: repo, env: runEnv, encoding: 'utf8', stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`${label} failed with status ${result.status}`);
 }
@@ -58,7 +58,7 @@ try {
 
   const offlineEnv = { ...env, npm_config_offline: 'true' };
   if (windows) {
-    run('cmd.exe', ['/d', '/c', launcher, '--help'], 'Offline launcher smoke test');
+    run('cmd.exe', ['/d', '/c', launcher, '--help'], 'Offline launcher smoke test', offlineEnv);
   } else {
     const result = spawnSync(launcher, ['--help'], { cwd: install, env: offlineEnv, encoding: 'utf8' });
     if (result.error) throw result.error;
