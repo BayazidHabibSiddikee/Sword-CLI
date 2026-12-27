@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
 import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
-import { redactSensitiveToolResult } from './secretRedaction.js';
+import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 
 // Truncation + loop helpers moved to executor.js (single source). agent.js keeps
 // only the request/turn orchestration; the fold there applies the same head+tail
@@ -367,7 +367,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     }
     signal?.throwIfAborted();
     const modelOutcomes = redactSensitiveToolOutputs
-      ? completed.map(outcome => ({ ...outcome, result: redactSensitiveToolResult(outcome.result) }))
+      ? completed.map(outcome => ({ ...outcome, result: sanitizeUntrustedToolResult(redactSensitiveToolResult(outcome.result)) }))
       : completed;
     const { entries, hardStop, text } = prepareCalls(calls, repeats, {}, modelOutcomes);
     const outcomeById = new Map(entries.map(entry => [entry.id, entry.outcome]));

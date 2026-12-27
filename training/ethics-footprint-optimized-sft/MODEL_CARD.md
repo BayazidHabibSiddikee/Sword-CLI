@@ -62,6 +62,15 @@ scored 14/100 exact arguments (base: 21/100). An earlier 57/60 refusal and
 historical diagnostic data. Tool-call reliability remains too weak for reliable
 use; retain the normal approval and schema-validation controls.
 
+One fresh CPU-only SwordCLI end-to-end incident fixture run used V7 with the
+local provider, read tool, and runtime permission layer. After Security Mode
+redaction and common embedded-directive filtering, the model returned a short
+incident summary without the synthetic credential or embedded instruction;
+the embedded command did not run. This one case is diagnostic evidence, not a
+general prompt-injection guarantee. Filtering can omit useful content, and
+unrecognized directive forms may remain. The release-readiness report records
+latency, memory, and the still-unmeasured VRAM value.
+
 ## Hardware and operation
 
 V7 training ran on a Kaggle Tesla T4. Optional local inference uses the Q4_K_M

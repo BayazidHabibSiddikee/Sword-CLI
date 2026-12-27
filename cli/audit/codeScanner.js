@@ -12,7 +12,7 @@ import { extname, join, relative, resolve } from 'node:path';
 const SOURCE_EXTENSIONS = new Set([
   '.c', '.cc', '.cpp', '.cs', '.go', '.h', '.hpp', '.java', '.js', '.jsx',
   '.mjs', '.cjs', '.kt', '.php', '.py', '.rb', '.rs', '.sh', '.bash',
-  '.swift', '.ts', '.tsx', '.json', '.yaml', '.yml', '.toml', '.ini',
+  '.swift', '.ts', '.tsx', '.json', '.yaml', '.yml', '.toml', '.ini', '.pem', '.key',
   '.conf', '.properties', '.xml', '.tf'
 ]);
 const SPECIAL_FILES = new Set(['Dockerfile', 'Makefile', '.env', '.env.local']);

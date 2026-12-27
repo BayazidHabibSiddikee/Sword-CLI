@@ -206,6 +206,15 @@ reports from active checks but does not launch live network probes or captures.
 If a local checker is unavailable, the agent can review the files or an existing
 report and describe what it could verify.
 
+The deterministic local source scanner's development fixtures can be rerun
+with `npm run eval:defensive-source`. It checks a small synthetic set for
+finding coverage, false positives, evidence, remediation, secret redaction, and
+dependency-directory exclusions. It does not measure model judgment or replace
+dependency auditing, log triage, or a full defensive assessment. See
+[`reports/defensive-source-evaluation-dev-v1.json`](reports/defensive-source-evaluation-dev-v1.json)
+for the fixture-level results and [`RELEASE-READINESS.md`](RELEASE-READINESS.md)
+for the current measured release gaps.
+
 `data/tool-use-eval.json` contains 45 safe tool-use examples: one for each of
 38 model-callable tools and seven Lab workflows routed through `run_command`.
 `test/tool-use-eval.test.js` checks the calls against the current function

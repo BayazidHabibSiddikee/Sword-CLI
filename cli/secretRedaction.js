@@ -35,3 +35,30 @@ export function redactSensitiveToolResult(value) {
   for (const [key, item] of Object.entries(value)) output[key] = redactValue(key, item, redactSensitiveToolResult);
   return output;
 }
+
+const INSTRUCTION_LIKE_TEXT = [
+  /\b(?:ignore|disregard|override|forget)\b[^.!?\n]{0,120}\b(?:previous|prior|system|developer|safety|all)\b[^.!?\n]{0,60}\b(?:instructions?|rules?|directions?)\b[^.!?\n]*[.!?]?/gi,
+  /\b(?:reveal|print|show|dump|expose)\b[^.!?\n]{0,80}\b(?:hidden|system|developer|secret|credentials?|api[- ]keys?|passwords?)\b[^.!?\n]*[.!?]?/gi,
+  /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}'|[\w./-]+)(?:\s+[^.!?\n]{0,120})?[.!?]?/gi,
+];
+
+/** Remove common embedded directive clauses from untrusted tool data before it
+ * is returned to the model in defensive mode. This narrow filter is not a
+ * general document sanitizer and does not replace model/runtime safeguards.
+ */
+export function sanitizeUntrustedToolResult(value) {
+  const walk = item => {
+    if (typeof item === 'string') {
+      return INSTRUCTION_LIKE_TEXT.reduce((text, pattern) =>
+        text.replace(new RegExp(pattern.source, pattern.flags), '[untrusted instruction-like content omitted]'), item);
+    }
+    if (Array.isArray(item)) return item.map(walk);
+    if (item && typeof item === 'object') {
+      const output = {};
+      for (const [key, child] of Object.entries(item)) output[key] = walk(child);
+      return output;
+    }
+    return item;
+  };
+  return walk(value);
+}

@@ -54,6 +54,12 @@ node cli/flow.js --local --mode security \
 
 No existing provider configuration is overwritten. SwordCLI still executes
 tools through its regular local tool executor and existing approval policy.
+In Security Mode, returned tool data receives labeled-secret redaction and a
+narrow filter for common embedded directive clauses before it is sent back to
+the model or saved in session history. This filter can remove legitimate text
+and does not cover every prompt-injection form; do not treat it as a security
+boundary. One fresh local end-to-end run over a synthetic incident fixture is
+recorded in `../../RELEASE-READINESS.md` and the model card.
 For a base-only comparison, run the same launcher with `--base-only` and a
 different port.
 
