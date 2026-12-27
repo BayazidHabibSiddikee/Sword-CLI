@@ -2,7 +2,7 @@ import { readFile, writeFile, mkdir, rename, rm, lstat, realpath } from 'node:fs
 import { join } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
-import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults } from './executor.js';
+import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
 
 // Truncation + loop helpers moved to executor.js (single source). agent.js keeps
 // only the request/turn orchestration; the fold there applies the same head+tail
@@ -213,6 +213,7 @@ const MISTAKE_LIMIT = 3;
 
 export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel }) {
   let history = [...messages];
+  const execution = [];
   const repeats = new Map();
   let mistakes = 0;
   // Read-only detection mirrors the safety gate: anything that can mutate the
@@ -259,7 +260,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     onCheckpoint(history);
     if (!calls.length) {
       if (typeof msg.content !== 'string' || !msg.content.trim()) throw new Error('Empty provider response');
-      return { text: stripThinking(msg.content), messages: history };
+      return { text: stripThinking(msg.content), messages: history, execution };
     }
     for (const call of calls) {
       if (!call?.id || !call.function?.name) throw new Error('Invalid tool call');
@@ -288,9 +289,9 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
           segment.calls.forEach((entry, i) => {
             const result = list[i] ?? { error: 'batch produced no result' };
             completed.push({ id: entry.id, index: entry.index, name: entry.name,
-              args: entry.args, ok: result?.error === undefined, result: result ?? null,
+              args: entry.args, ok: toolResultOk(result), result: result ?? null,
               ms: Math.max(0, Date.now() - startedAt) });
-            try { onEvent?.(entry.name, { ok: result?.error === undefined,
+            try { onEvent?.(entry.name, { ok: toolResultOk(result),
               ms: elapsed(startedAt), summary: summarizeResult(result) || (entry.args?.path ?? '') }); } catch { /* ignore */ }
           });
         } catch (error) {
@@ -318,11 +319,20 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       if (failure) break;
     }
     if (failure) {
+      const completedById = new Map(completed.map(item => [item.id, item]));
+      for (const [index, call] of calls.entries()) {
+        const outcome = completedById.get(call.id);
+        execution.push(executionRecord(call, outcome, index));
+      }
       checkpointRepair(history, calls, onCheckpoint);
-      throw failure;
+      const thrown = failure instanceof Error ? failure : new Error(String(failure));
+      try { Object.defineProperty(thrown, 'execution', { value: execution, enumerable: true }); } catch { /* keep original failure */ }
+      throw thrown;
     }
     signal?.throwIfAborted();
     const { entries, hardStop, text } = prepareCalls(calls, repeats, {}, completed);
+    const outcomeById = new Map(entries.map(entry => [entry.id, entry.outcome]));
+    for (const [index, call] of calls.entries()) execution.push(executionRecord(call, outcomeById.get(call.id), index));
     history = foldResults(history, entries.map(entry => entry.outcome));
     onCheckpoint(history);
     const stepFailed = completed.some(outcome => outcome?.ok === false)
@@ -336,7 +346,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
           content: JSON.stringify({ error: 'loop_detected' }) }))];
         onCheckpoint(history);
       }
-      return { text: `${spoken ? `${spoken}\n\n` : ''}${text}`, messages: history };
+      return { text: `${spoken ? `${spoken}\n\n` : ''}${text}`, messages: history, execution };
     }
     if (stepFailed) {
       mistakes++;
@@ -346,7 +356,24 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       }
     } else mistakes = 0;
   }
-  throw new Error(`Agent step limit (${maxSteps}) reached`);
+  const error = new Error(`Agent step limit (${maxSteps}) reached`);
+  Object.defineProperty(error, 'execution', { value: execution, enumerable: true });
+  throw error;
+}
+
+function executionRecord(call, outcome, index) {
+  if (!outcome) return { id: call?.id ?? null, tool: call?.function?.name ?? null, status: 'skipped', resultState: 'empty' };
+  const result = outcome.result;
+  const errorText = typeof result?.error === 'string' ? result.error : '';
+  const blocked = /(?:action denied|denied by the current approval|\[scope\])/i.test(errorText);
+  return {
+    id: call?.id ?? null,
+    tool: call?.function?.name ?? null,
+    status: outcome.ok ? 'succeeded' : (blocked ? 'blocked' : 'failed'),
+    durationMs: Number.isFinite(outcome.ms) ? outcome.ms : 0,
+    resultState: result == null ? 'empty' : (outcome.ok ? 'returned' : 'error'),
+    callIndex: Number.isInteger(outcome.index) ? outcome.index : index,
+  };
 }
 
 function checkpointRepair(history, calls, onCheckpoint) {

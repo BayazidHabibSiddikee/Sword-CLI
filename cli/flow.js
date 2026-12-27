@@ -1342,7 +1342,7 @@ async function main() {
         : result.messages.slice(inputs.length);
       const toolsRan = turnMessages.filter(m => m.role === 'tool').length;
       const cleanResponse = stripThinking(result.text || '');
-      if (values.json) { console.log(JSON.stringify({ response: cleanResponse, toolsUsed: toolsRan > 0, toolsRan })); }
+      if (values.json) { console.log(JSON.stringify({ response: cleanResponse, toolsUsed: toolsRan > 0, toolsRan, execution: result.execution ?? [] })); }
       else if (streamed) process.stderr.write('\n');
       else if (interactive) console.log(markdownLite(cleanResponse, true));
       else console.log(safe(cleanResponse));
@@ -1381,7 +1381,7 @@ async function main() {
         try {
           console.error(`\n${fallbackNotice()}`);
           const res = await attemptFallback(prompt);
-          if (values.json) { console.log(JSON.stringify({ response: res, degraded: true, toolsUsed: false, sessionSaved: saved, retryAttempts: lost.retryAttempts, capability_lost: lost })); }
+          if (values.json) { console.log(JSON.stringify({ response: res, degraded: true, toolsUsed: false, sessionSaved: saved, retryAttempts: lost.retryAttempts, capability_lost: lost, execution: error.execution ?? [] })); }
           else if (interactive) { console.log(markdownLite(res, true)); console.error(saved ? '\nActions completed before the failure are in the saved recovery session.' : ''); }
           else console.log(safe(res));
           return;

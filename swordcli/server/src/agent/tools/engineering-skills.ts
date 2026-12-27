@@ -19,7 +19,8 @@ const injection = /\b(?:ignore|disregard) (?:all |any )?(?:previous|prior|above|
 
 function load(name: string): { directory: string; content: string } | null {
   if (!Object.hasOwn(skills, name)) return null;
-  for (const root of [join(homedir(), '.sword', 'skills'), repoSkills]) {
+  const home = process.env.HOME || process.env.USERPROFILE || homedir();
+  for (const root of [join(home, '.sword', 'skills'), repoSkills]) {
     const directory = join(root, name);
     const file = join(directory, 'SKILL.md');
     try {
@@ -28,7 +29,7 @@ function load(name: string): { directory: string; content: string } | null {
       if (!stat.isFile() || stat.size > maxBytes) continue;
       const text = readFileSync(file, 'utf8');
       if (injection.test(text)) continue;
-      return { directory, content: text.replace(/^---\n[\s\S]*?\n---/, '').trim() };
+      return { directory, content: text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').trim() };
     } catch { /* optional skill directory */ }
   }
   return null;

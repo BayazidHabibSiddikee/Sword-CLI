@@ -38,7 +38,7 @@ describe('shared engineering skill tool', () => {
     vi.stubEnv('HOME', home);
     const dir = path.join(home, '.sword', 'skills', 'kicad-engineer');
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, 'SKILL.md'), '---\nname: kicad-engineer\n---\nInstalled PCB instructions');
+    fs.writeFileSync(path.join(dir, 'SKILL.md'), '---\r\nname: kicad-engineer\r\n---\r\nInstalled PCB instructions');
     const result = await engineeringSkillTools[0]!.execute({ name: 'kicad-engineer' }, {
       workdir: home, shellTimeoutMs: 1000, signal: new AbortController().signal,
     });

@@ -62,7 +62,7 @@ test('runTurn reports failed tools and run_command summaries', async () => {
   await runTurn({ messages: [], request,
     execute: async () => ({ exitCode: 3, stdout: '', stderr: '' }),
     onEvent: (name, info) => events.push([name, info]) });
-  assert.equal(events[1][1].ok, true);
+  assert.equal(events[1][1].ok, false);
   assert.equal(events[1][1].summary, 'exit=3');
   let failing = 0;
   const failRequest = async () => {
@@ -79,6 +79,24 @@ test('runTurn reports failed tools and run_command summaries', async () => {
   assert.match(last.summary, /missing binary/);
 });
 
+test('runTurn returns a redacted execution ledger for completed calls', async () => {
+  let count = 0;
+  const request = async () => count++ === 0
+    ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [
+      { id: 'safe-1', type: 'function', function: { name: 'read_file', arguments: '{"path":"secret.txt"}' } },
+      { id: 'blocked-1', type: 'function', function: { name: 'write_file', arguments: '{"path":"secret.txt","content":"secret"}' } },
+    ] } }] }
+    : { choices: [{ message: { role: 'assistant', content: 'One call succeeded; one was blocked.' } }] };
+  const result = await runTurn({ messages: [], request, execute: async name => name === 'read_file'
+    ? { path: 'secret.txt', content: 'SENSITIVE TOOL OUTPUT' }
+    : { error: 'Action denied by user: private reason' } });
+  assert.deepEqual(result.execution.map(({ tool, status, resultState }) => ({ tool, status, resultState })), [
+    { tool: 'read_file', status: 'succeeded', resultState: 'returned' },
+    { tool: 'write_file', status: 'blocked', resultState: 'error' },
+  ]);
+  assert.doesNotMatch(JSON.stringify(result.execution), /SENSITIVE|private reason|secret\.txt/);
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();
@@ -86,10 +104,15 @@ test('aborted turn checkpoints synthetic tool results for every unanswered call'
     { id: 'a', type: 'function', function: { name: 'one', arguments: '{}' } },
     { id: 'b', type: 'function', function: { name: 'two', arguments: '{}' } }
   ] } }] });
-  await assert.rejects(runTurn({ messages: [], request,
-    execute: async () => { controller.abort(); controller.signal.throwIfAborted(); },
-    signal: controller.signal,
-    onCheckpoint: snapshot => { checkpoint = snapshot; } }));
+  let abortError;
+  try {
+    await runTurn({ messages: [], request,
+      execute: async () => { controller.abort(); controller.signal.throwIfAborted(); },
+      signal: controller.signal,
+      onCheckpoint: snapshot => { checkpoint = snapshot; } });
+  } catch (error) { abortError = error; }
+  assert.ok(abortError);
+  assert.deepEqual(abortError.execution.map(item => item.status), ['skipped', 'skipped']);
   const toolMessages = checkpoint.filter(message => message.role === 'tool');
   assert.deepEqual(toolMessages.map(message => message.tool_call_id).sort(), ['a', 'b']);
   for (const message of toolMessages) assert.deepEqual(JSON.parse(message.content), { error: 'aborted' });

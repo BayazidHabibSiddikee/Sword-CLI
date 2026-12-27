@@ -33,6 +33,18 @@ export const DEFAULT_MAX_PARALLEL = 4;
 export const MAX_PARALLEL = 16;
 export const MAX_BATCH = 8;
 
+/** Treat process and explicit tool failure states as failures even when no `error`
+ * string was returned. This keeps the loop, UI, and JSON audit in agreement.
+ */
+export function toolResultOk(result) {
+  if (result === null || result === undefined) return false;
+  if (typeof result !== 'object') return true;
+  if (Object.hasOwn(result, 'error') || result.ok === false || result.timedOut === true
+    || result.killed === true || result.signal) return false;
+  if (Object.hasOwn(result, 'exitCode') && result.exitCode !== 0) return false;
+  return true;
+}
+
 /** Elide the middle, keep head and tail — build/test failures live at the end. */
 export function truncateMiddle(body, max = TOOL_OUTPUT_CHARS) {
   const notice = chars => `\n[truncated ${chars} chars — head and tail preserved]\n`;
@@ -116,7 +128,7 @@ export function prepareCalls(calls, repeats, limits = {}, outcomes = []) {
     // A call whose arguments never parsed did not run; bumping its ledger would
     // count a repetition the model never actually got to make.
     const result = entry.argsError ? { error: entry.argsError } : (outcome.result ?? null);
-    const ok = result?.error === undefined;
+    const ok = toolResultOk(result);
     // Accounting runs AFTER the outcome is known, and a change of outcome for the
     // same (tool, args) pair resets the streak.
     const failingNow = !ok;
@@ -171,7 +183,7 @@ export function partitionCalls(calls, { isMutating = () => false, batchable = ()
 
 function outcomeOf(entry, result, startedAt) {
   return { id: entry.id, index: entry.index, name: entry.name, args: entry.args,
-    ok: result?.error === undefined, result: result ?? null, ms: Math.max(0, Date.now() - startedAt) };
+    ok: toolResultOk(result), result: result ?? null, ms: Math.max(0, Date.now() - startedAt) };
 }
 
 /** Best-effort one-line summary so UI listeners keep the single-arg shape. */
@@ -194,7 +206,7 @@ function emit(onEvent, entry, result, startedAt) {
   // A UI listener must never be able to break execution.
   try {
     if (result === undefined) { onEvent?.(entry.name); return; }
-    onEvent?.(entry.name, { ok: result?.error === undefined, ms: Math.max(0, Date.now() - startedAt), summary: summarizeOutcome(result, entry.args) });
+    onEvent?.(entry.name, { ok: toolResultOk(result), ms: Math.max(0, Date.now() - startedAt), summary: summarizeOutcome(result, entry.args) });
   } catch { /* ignore */ }
 }
 
@@ -265,7 +277,7 @@ export async function runMutation(calls, { run, batch, signal, onEvent } = {}) {
       const byId = new Map(produced.map(o => [o?.id, o]));
       entries.forEach((entry, i) => {
         const outcome = byId.get(entry.id) ?? { ok: false, result: { error: 'batch produced no result' }, ms: 0 };
-        results[i] = { ...outcome, id: entry.id, index: entry.index, name: entry.name, args: entry.args };
+        results[i] = { ...outcome, ok: toolResultOk(outcome.result), id: entry.id, index: entry.index, name: entry.name, args: entry.args };
         emit(onEvent, entry, results[i].result, startedAt);
       });
     } catch (error) {

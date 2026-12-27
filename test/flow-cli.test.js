@@ -158,7 +158,11 @@ test('local inference provider completes a mocked read_file tool round trip', as
   const [code] = await once(child, 'close');
   assert.equal(code, 0, stderr);
   assert.equal(requests.length, 2);
-  assert.equal(JSON.parse(stdout).response, 'Reviewed the fixture evidence.');
+  const output = JSON.parse(stdout);
+  assert.equal(output.response, 'Reviewed the fixture evidence.');
+  assert.deepEqual(output.execution.map(({ tool, status, resultState }) => ({ tool, status, resultState })), [
+    { tool: 'read_file', status: 'succeeded', resultState: 'returned' },
+  ]);
 });
 
 test('--session resumes local history and RAG retrieval is injected into the system prompt', async t => {
