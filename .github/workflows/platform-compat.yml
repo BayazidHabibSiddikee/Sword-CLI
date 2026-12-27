@@ -76,3 +76,6 @@ jobs:
 
       - name: Production stack smoke test
         run: node scripts/smoke-platform.mjs
+
+      - name: Installer clean install, upgrade, offline launch, and uninstall
+        run: node scripts/test-installer-lifecycle.mjs
