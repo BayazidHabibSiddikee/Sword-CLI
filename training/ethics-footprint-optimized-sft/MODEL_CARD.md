@@ -37,6 +37,10 @@ configuration, training metadata, and pinned Hugging Face commits for local
 reproduction. The Kaggle adapter configuration names a Kaggle model
 path, not a commit SHA; therefore the training-time base revision cannot be
 claimed as exactly reproducible from the adapter metadata alone.
+The training notebook uses the tokenizer's `apply_chat_template` with tool
+schemas, while local inference uses the GGUF's llama.cpp Jinja template. The
+training tokenizer snapshot is not preserved, so exact template equivalence is
+unverified and should be resolved in a future reproducibility plan.
 
 Verify the archive before installation:
 

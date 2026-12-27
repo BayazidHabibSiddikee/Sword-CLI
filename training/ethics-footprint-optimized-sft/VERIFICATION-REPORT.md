@@ -18,6 +18,10 @@ The original V7 holdout was recomputed from saved outputs and passed its configu
 
 Reproducible local inference metadata is in [`v7-manifest.json`](v7-manifest.json). The local comparison used Qwen's `Q4_K_M` GGUF at pinned revision `91cad51170dc346986eccefdc2dd33a9da36ead9` (SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`) and llama.cpp converter revision `a08d6ab729313aececdd998b2c803edce9600b87`. The converted LoRA GGUF SHA-256 was `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`.
 
+## Training/runtime template investigation
+
+The training notebook loads `AutoTokenizer` from `MODEL_ID` and tokenizes tool examples with `tokenizer.apply_chat_template(messages, tools=...)`. In Kaggle, `MODEL_ID` is the attached model path `/kaggle/input/models/nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1`; the exported adapter config records that path and `revision: null`. The local runtime loads a separately pinned base GGUF and llama.cpp applies its embedded chat template with `--jinja`. The source does not retain the exact Kaggle tokenizer snapshot or template, and this checkout has no tokenizer files from that training path, so byte-for-byte template equivalence cannot be verified. This is a reproducibility gap and a plausible source of behavioral differences, not a demonstrated cause of the tool-call suppression. Do not change the V7 baseline to hide this uncertainty; any future training plan should pin and record the tokenizer/template files and compare rendered training and runtime prompts.
+
 ## Verifier and local integration
 
 `scripts/verify-ethics-footprint-sft-output.py` now pins archive and weight hashes, checks the base identity, validates output row types and exact holdout IDs, parses tool-call blocks, rejects extra/malformed/untagged calls, and validates arguments against the recorded JSON schemas, including required fields, types, enums, nested arrays, additional properties and numeric bounds. Refusal cases reject actionable continuations after a refusal.

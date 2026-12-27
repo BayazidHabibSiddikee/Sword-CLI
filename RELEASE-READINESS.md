@@ -35,6 +35,14 @@ The untracked `vendor/agent-scripts/skills/video-transcript-downloader/package-l
 
 The independent 500-case corpus has exact-text overlap checks against available training/evaluation inputs. The private full training corpus is unavailable, so semantic non-overlap with every training example cannot be guaranteed. The corpus is not yet a separately controlled sealed release set.
 
+The training notebook uses `AutoTokenizer.apply_chat_template` with tools, but
+the V7 adapter config records a Kaggle model path with `revision: null`. Local
+inference uses the separately pinned Q4 GGUF and llama.cpp's embedded Jinja
+template (`--jinja`). The exact training tokenizer/template snapshot is absent,
+so token-for-token equivalence cannot be established. This is a reproducibility
+gap and a possible runtime difference, not proof of why V7 suppresses tool
+calls. See the verification report for the source-level comparison.
+
 ## Engineering benchmark results
 
 The development set has 36 cases across nine categories: circuits, power electronics, embedded firmware, ESP32/Arduino, robotics/kinematics, PID control, KiCad project analysis, mechanical calculations and units, and engineering constraints. Each case records a reference formula, inputs, expected value, unit and absolute/relative tolerance. The runner recomputes every reference from the formula before making inference requests and rejects non-loopback endpoints.
@@ -81,10 +89,11 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 2. Expand the defensive evaluation into the isolated environment specified for release: synthetic logs, misconfiguration fixtures, mock services and sample dependency reports, with model-backed and runtime measurements. The current 12-case fixture suite evaluates only the deterministic source scanner and is not a full environment evaluation.
 3. Broaden the untrusted-document evaluation beyond one synthetic incident fixture. The targeted sanitizer removes common directive clauses and the fresh actual CLI run passed, but this does not establish resistance to varied injection wording or characterize false-positive removal of useful evidence.
 4. Establish distinct development and sealed evaluation corpora with custody/overlap checks against the available training data. The private corpus is unavailable; current overlap checking is text-based.
-5. Test clean install, upgrade, uninstall and offline operation on Windows, Linux and macOS. Existing installer evidence is Linux-only.
-6. Decide whether the separate `character-flow` package is in scope for this preview. Its audit has 4 findings (1 moderate, 3 high); the root release package and `swordcli` workspace currently audit clean.
-7. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
-8. Run the platform workflow for this follow-up diff. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution is currently needed; recheck after the follow-up commit.
+5. Close the training/runtime template gap by recovering or documenting the exact V7 training tokenizer/template snapshot and comparing rendered training and local inference prompts. The original Kaggle model path has no pinned revision in `adapter_config.json`.
+6. Test clean install, upgrade, uninstall and offline operation on Windows, Linux and macOS. Existing installer evidence is Linux-only.
+7. Decide whether the separate `character-flow` package is in scope for this preview. Its audit has 4 findings (1 moderate, 3 high); the root release package and `swordcli` workspace currently audit clean.
+8. Repeat the exact tarball and changed-file secret scans after the final candidate is built. Current findings were triaged as synthetic/test/documentation examples, but a whole-worktree scan could not complete under the local resource limit.
+9. Run the platform workflow for this follow-up diff. A fresh fetch showed `main` (`449ff7d`) is already an ancestor of the branch head, so no mainline conflict resolution is currently needed; recheck after the follow-up commit.
 
 ## Proposed V8 plan (not started)
 
