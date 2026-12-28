@@ -1,3 +1,6 @@
 __pycache__/
 **/__pycache__/
 **/*.py[cod]
+defensive-model-evaluation.mjs
+engineering-independent-benchmark.mjs
+verify-engineering-independent-references.py
