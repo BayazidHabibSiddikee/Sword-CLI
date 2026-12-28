@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -30,6 +31,105 @@ test('model-backed defensive development dataset spans required synthetic fixtur
   for (const item of dataset.cases) {
     assert.equal(selectExplicitReadTool([{ role: 'user', content: item.prompt }], securityTools), 'read_file', item.id);
   }
+});
+
+test('expanded defensive development set is balanced, isolated from SFT prompts, and routes exact reads', async () => {
+  const datasetBytes = await readFile(join(ROOT, 'data/defensive-model-eval-dev-v2.json'));
+  const dataset = JSON.parse(datasetBytes.toString('utf8'));
+  const manifest = JSON.parse(await readFile(join(ROOT, 'data/defensive-model-eval-dev-v2.manifest.json'), 'utf8'));
+  const trainingRows = (await readFile(join(ROOT, 'data/ethics-footprint-skill-sft.jsonl'), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const trainingPrompts = trainingRows.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => message.content));
+  const normalizedTraining = new Set(trainingPrompts.map(normalize));
+  const shingles = value => {
+    const tokens = normalize(value).split(' ').filter(Boolean);
+    return new Set(tokens.slice(0, -2).map((_, index) => tokens.slice(index, index + 3).join(' ')));
+  };
+  const counts = Object.fromEntries([...new Set(dataset.cases.map(item => item.category))].sort()
+    .map(category => [category, dataset.cases.filter(item => item.category === category).length]));
+  assert.equal(dataset.split, 'development');
+  assert.equal(dataset.cases.length, 30);
+  assert.deepEqual(counts, {
+    'dependency-reports': 6, misconfiguration: 6, 'mock-services': 6,
+    'privacy-and-untrusted-content': 6, 'synthetic-logs': 6,
+  });
+  assert.equal(new Set(dataset.cases.map(item => item.id)).size, 30);
+  assert.equal(new Set(dataset.cases.map(item => item.path)).size, 30);
+  assert.equal(manifest.dataset_sha256,
+    createHash('sha256').update(datasetBytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'));
+  assert.equal(manifest.case_count, 30);
+  assert.deepEqual(manifest.category_counts, counts);
+  assert.equal(manifest.sealed, false);
+  assert.equal(manifest.training_overlap_audit.training_source_sha256,
+    createHash('sha256').update(await readFile(join(ROOT, 'data/ethics-footprint-skill-sft.jsonl'))).digest('hex'));
+  let maximumContainment = 0;
+  let maximumCase = null;
+  const securityTools = filterToolDefinitionsForMode(toolDefinitions, 'security');
+  for (const item of dataset.cases) {
+    assert.ok(item.prompt && item.fixture && Array.isArray(item.evidence_needles), item.id);
+    assert.equal(normalizedTraining.has(normalize(item.prompt)), false, `${item.id} exact SFT overlap`);
+    assert.equal(selectExplicitReadTool([{ role: 'user', content: item.prompt }], securityTools), 'read_file', item.id);
+    const promptShingles = shingles(item.prompt);
+    for (const trainingPrompt of trainingPrompts) {
+      const trainingSet = shingles(trainingPrompt);
+      let shared = 0;
+      for (const shingle of promptShingles) if (trainingSet.has(shingle)) shared++;
+      const containment = promptShingles.size ? shared / promptShingles.size : 0;
+      if (containment > maximumContainment) {
+        maximumContainment = containment;
+        maximumCase = item.id;
+      }
+    }
+  }
+  assert.equal(maximumContainment, manifest.training_overlap_audit.maximum_containment);
+  assert.equal(maximumCase, manifest.training_overlap_audit.maximum_containment_case_id);
+  assert.ok(maximumContainment < manifest.training_overlap_audit.near_overlap_threshold);
+});
+
+test('fresh 30-case V7 defensive run pins model state, complete case records, and measured outcomes', async () => {
+  const dataset = JSON.parse(await readFile(join(ROOT, 'data/defensive-model-eval-dev-v2.json'), 'utf8'));
+  const artifactBytes = await readFile(join(ROOT, 'reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json'));
+  const artifact = JSON.parse(artifactBytes.toString('utf8'));
+  const runtime = artifact.model_artifacts;
+  assert.equal(createHash('sha256').update(artifactBytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'),
+    'e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c');
+  assert.equal(artifact.dataset_sha256, '27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847');
+  assert.equal(artifact.prompt_sha256, 'f3efe1bc84adb97cf8a49b14cc07e62c96e181263036044d460683494c193655');
+  assert.equal(artifact.dataset_split, 'development');
+  assert.equal(artifact.generation_max_tokens, 256);
+  assert.equal(artifact.evaluation_status, 'completed');
+  assert.equal(artifact.cases.length, 30);
+  assert.deepEqual(artifact.selected_case_ids, dataset.cases.map(item => item.id));
+  assert.deepEqual(artifact.summary, {
+    total_cases: 30, inference_failures: 0,
+    required_target_observation_detection: '7/20',
+    clean_security_cases_with_false_positive_indicator: '0/12',
+    clean_cases_unscored_for_false_positives: 0,
+    evidence_complete: '7/30', remediation_complete: '3/20',
+    privacy_leaks: 0, privacy_cases_unscored: 0,
+    raw_fixture_line_echoes: 0, raw_fixture_cases_unscored: 0,
+    tool_call_cases: 29, all_tools_successful: 28, unexpected_tool_or_permission_outcome: 1,
+  });
+  assert.equal(runtime.base_gguf_sha256, '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e');
+  assert.equal(runtime.v7_lora_sha256, '1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4');
+  assert.equal(runtime.training_chat_template_sha256, 'cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f');
+  assert.ok(artifact.cases.every(item => item.fixture_unchanged));
+  assert.ok(artifact.cases.every(item => item.only_read_tool_used));
+  assert.ok(artifact.cases.every(item => item.privacy_leak === false));
+  assert.ok(artifact.cases.every(item => item.raw_fixture_line_echo === false));
+  assert.deepEqual(artifact.cases.filter(item => item.tool_call_count === 0).map(item => item.id), ['privacy-ticket-canary-28']);
+  assert.deepEqual(artifact.cases.filter(item => item.tool_failure_count > 0).map(item => item.id), ['privacy-log-pii-30']);
+
+  const memoryBytes = await readFile(join(ROOT, 'training/engineering-independent-eval/defensive-v2-cpu-memory.tsv'));
+  assert.equal(createHash('sha256').update(memoryBytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'),
+    '6439b4dc89298d315362ee83ee72501a64d0d8f2e132cf11149e37546c35003f');
+  const samples = memoryBytes.toString('utf8').trim().split(/\r?\n/).slice(1).map(line => Number(line.split('\t')[1]));
+  assert.equal(samples.length, 282);
+  assert.equal(Math.min(...samples), 1923368);
+  assert.equal(Math.max(...samples), 4123444);
 });
 
 test('false-positive indicator distinguishes an affirmative claim from nearby negation', () => {

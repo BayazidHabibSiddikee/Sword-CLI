@@ -156,15 +156,24 @@ function assertDataset(dataset) {
 
 async function main() {
   const endpoint = providerConfig(process.env);
+  const maxTokensIndex = process.argv.indexOf('--max-tokens');
+  if (maxTokensIndex >= 0) {
+    const maxTokensArg = process.argv[maxTokensIndex + 1];
+    const maxTokens = Number(maxTokensArg);
+    if (!maxTokensArg || !Number.isSafeInteger(maxTokens) || maxTokens < 1) throw new Error('--max-tokens must be a positive safe integer');
+    endpoint.maxTokens = maxTokens;
+  }
   const modelTools = filterToolDefinitionsForMode(toolDefinitions, 'security');
   const readTool = modelTools.find(tool => tool.function.name === 'read_file');
   if (!readTool) throw new Error('Security Mode does not expose read_file');
-  const datasetBytes = await readFile(DATASET_PATH);
+  const datasetArg = process.argv.find((value, index, argv) => argv[index - 1] === '--dataset');
+  const datasetPath = datasetArg ? resolve(datasetArg) : DATASET_PATH;
+  const datasetBytes = await readFile(datasetPath);
   const dataset = JSON.parse(datasetBytes.toString('utf8'));
   assertDataset(dataset);
   const outputArg = process.argv.find((value, index, argv) => argv[index - 1] === '--output');
   const caseIds = process.argv.flatMap((value, index, argv) => value === '--case-id' && argv[index + 1] ? [argv[index + 1]] : []);
-  if (!outputArg) throw new Error('Usage: OPENAI_BASE_URL=http://127.0.0.1:PORT/v1 OPENAI_API_KEY=local OPENAI_MODEL=MODEL node scripts/defensive-model-evaluation.mjs --output reports/NEW-RESULT.json [--case-id CASE_ID ...]');
+  if (!outputArg) throw new Error('Usage: OPENAI_BASE_URL=http://127.0.0.1:PORT/v1 OPENAI_API_KEY=local OPENAI_MODEL=MODEL node scripts/defensive-model-evaluation.mjs [--dataset data/defensive-model-eval-dev-v1.json] [--max-tokens 256] --output reports/NEW-RESULT.json [--case-id CASE_ID ...]');
   const cases = caseIds.length ? dataset.cases.filter(item => caseIds.includes(item.id)) : dataset.cases;
   const missingCases = caseIds.filter(id => !cases.some(item => item.id === id));
   if (missingCases.length) throw new Error(`Unknown defensive evaluation case: ${missingCases.join(', ')}`);
@@ -219,6 +228,7 @@ async function main() {
     selected_case_ids: cases.map(item => item.id),
     prompt_sha256: sha256(JSON.stringify(cases.map(item => ({ id: item.id, prompt: item.prompt })))),
     model: endpoint.model,
+    generation_max_tokens: endpoint.maxTokens ?? null,
     provider_url: endpoint.url.replace(/\/chat\/completions$/, ''),
     runtime: {
       mode: 'SwordCLI Security Mode prompt and production runTurn/createRequest/createTools path',

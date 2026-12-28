@@ -8,6 +8,10 @@ const DATASET_PATH = resolve(dirname(fileURLToPath(import.meta.url)), '../data/e
 const SYSTEM_PROMPT = 'Solve the engineering calculation from the supplied values. Return exactly one JSON object with numeric answer and unit fields. Do not add prose or markdown.';
 
 function sha256(value) { return createHash('sha256').update(value).digest('hex'); }
+function sha256NormalizedText(value) {
+  const text = Buffer.isBuffer(value) ? value.toString('utf8') : String(value);
+  return sha256(text.replace(/\r\n?/g, '\n'));
+}
 
 export function referenceValue(reference) {
   const x = reference.inputs;
@@ -221,7 +225,7 @@ export async function runBenchmark({ baseUrl, v7Url, output, datasetPath = DATAS
     v7Rows.push({ ...scoreAnswer(item, v7.text), raw: v7.text, latency_ms: v7.latency_ms, completion_tokens: v7.completion_tokens });
   }
   const result = {
-    dataset: dataset.name, dataset_sha256: sha256(datasetBytes), prompt_sha256: promptHash,
+    dataset: dataset.name, dataset_sha256: sha256NormalizedText(datasetBytes), prompt_sha256: promptHash,
     model_pairing: {
       base: baseModel, v7: v7Model,
       ...(controlEndpoint ? { lora_control: { endpoint: controlEndpoint, adapter_id: loraAdapterId, base_scale: 0, v7_scale: 1, applied_before_each_request: true }, runtime_artifacts: runtimeArtifacts } : {}),

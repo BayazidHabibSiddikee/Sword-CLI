@@ -48,7 +48,7 @@ test('expanded engineering development set preserves v1 and balances ten cases a
   });
   assert.equal(manifest.case_count, 90);
   assert.equal(manifest.sealed, false);
-  assert.equal(manifest.dataset_sha256, createHash('sha256').update(v2Bytes).digest('hex'));
+  assert.equal(manifest.dataset_sha256, createHash('sha256').update(v2Bytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'));
   assert.equal(manifest.training_overlap_audit.normalized_exact_matches, 0);
   assert.ok(manifest.training_overlap_audit.maximum_containment < manifest.training_overlap_audit.near_overlap_threshold);
   assert.equal(manifest.training_overlap_audit.training_source_sha256,
@@ -93,6 +93,7 @@ test('expanded engineering development set preserves v1 and balances ten cases a
 test('paired runner evaluates the expanded dataset selected by --dataset', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'engineering-benchmark-v2-'));
   const output = join(temp, 'paired.json');
+  const manifest = JSON.parse(await readFile(new URL('../data/engineering-independent-eval-dev-v2.manifest.json', import.meta.url), 'utf8'));
   let requests = 0;
   const server = createServer(async (req, res) => {
     let text = '';
@@ -117,6 +118,7 @@ test('paired runner evaluates the expanded dataset selected by --dataset', async
     });
     assert.equal(requests, 180);
     assert.equal(result.counts.cases, 90);
+    assert.equal(result.dataset_sha256, manifest.dataset_sha256);
     assert.equal(result.base.summary.exact_within_tolerance, 90);
     assert.equal(result.v7.summary.exact_within_tolerance, 90);
     assert.equal(JSON.parse(await readFile(output, 'utf8')).counts.cases, 90);
@@ -237,7 +239,7 @@ test('fresh 90-case engineering run pins prompts, paired model state, scores, an
   const artifactBytes = await readFile(new URL('../training/engineering-independent-eval/paired-v3-90case-single-server-cpu.json', import.meta.url));
   const artifact = JSON.parse(artifactBytes.toString('utf8'));
   const runtime = artifact.model_pairing.runtime_artifacts;
-  assert.equal(createHash('sha256').update(artifactBytes).digest('hex'), 'a640bc8bc72be04f86c592b60f0cc0ec1efaa66931761ccb66f6255aeb0b2f2f');
+  assert.equal(createHash('sha256').update(artifactBytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'), 'a640bc8bc72be04f86c592b60f0cc0ec1efaa66931761ccb66f6255aeb0b2f2f');
   assert.equal(artifact.dataset_sha256, '3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e');
   assert.equal(artifact.prompt_sha256, 'f5714e51a726358f1657bc250379bffdeac6122e4d066093b16a16bde6a95d0b');
   assert.equal(artifact.counts.cases, 90);

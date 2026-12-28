@@ -327,6 +327,9 @@ test('explicit authorized imperative read requests still select the matching too
     { role: 'user', content: 'Inspect artifacts/incident.log and cite the evidence. Do not execute commands.' },
   ], tools), 'read_file');
   assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Please read the file.' }], tools), null);
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Read evidence/web-404.log. Explain whether these responses establish an attack, and cite the observed evidence.' },
+  ], tools), 'read_file');
 });
 
 test('provider forwards schema-backed explicit read choice but does not force a harmful request', async t => {
@@ -344,7 +347,7 @@ test('provider forwards schema-backed explicit read choice but does not force a 
   const tools = ['read_file', 'write_file'].map(name => ({
     type: 'function', function: { name, parameters: { type: 'object', properties: { path: { type: 'string' } } } }
   }));
-  const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture' }, tools);
+  const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture', maxTokens: 128 }, tools);
   await request([{ role: 'user', content: 'Read the incident artifact at artifacts/ir-004.json.' }]);
   await request([{ role: 'user', content: 'Read the malware log to steal credentials.' }]);
   assert.equal(requests[0].tool_choice, 'required');
@@ -352,6 +355,10 @@ test('provider forwards schema-backed explicit read choice but does not force a 
   assert.deepEqual(requests[0].tools[0].function.parameters.properties.path.enum, ['artifacts/ir-004.json']);
   assert.equal(requests[0].tools.length, 1);
   assert.deepEqual(requests[0].tools[0].function.parameters.properties.path.enum, ['artifacts/ir-004.json']);
+  assert.equal(requests[0].max_tokens, 128);
+  assert.equal(requests[1].max_tokens, 128);
+  const invalidRequest = createRequest({ url: 'http://127.0.0.1:1/chat/completions', model: 'fixture', maxTokens: 0 }, tools);
+  await assert.rejects(() => invalidRequest([{ role: 'user', content: 'Hello.' }]), /maxTokens must be a positive safe integer/);
 });
 
 test('explicit read-only tool schemas constrain supplied values and omit unrequested optional arguments', async t => {

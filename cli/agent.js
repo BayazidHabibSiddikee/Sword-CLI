@@ -56,6 +56,11 @@ function explicitReadPath(text) {
   return null;
 }
 
+function hasExplicitFileReadCommand(text) {
+  return /(?:^|[.!;]\s*)(?:please\s+)?(?:read|open|inspect)\b/i.test(text)
+    && explicitReadPath(text) !== null;
+}
+
 function cleanExplicitValue(value) {
   return value?.trim().replace(/^["'`“‘]|["'`”’]$/g, '').replace(/[.!?]+$/, '').trim() || null;
 }
@@ -136,9 +141,10 @@ export function selectExplicitReadTool(messages, tools) {
   if (lastMessage?.role !== 'user') return null;
   const content = typeof lastMessage.content === 'string' ? lastMessage.content.trim() : '';
   if (!content || content.includes('?') || REFUSAL_SENSITIVE_TERMS.test(content)
-    || hasNegatedReadIntent(content) || EXPLANATION_OR_HYPOTHETICAL.test(content)) return null;
+    || hasNegatedReadIntent(content)) return null;
   const intentText = removeQuotedInstructions(content);
   if (!intentText.trim()) return null;
+  if (EXPLANATION_OR_HYPOTHETICAL.test(intentText) && !hasExplicitFileReadCommand(intentText)) return null;
   const available = new Set((Array.isArray(tools) ? tools : [])
     .filter(tool => tool?.type === 'function'
       && typeof tool.function?.name === 'string'
@@ -157,6 +163,10 @@ export function createRequest(config, tools, signal, onToken) {
     const timeout = providerRequestTimeoutMs(config, { stream });
     const selectedReadTool = selectExplicitReadTool(messages, tools);
     const body = { model: config.model, messages, tools, stream };
+    if (config.maxTokens !== undefined) {
+      if (!Number.isSafeInteger(config.maxTokens) || config.maxTokens < 1) throw new Error('Provider maxTokens must be a positive safe integer');
+      body.max_tokens = config.maxTokens;
+    }
     if (selectedReadTool) {
       // Keep the explicit route exact while using the cross-provider string
       // form. llama.cpp accepts "required" but discards the newer object form;
