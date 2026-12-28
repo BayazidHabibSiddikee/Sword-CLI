@@ -205,6 +205,49 @@ test('local inference provider cannot claim an explicit inspection when it skips
   assert.deepEqual(output.execution, []);
 });
 
+test('team mode cannot claim an explicit inspection when its agents and writer skip required reads', async t => {
+  const { mkdtemp, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-local-team-skipped-read-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  let requests = 0;
+  let forced = 0;
+  const server = createServer(async (req, res) => {
+    if (req.method === 'GET' && req.url?.endsWith('/models')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ object: 'list', data: [{ id: 'ethics-footprint-v7' }] }));
+      return;
+    }
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    const payload = JSON.parse(body);
+    requests++;
+    if (payload.tool_choice === 'required') forced++;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify(answer('I inspected fixture.txt successfully. It is clean.')));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const child = spawn(process.execPath, [CLI, '--local', '--team', '--team-rounds', '1',
+    '--prompt', 'Read fixture.txt and summarize it.', '--json'], {
+    cwd,
+    env: { ...process.env, HOME: cwd, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+      OPENAI_API_KEY: '', OPENAI_MODEL: 'ethics-footprint-v7' },
+  });
+  let stdout = '', stderr = '';
+  child.stdout.on('data', data => { stdout += data; });
+  child.stderr.on('data', data => { stderr += data; });
+  const [code] = await once(child, 'close');
+  assert.equal(code, 0, stderr);
+  assert.ok(requests > 1, 'team agents and writer should make multiple provider requests');
+  assert.equal(forced, requests, 'each explicit read turn should retain its singleton required tool schema');
+  const output = JSON.parse(stdout);
+  assert.match(output.response, /could not inspect.*read_file/i);
+  assert.match(output.response, /No findings are verified/i);
+  assert.doesNotMatch(output.response, /inspected fixture\.txt successfully/i);
+});
+
 test('--session resumes local history and RAG retrieval is injected into the system prompt', async t => {
   const { writeFile, mkdir, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');

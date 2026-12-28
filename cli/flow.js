@@ -1238,6 +1238,7 @@ async function main() {
               request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, undefined) : createRequest(provider, toolDefs, active.signal, undefined), { report: false }),
               execute,
               signal: active.signal,
+              requiredTool: selectExplicitReadTool(agentInputs, toolDefs),
               redactSensitiveToolOutputs: values.mode === 'security',
               maxSteps: 3,
               onEvent: () => {},
@@ -1266,6 +1267,7 @@ async function main() {
             request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, values.json ? undefined : onToken) : createRequest(provider, toolDefs, active.signal, values.json ? undefined : onToken)),
             execute,
             signal: active.signal,
+            requiredTool: selectExplicitReadTool(writerInputs, toolDefs),
             redactSensitiveToolOutputs: values.mode === 'security',
             onEvent: (name, info) => { if (info === undefined) console.error(`  ${toolLine(name)}`); else console.error(`  ${toolLine(name, info)}`); },
             onCheckpoint: () => {}
