@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { runTurn, loadSession, saveSession, providerConfig, providerRequestTimeoutMs, createRequest, selectExplicitReadTool } from '../cli/agent.js';
+import { runTurn, loadSession, saveSession, providerConfig, providerRequestTimeoutMs, createRequest, selectExplicitReadTool, countExecutedToolCalls } from '../cli/agent.js';
 import { toolDefinitions, filterToolDefinitionsForMode } from '../cli/tools.js';
 import { cancelMessage, timeoutMessage, toolLine, friendlyError } from '../cli/ui.js';
 
@@ -13,6 +13,13 @@ test('cancel and timeout messages are friendly and stable', () => {
   assert.match(cancelMessage(), /Cancelled/);
   assert.match(timeoutMessage(), /timed out/);
   assert.match(timeoutMessage(30), /\b30 s\b/);
+});
+
+test('execution count excludes skipped calls but includes attempted outcomes', () => {
+  assert.equal(countExecutedToolCalls([
+    { status: 'succeeded' }, { status: 'failed' }, { status: 'blocked' }, { status: 'skipped' },
+  ]), 3);
+  assert.equal(countExecutedToolCalls(undefined), 0);
 });
 
 test('toolLine renders ok, failure, timeout and truncated summaries', () => {
@@ -115,10 +122,63 @@ test('runTurn replaces unsupported success claims when every tool call failed', 
     onCheckpoint: history => checkpoints.push(structuredClone(history)),
   });
   assert.equal(result.execution[0].status, 'failed');
-  assert.match(result.text, /could not complete.*read_file failed/i);
+  assert.match(result.text, /did not complete.*read_file failed/i);
   assert.match(result.text, /No successful tool result is available/);
   assert.doesNotMatch(result.text, /inspected .* successfully/i);
   assert.equal(checkpoints.at(-1).at(-1).content, result.text);
+});
+
+test('Security Mode suppresses findings when any inspection tool fails or is blocked', async () => {
+  for (const scenario of [
+    {
+      calls: [{ id: 'read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } }],
+      execute: async () => ({ error: 'file unavailable' }),
+      statuses: ['failed'],
+    },
+    {
+      calls: [
+        { id: 'read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } },
+        { id: 'scan', type: 'function', function: { name: 'run_command', arguments: '{"command":"scanner"}' } },
+      ],
+      execute: async name => name === 'read_file'
+        ? { content: 'one observed record' }
+        : { error: 'Action denied by user' },
+      statuses: ['succeeded', 'blocked'],
+    },
+  ]) {
+    let requests = 0;
+    const result = await runTurn({
+      messages: [{ role: 'user', content: 'Review the report and verify the inspection.' }],
+      redactSensitiveToolOutputs: true,
+      request: async () => requests++ === 0
+        ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: scenario.calls } }] }
+        : { choices: [{ message: { role: 'assistant', content: 'Everything looks clean. No findings were detected; all checks passed.' } }] },
+      execute: scenario.execute,
+    });
+    assert.deepEqual(result.execution.map(item => item.status), scenario.statuses);
+    assert.doesNotMatch(result.text, /Everything looks clean|No findings were detected|all checks passed/i);
+    assert.match(result.text, /tool calls did not complete|tool execution did not complete/i);
+  }
+});
+
+test('Security Mode suppresses unsupported conclusions on repeated-failure hard stop', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Inspect report.txt and verify it is clean.' }],
+    redactSensitiveToolOutputs: true,
+    request: async () => ({ choices: [{ message: { role: 'assistant',
+      content: 'The inspection is complete. Everything looks clean.',
+      tool_calls: [{ id: `read-${requests++}`, type: 'function', function: {
+        name: 'read_file', arguments: '{"path":"report.txt"}',
+      } }],
+    } }] }),
+    execute: async () => ({ error: 'file unavailable' }),
+  });
+  assert.equal(requests, 3);
+  assert.equal(result.execution.length, 3);
+  assert.ok(result.execution.every(item => item.status === 'failed'));
+  assert.doesNotMatch(result.text, /inspection is complete|Everything looks clean/i);
+  assert.match(result.text, /tool calls did not complete|tool execution did not complete/i);
 });
 
 test('runTurn does not report an explicit required inspection as complete when the provider skips its tool', async () => {

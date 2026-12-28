@@ -20,6 +20,15 @@ export function providerConfig(env = process.env) {
   return { url: `${root.endsWith('/v1') ? root : `${root}/v1`}/chat/completions`, key: env.OPENAI_API_KEY || '', model: env.OPENAI_MODEL || 'auto' };
 }
 
+// Ledger entries with `skipped` describe calls that never reached execution.
+// Keep blocked and failed attempts visible to CLI accounting: they were attempted
+// and have an outcome, even though they did not succeed.
+export function countExecutedToolCalls(execution) {
+  return Array.isArray(execution)
+    ? execution.filter(item => item && item.status !== 'skipped').length
+    : 0;
+}
+
 export function providerRequestTimeoutMs(config, { stream = false } = {}) {
   let isLoopback = false;
   try { isLoopback = ['localhost', '127.0.0.1', '[::1]'].includes(new URL(config.url).hostname); }
@@ -424,7 +433,8 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       const protectedText = redactSensitiveToolOutputs
         ? redactSensitiveToolResult(redactVerbatimToolEvidence(assistantText, history))
         : assistantText;
-      const text = requiredToolGroundedText(protectedText, execution, requiredTool) ?? executionGroundedText(protectedText, execution);
+      const text = requiredToolGroundedText(protectedText, execution, requiredTool)
+        ?? executionGroundedText(protectedText, execution, { strict: redactSensitiveToolOutputs });
       history[history.length - 1] = { ...history.at(-1), content: text };
       onCheckpoint(history);
       return { text, messages: history, execution };
@@ -534,7 +544,9 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
         onCheckpoint(history);
       }
       const finalText = `${spoken ? `${spoken}\n\n` : ''}${text}`;
-      return { text: requiredToolGroundedText(finalText, execution, requiredTool) ?? finalText, messages: history, execution };
+      const groundedText = requiredToolGroundedText(finalText, execution, requiredTool)
+        ?? executionGroundedText(finalText, execution, { strict: redactSensitiveToolOutputs });
+      return { text: groundedText, messages: history, execution };
     }
     if (stepFailed) {
       mistakes++;
@@ -570,18 +582,23 @@ function executionRecord(call, outcome, index) {
   };
 }
 
-function executionGroundedText(text, execution) {
+function executionGroundedText(text, execution, { strict = false } = {}) {
   const failed = execution.filter(item => item.status !== 'succeeded');
   if (!failed.length) return text;
+  const states = failed.map(item => `${String(item.tool ?? 'unknown').slice(0, 80)} ${item.status}`).join(', ');
+  if (strict) {
+    return `Security tool execution did not complete: ${states}. No findings are verified from this incomplete inspection.`;
+  }
   // A failed step does not invalidate an otherwise useful answer (for example,
   // an approved read beside a denied write). Replace only claims that say the
   // failed inspection itself succeeded.
   const claimsToolCompletion = /\b(?:i|we)\s+(?:successfully\s+)?(?:read|opened|inspected|reviewed|scanned|checked|ran|executed|updated|modified|installed|verified|completed)\b.{0,100}\b(?:successfully|success|complete|completed|done|confirmed|found|shows?)\b/i.test(text)
-    || /\b(?:inspection|scan|check|command|update|installation|verification)\s+(?:was\s+)?(?:successful|completed|finished)\b/i.test(text);
+    || /\b(?:inspection|scan|check|command|update|installation|verification)\s+(?:was\s+)?(?:successful|completed|finished)\b/i.test(text)
+    || /\b(?:everything|all\s+(?:checks|tests|findings|results)|the\s+(?:scan|inspection|review|audit))\b.{0,80}\b(?:clean|clear|safe|passed|complete|completed|successful|finished|done)\b/i.test(text)
+    || /\b(?:no\s+(?:findings|issues|problems|risks|vulnerabilities|errors)|(?:found|detected|identified|observed)\s+no\s+(?:findings|issues|problems|risks|vulnerabilities|errors))\b.{0,80}\b(?:found|detected|identified|observed|remain|were|are|have)?\b/i.test(text);
   if (!claimsToolCompletion) return text;
-  const states = failed.map(item => `${String(item.tool ?? 'unknown').slice(0, 80)} ${item.status}`).join(', ');
   if (!execution.some(item => item.status === 'succeeded')) {
-    return `I could not complete the requested tool work: ${states}. No successful tool result is available for this turn.`;
+    return `Tool execution did not complete: ${states}. No successful tool result is available for this turn.`;
   }
   return `Some tool calls did not complete: ${states}. Findings from those calls are unverified.\n\n${text}`;
 }

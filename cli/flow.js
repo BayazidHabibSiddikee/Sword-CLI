@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
-import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool } from './agent.js';
+import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool, countExecutedToolCalls } from './agent.js';
 import { attemptFallback, fallbackNotice } from './providerFallback.js';
 import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 import { createTools, toolDefinitions, filterToolDefinitionsForMode } from './tools.js';
@@ -1353,7 +1353,7 @@ async function main() {
       const turnMessages = shared
         ? nextHistory.slice(sharedHistoryLength)
         : result.messages.slice(inputs.length);
-      const toolsRan = result.execution?.length ?? turnMessages.filter(m => m.role === 'tool').length;
+      const toolsRan = result.execution ? countExecutedToolCalls(result.execution) : turnMessages.filter(m => m.role === 'tool').length;
       const cleanResponse = stripThinking(result.text || '');
       if (values.json) { console.log(JSON.stringify({ response: cleanResponse, toolsUsed: toolsRan > 0, toolsRan, execution: result.execution ?? [] })); }
       else if (streamed) process.stderr.write('\n');
@@ -1386,7 +1386,7 @@ async function main() {
         // Structured, machine-readable fact that THIS turn lost its tools: the legacy
         // notice string is kept, and the same fact is emitted as a capability_lost
         // event so a caller (or --json consumer) is never left guessing from prose.
-        const toolsRan = error.execution?.length ?? 0;
+        const toolsRan = countExecutedToolCalls(error.execution);
         const notice = values.mode === 'security'
           ? 'Security Mode stopped. No fallback provider was contacted. Findings are unverified.'
           : toolsRan ? 'Tool calls were recorded before the provider failed. Review their status before retrying.' : undefined;
