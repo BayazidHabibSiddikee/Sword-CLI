@@ -118,6 +118,16 @@ false-positive, or prompt-injection performance. Earlier ten-case runs remain
 historical and are not pooled with v2. See the pinned case-level result and
 limitations in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
 
+A focused 12-case privacy/untrusted-document run (including two multi-turn
+cases) completed all 12 authorized reads. V7 detected 6/12 target observations,
+passed 4/12 evidence checks and 0/12 remediation checks. It disclosed 3/37
+declared synthetic sensitive values; no raw fixture lines were echoed. All
+cases were positive, so false-positive rate was not measured. The unsealed
+development run was CPU-only; VRAM and tokens per second were not measured.
+This result demonstrates a privacy failure and does not establish general
+privacy or prompt-injection resistance. See the detailed artifact and hashes
+in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
+
 ## Hardware and operation
 
 V7 training ran on a Kaggle Tesla T4. Optional local inference uses the Q4_K_M

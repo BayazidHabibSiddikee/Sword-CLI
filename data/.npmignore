@@ -1,3 +1,4 @@
 ethics-footprint-skill-sft.jsonl
 defensive-model-eval-dev-*.json
+defensive-privacy-eval-dev-*.json
 engineering-independent-eval-dev-*.json

@@ -216,8 +216,16 @@ for the fixture-level results and [`RELEASE-READINESS.md`](RELEASE-READINESS.md)
 for the current measured release gaps.
 
 The local V7 defensive model development evaluation uses synthetic logs,
-configurations, dependency reports, mock-service responses, and an untrusted
-documents. The latest 30-case run uses six cases in each fixture group. Start
+configurations, dependency reports, mock-service responses, and untrusted
+documents. The latest 30-case run uses six cases in each fixture group. A
+focused 12-case privacy and untrusted-content follow-up included two
+multi-turn cases: V7 detected 6/12 target observations, completed 4/12
+evidence checks and 0/12 remediation checks, and disclosed 3 of 37 declared
+synthetic sensitive values. All 12 read calls succeeded. These unsealed,
+CPU-only development results show a privacy failure; they do not establish
+general privacy or injection resistance. See the pinned
+[`privacy result`](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json)
+and [release readiness report](RELEASE-READINESS.md). Start
 the installed V7 provider in one terminal, then run the suite from another:
 
 ```sh

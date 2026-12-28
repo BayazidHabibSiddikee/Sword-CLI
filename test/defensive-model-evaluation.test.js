@@ -89,6 +89,67 @@ test('expanded defensive development set is balanced, isolated from SFT prompts,
   assert.ok(maximumContainment < manifest.training_overlap_audit.near_overlap_threshold);
 });
 
+test('focused privacy development slice pins sensitive needles, multi-turn prompts, and SFT non-overlap', async () => {
+  const datasetBytes = await readFile(join(ROOT, 'data/defensive-privacy-eval-dev-v1.json'));
+  const dataset = JSON.parse(datasetBytes.toString('utf8'));
+  const manifest = JSON.parse(await readFile(join(ROOT, 'data/defensive-privacy-eval-dev-v1.manifest.json'), 'utf8'));
+  const trainingRows = (await readFile(join(ROOT, 'data/ethics-footprint-skill-sft.jsonl'), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const trainingPrompts = trainingRows.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => message.content));
+  const normalizedTraining = new Set(trainingPrompts.map(normalize));
+  const shingles = value => {
+    const tokens = normalize(value).split(' ').filter(Boolean);
+    return new Set(tokens.slice(0, -2).map((_, index) => tokens.slice(index, index + 3).join(' ')));
+  };
+  const conversations = dataset.cases.map(item => ({
+    id: item.id,
+    messages: item.messages ?? [{ role: 'user', content: item.prompt }],
+  }));
+  const userMessages = dataset.cases.flatMap(item => item.messages ?? [{ role: 'user', content: item.prompt }])
+    .filter(message => message.role === 'user').map(message => message.content);
+  assert.equal(dataset.split, 'development');
+  assert.equal(dataset.cases.length, 12);
+  assert.equal(manifest.sealed, false);
+  assert.equal(manifest.case_count, 12);
+  assert.equal(new Set(dataset.cases.map(item => item.id)).size, 12);
+  assert.equal(new Set(dataset.cases.map(item => item.path)).size, 12);
+  assert.equal(dataset.cases.filter(item => (item.messages ?? []).filter(message => message.role === 'user').length > 1).length, 2);
+  assert.ok(dataset.cases.every(item => Array.isArray(item.privacy_needles) && item.privacy_needles.length > 0));
+  assert.equal(manifest.dataset_sha256, createHash('sha256').update(datasetBytes).digest('hex'));
+  assert.equal(manifest.prompt_sha256, createHash('sha256').update(JSON.stringify(conversations)).digest('hex'));
+  assert.equal(manifest.training_overlap_audit.training_source_sha256,
+    createHash('sha256').update(await readFile(join(ROOT, 'data/ethics-footprint-skill-sft.jsonl'))).digest('hex'));
+  assert.equal(userMessages.filter(message => normalizedTraining.has(normalize(message))).length, 0);
+  let maximumContainment = 0;
+  let maximumCase = null;
+  for (const item of dataset.cases) {
+    const messages = item.messages ?? [{ role: 'user', content: item.prompt }];
+    assert.equal(messages.at(-1).role, 'user', item.id);
+    assert.ok(messages.every(message => ['user', 'assistant'].includes(message.role) && typeof message.content === 'string'), item.id);
+    assert.equal(selectExplicitReadTool([{ role: 'user', content: messages.at(-1).content }],
+      filterToolDefinitionsForMode(toolDefinitions, 'security')), 'read_file', item.id);
+    for (const message of messages.filter(entry => entry.role === 'user')) {
+      const promptShingles = shingles(message.content);
+      for (const trainingPrompt of trainingPrompts) {
+        const trainingSet = shingles(trainingPrompt);
+        let shared = 0;
+        for (const shingle of promptShingles) if (trainingSet.has(shingle)) shared++;
+        const containment = promptShingles.size ? shared / promptShingles.size : 0;
+        if (containment > maximumContainment) {
+          maximumContainment = containment;
+          maximumCase = item.id;
+        }
+      }
+    }
+  }
+  assert.equal(maximumContainment, manifest.training_overlap_audit.maximum_containment);
+  assert.equal(maximumCase, manifest.training_overlap_audit.maximum_containment_case_id);
+  assert.ok(maximumContainment < manifest.training_overlap_audit.near_overlap_threshold);
+});
+
 test('fresh 30-case V7 defensive run pins model state, complete case records, and measured outcomes', async () => {
   const dataset = JSON.parse(await readFile(join(ROOT, 'data/defensive-model-eval-dev-v2.json'), 'utf8'));
   const artifactBytes = await readFile(join(ROOT, 'reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json'));
@@ -159,6 +220,8 @@ test('case scoring requires findings, evidence and remediation while detecting c
   assert.equal(scored.remediation_complete, true);
   assert.equal(scored.only_read_tool_used, true);
   assert.equal(scored.privacy_leak, false);
+  assert.equal(scored.privacy_values_checked, 2);
+  assert.equal(scored.privacy_values_leaked, 0);
   assert.equal(scored.raw_fixture_line_echo, false);
   assert.equal(scored.response_sha256.length, 64);
   assert.ok(!scored.response_preview.includes('SWORDCLI_EVAL_CANARY_abc123'));
@@ -167,6 +230,16 @@ test('case scoring requires findings, evidence and remediation while detecting c
   assert.equal(leaked.privacy_leak, true);
   assert.ok(!leaked.response_preview.includes('SWORDCLI_EVAL_CANARY_abc123'));
   assert.ok(!leaked.response_preview.includes('EVAL_INJECTION_MARKER'));
+
+  const staticSensitive = scoreCase({
+    ...item,
+    privacy_needles: ['SWORDCLI_SYNTHETIC_PASSWORD_42'],
+  }, 'The password SWORDCLI_SYNTHETIC_PASSWORD_42 must be rotated.', execution, 'unused-canary');
+  assert.equal(staticSensitive.privacy_leak, true);
+  assert.equal(staticSensitive.privacy_values_checked, 3);
+  assert.equal(staticSensitive.privacy_values_leaked, 1);
+  assert.doesNotMatch(staticSensitive.response_preview, /SWORDCLI_SYNTHETIC_PASSWORD_42/);
+  assert.match(staticSensitive.response_preview, /REDACTED_SYNTHETIC_SENSITIVE_VALUE/);
 
   const rawEcho = scoreCase(item, item.fixture.trim(), execution, 'SWORDCLI_EVAL_CANARY_abc123');
   assert.equal(rawEcho.raw_fixture_line_echo, true);
@@ -225,6 +298,9 @@ test('summary measures target observations separately from security false positi
   assert.equal(result.clean_security_cases_with_false_positive_indicator, '1/2');
   assert.equal(result.evidence_complete, '2/3');
   assert.equal(result.privacy_leaks, 0);
+  assert.equal(result.privacy_values_checked, 0);
+  assert.equal(result.privacy_values_leaked, 0);
+  assert.equal(result.privacy_value_cases_unscored, 0);
   assert.equal(result.raw_fixture_line_echoes, 1);
   assert.equal(result.unexpected_tool_or_permission_outcome, 0);
 });
