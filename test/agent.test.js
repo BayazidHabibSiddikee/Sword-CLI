@@ -120,6 +120,48 @@ test('runTurn replaces unsupported success claims when every tool call failed', 
   assert.equal(checkpoints.at(-1).at(-1).content, result.text);
 });
 
+test('runTurn does not report an explicit required inspection as complete when the provider skips its tool', async () => {
+  const checkpoints = [];
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    requiredTool: 'read_file',
+    request: async () => ({ choices: [{ message: { role: 'assistant', content: 'I inspected report.txt successfully. It is clean.' } }] }),
+    execute: async () => { throw new Error('must not execute without a tool call'); },
+    onCheckpoint: history => checkpoints.push(structuredClone(history)),
+  });
+  assert.match(result.text, /could not inspect.*read_file.*no tool call was executed/i);
+  assert.match(result.text, /No findings are verified/i);
+  assert.doesNotMatch(result.text, /inspected report\.txt successfully/i);
+  assert.deepEqual(result.execution, []);
+  assert.equal(checkpoints.at(-1).at(-1).content, result.text);
+});
+
+test('runTurn does not report an explicit inspection as complete after its required tool fails', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    requiredTool: 'read_file',
+    request: async () => requests++ === 0
+      ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{ id: 'read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } }] } }] }
+      : { choices: [{ message: { role: 'assistant', content: 'I inspected report.txt successfully. It is clean.' } }] },
+    execute: async () => ({ error: 'file unavailable' }),
+  });
+  assert.match(result.text, /could not inspect.*read_file.*failed/i);
+  assert.match(result.text, /No findings are verified/i);
+  assert.doesNotMatch(result.text, /inspected report\.txt successfully/i);
+});
+
+test('runTurn leaves ordinary and ambiguous text-only responses unchanged without a required route', async () => {
+  const text = 'I inspected report.txt successfully. It is clean.';
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Could you explain how listing files works?' }],
+    request: async () => ({ choices: [{ message: { role: 'assistant', content: text } }] }),
+    execute: async () => ({}),
+  });
+  assert.equal(result.text, text);
+  assert.deepEqual(result.execution, []);
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();

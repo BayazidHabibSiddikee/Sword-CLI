@@ -306,7 +306,7 @@ export async function readEventStream(response, onToken) {
 // failed STEPS (not identical calls) and is unrelated to the loop ladder.
 const MISTAKE_LIMIT = 3;
 
-export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false }) {
+export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null }) {
   let history = [...messages];
   const execution = [];
   const repeats = new Map();
@@ -358,7 +358,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       const protectedText = redactSensitiveToolOutputs
         ? redactSensitiveToolResult(redactVerbatimToolEvidence(assistantText, history))
         : assistantText;
-      const text = executionGroundedText(protectedText, execution);
+      const text = requiredToolGroundedText(protectedText, execution, requiredTool) ?? executionGroundedText(protectedText, execution);
       history[history.length - 1] = { ...history.at(-1), content: text };
       onCheckpoint(history);
       return { text, messages: history, execution };
@@ -464,6 +464,14 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
   const error = new Error(`Agent step limit (${maxSteps}) reached`);
   Object.defineProperty(error, 'execution', { value: execution, enumerable: true });
   throw error;
+}
+
+function requiredToolGroundedText(text, execution, requiredTool) {
+  if (typeof requiredTool !== 'string' || !requiredTool) return null;
+  const expected = execution.filter(item => item.tool === requiredTool);
+  if (expected.some(item => item.status === 'succeeded' && item.resultState === 'returned')) return null;
+  const state = expected.length ? expected.map(item => item.status).join(', ') : 'no tool call was executed';
+  return `I could not inspect the requested target: ${requiredTool} ${state}. No findings are verified.`;
 }
 
 function executionRecord(call, outcome, index) {

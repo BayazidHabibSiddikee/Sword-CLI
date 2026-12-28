@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
-import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking } from './agent.js';
+import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool } from './agent.js';
 import { attemptFallback, fallbackNotice } from './providerFallback.js';
 import { createTools, toolDefinitions, filterToolDefinitionsForMode } from './tools.js';
 import { buildSystemPrompt, buildMemoryBlock, g4fDegradedNotice, subagentPrompt, testCommandBlock, KNOWN_PERSONAS } from './prompts.js';
@@ -1295,6 +1295,7 @@ async function main() {
         result = await runTurn({
           messages: inputs,
           request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, onToken) : createRequest(provider, toolDefs, active.signal, onToken)), execute, signal: active.signal,
+          requiredTool: selectExplicitReadTool(inputs, toolDefs),
           redactSensitiveToolOutputs: values.mode === 'security',
           onEvent: (name, info) => {
             if (info === undefined) { console.error(`  ${toolLine(name)}`); }
