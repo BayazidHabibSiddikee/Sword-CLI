@@ -60,7 +60,17 @@ A read-only Gitleaks scan of the tracked worktree at this revision used hard lin
 
 Fresh [CI run 52385587879](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52385587879) passed both jobs on `bd07658`. [Platform Compatibility run 52385587904](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52385587904) passed its full matrix: Ubuntu in 3m12s, macOS in 6m1s, and Windows in 17m8s. All three completed clean install, upgrade, offline launcher, and uninstall checks. The run emitted Node.js 20 deprecation annotations for checkout/setup-node v4; the workflow follow-up below pins the Node.js 24-compatible action releases. The branch was 151 commits ahead of `origin/main`, with `449ff7d903220d6d0c5190a25e3f6bdaa289bafc` an ancestor.
 
-The workflow follow-up pins `actions/checkout` to the signed v7.0.1 commit and `actions/setup-node` to v7.2.0 by full SHA in both workflows. This addresses the Node.js 20 deprecation annotations emitted by v4 on the current runners. The exact pinned workflows have not completed CI or the platform matrix yet; the new runs are required before release review.
+The workflow follow-up pins `actions/checkout` to the signed v7.0.1 commit and `actions/setup-node` to v7.2.0 by full SHA in both workflows. This addresses the Node.js 20 deprecation annotations emitted by v4 on the current runners. The exact pinned workflows passed CI and the full platform matrix at `98d27fb`; the latest results are recorded below.
+
+## Latest pinned workflow and package verification at `98d27fb`
+
+- CI [run 52390280894](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52390280894) passed both the root CLI and SwordCLI workspace jobs with the pinned action SHAs.
+- Platform Compatibility [run 52390280859](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52390280859) passed Ubuntu, Windows, and macOS. Each completed source install, tests, build/smoke checks, and clean install, upgrade preservation, offline launcher, and uninstall lifecycle checks. Job durations were 13m26s Ubuntu, 16m15s Windows, and 4m18s macOS.
+- A fresh local `npm test` at this checkout passed 668/669 tests, with 0 failures and 1 skipped. The skip is the Windows-only `run_command` invocation test; the Windows CI job passed the actual platform suite and lifecycle check.
+- Fresh `npm audit --json` runs returned 0 findings for the root (284 dependencies), `sword-server` (108 dependencies), and `swordcli` (776 dependencies), including their development dependency trees.
+- A fresh `npm pack --json --pack-destination /tmp` produced 691 entries, 1,976,631 compressed bytes, and 6,655,278 unpacked bytes; SHA-256 `b8937c250ee318e8949e2f03924c6793f07c0f8b4222f4b4d4ec4c4e9de50715`. The package regression passed within `npm test`. The archive excludes the SFT JSONL files, model weights, and engineering, privacy, and defensive-model development evaluation datasets. The two defensive source-scanner fixture datasets and public Ethics Footprint evaluation are intentionally included, as documented above.
+- `main` was fetched from origin at `449ff7d903220d6d0c5190a25e3f6bdaa289bafc`; it remains an ancestor of this branch. The branch is 153 commits ahead.
+- Reviewer and sealed evaluation custodian nominations remain pending by user request. Independent sealed evaluation, full model reliability gates, VRAM measurements, and release review remain incomplete. Recommendation remains **NO-GO**.
 
 ## Fresh paired inference using explicit CLI reads
 
