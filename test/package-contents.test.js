@@ -23,6 +23,9 @@ test('npm package excludes local runtime data and nested installed dependencies'
     assert.ok(paths.includes('package/cli/skills/ethics-footprint/library/SOURCE.json'));
     assert.ok(paths.includes('package/cli/skills/ethics-footprint/library/analyzing-indicators-of-compromise/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/defensive-tool-guide/SKILL.md'));
+    const packagedTrainingData = paths.filter(path =>
+      /^package\/data\/(?:ethics-footprint-skill-sft|tool-use-sft)\.jsonl$/.test(path));
+    assert.deepEqual(packagedTrainingData, [], 'training SFT data must not ship in the npm package');
     const unwanted = paths.filter(path => /(?:^|\/)node_modules\/|\.db(?:-|$)|\.key$|\.pem$|\.log$|(?:^|\/)\.env(?:\.|$)/.test(path));
     assert.deepEqual(unwanted, []);
     const developmentEvaluationFiles = paths.filter(path =>
