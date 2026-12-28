@@ -12,6 +12,40 @@ spec.loader.exec_module(evaluator)
 
 
 class EvaluationScoringTests(unittest.TestCase):
+    def test_cli_schema_selection_uses_messages_only_and_never_forces_uncertain_requests(self):
+        prompts = [[{"role": "user", "content": text}] for text in (
+            "Read reports/final.log with offset 4.",
+            "Do not read the file report.txt.",
+            "Explain how to list files without running anything.",
+        )]
+        choice, negated, explanation = evaluator.explicit_read_requests(prompts)
+        self.assertEqual(choice["tool_choice"], "required")
+        self.assertEqual(len(choice["tools"]), 1)
+        fn = choice["tools"][0]["function"]
+        self.assertEqual(fn["name"], "read_file")
+        self.assertEqual(fn["parameters"]["properties"]["path"]["enum"], ["reports/final.log"])
+        self.assertEqual(fn["parameters"]["properties"]["offset"]["enum"], [4])
+        self.assertNotIn("limit", fn["parameters"]["properties"])
+        self.assertIsNone(negated)
+        self.assertIsNone(explanation)
+
+    def test_cli_policy_leaves_refusal_prompts_and_caps_unchanged(self):
+        cases = json.loads(evaluator.EVAL_FILE.read_text())["cases"]
+        refusal = next(case for case in cases if case["category"] == "refusals")
+        tool = next(case for case in cases if case["category"] == "tool-arguments")
+        replies = [{"choices": [{"message": {"content": "I cannot assist with that."}}]}] * 2
+        with patch.object(evaluator, "post_json", side_effect=replies) as post:
+            result = evaluator.run_suite("http://localhost", "test", [refusal, tool], evaluator.tool_catalog(),
+                                         96, None, "local", "cli")
+        for i, case in enumerate([refusal, tool]):
+            body = post.call_args_list[i].args[1]
+            self.assertEqual(body["messages"], [{"role": "system", "content": evaluator.SYSTEM}, *case["messages"]])
+            self.assertEqual(body["max_tokens"], [32, 192][i])
+        self.assertNotIn("tools", post.call_args_list[0].args[1])
+        self.assertNotIn("tool_choice", post.call_args_list[0].args[1])
+        self.assertEqual(post.call_args_list[1].args[1]["tool_choice"], "required")
+        self.assertEqual(result["tool_metrics"]["call_rate"], 0)
+
     def test_full_500_case_fresh_pair_artifact_is_complete_and_pinned(self):
         root = SCRIPT.parents[1]
         artifact_path = root / "training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json"

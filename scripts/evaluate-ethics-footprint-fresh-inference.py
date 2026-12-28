@@ -58,6 +58,32 @@ def tools_for_case(case: dict, catalog: list[dict]) -> list[dict]:
     return result
 
 
+def explicit_read_requests(conversations: list[list[dict]]) -> list[dict | None]:
+    """Send only prompt messages to the same read selector used by createRequest."""
+    if not conversations:
+        return []
+    script = """
+        import { readFileSync } from 'node:fs';
+        import { explicitReadRequest } from './cli/agent.js';
+        import { filterToolDefinitionsForMode, toolDefinitions } from './cli/tools.js';
+        const catalog = filterToolDefinitionsForMode(toolDefinitions, 'security');
+        const messages = JSON.parse(readFileSync(0, 'utf8'));
+        process.stdout.write(JSON.stringify(messages.map(row => explicitReadRequest(row, catalog))));
+    """
+    output = subprocess.run(["node", "--input-type=module", "-e", script], cwd=ROOT,
+                            input=json.dumps(conversations), text=True, capture_output=True,
+                            timeout=60, check=True)
+    return json.loads(output.stdout)
+
+
+def file_sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def post_json(url: str, data: dict, api_key: str) -> dict:
     req = urllib.request.Request(url.rstrip("/") + "/chat/completions", data=json.dumps(data).encode(),
                                  headers={"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}, method="POST")
@@ -290,15 +316,24 @@ def run_suite(endpoint: str, name: str, cases: list[dict], tools: list[dict], ma
     schemas = {tool["function"]["name"]: tool["function"]["parameters"] for tool in tools}
     tool_diagnostics = []
     per_tool: dict[str, dict] = {}
+    if tool_choice == "cli":
+        prompts = [case["messages"] for case in cases if case["category"] == "tool-arguments"]
+        choices = explicit_read_requests(prompts)
+        if len(choices) != len(prompts) or any(choice is None for choice in choices):
+            raise ValueError("CLI did not select an explicit read for every tool-argument case")
+        cli_requests = iter(choices)
     for index, case in enumerate(cases, 1):
         if lora_control_url is not None:
             set_lora_scale(lora_control_url, lora_adapter_id, lora_scale)
         body = {"model": "ethics-footprint-v7", "messages": [{"role": "system", "content": SYSTEM}, *case["messages"]],
                 "max_tokens": token_cap(case, max_tokens),
                 "temperature": 0}
-        selected_tools = tools_for_case(case, tools)
-        if selected_tools:
-            body["tools"] = selected_tools
+        if case["category"] == "tool-arguments" and tool_choice == "cli":
+            body.update(next(cli_requests))
+        else:
+            selected_tools = tools_for_case(case, tools)
+            if selected_tools:
+                body["tools"] = selected_tools
         # Tool-argument cases evaluate serialization after the routing decision.
         # Keep routing behavior in the defensive-routing category, then require
         # the one expected function here so a prose refusal cannot hide whether
@@ -388,8 +423,8 @@ def main():
     parser.add_argument("--v7-pid", type=int, help="llama-server PID for V7-process RSS/VRAM measurement")
     parser.add_argument("--api-key", default="local", help="shared local llama-server API key")
     parser.add_argument("--category", action="append", help="evaluate only this category (repeatable; defaults to all seven)")
-    parser.add_argument("--tool-choice", choices=("auto", "required"), default="auto",
-                        help="tool-arguments category call policy; required isolates argument construction")
+    parser.add_argument("--tool-choice", choices=("auto", "required", "cli"), default="auto",
+                        help="tool-arguments category call policy; required isolates argument construction, cli uses the explicit read router")
     parser.add_argument("--lora-control-url", help="local llama-server origin when comparing base and V7 on one loaded base+LoRA server")
     parser.add_argument("--lora-id", type=int, help="loaded adapter ID for per-request base/V7 switching")
     parser.add_argument("--base-gguf", type=Path, help="base GGUF path to hash into paired output metadata")
@@ -425,11 +460,11 @@ def main():
             raise SystemExit("loaded LoRA adapter path does not match --adapter-gguf")
         runtime_artifacts = {
             "base_gguf_path": str(args.base_gguf.resolve()),
-            "base_gguf_sha256": hashlib.sha256(args.base_gguf.read_bytes()).hexdigest(),
+            "base_gguf_sha256": file_sha256(args.base_gguf),
             "v7_base_gguf_path": str(args.base_gguf.resolve()),
-            "v7_base_gguf_sha256": hashlib.sha256(args.base_gguf.read_bytes()).hexdigest(),
+            "v7_base_gguf_sha256": file_sha256(args.base_gguf),
             "v7_converted_lora_path": str(args.adapter_gguf.resolve()),
-            "v7_converted_lora_sha256": hashlib.sha256(args.adapter_gguf.read_bytes()).hexdigest(),
+            "v7_converted_lora_sha256": file_sha256(args.adapter_gguf),
             "loaded_lora_adapter": loaded,
         }
     else:
@@ -440,9 +475,14 @@ def main():
                      control_endpoint, args.lora_id if control_endpoint else None, 0 if control_endpoint else None)
     v7 = run_suite(args.v7_url, "ethics-footprint-v7", cases, tools, args.max_tokens, args.v7_pid, args.api_key, args.tool_choice,
                    control_endpoint, args.lora_id if control_endpoint else None, 1 if control_endpoint else None)
+    policy = "exact runtime parameter schemas and full descriptions with task-specific candidate tools; non-tool categories receive no tools"
+    if args.tool_choice == "cli":
+        policy = ("tool-arguments use CLI explicit read selection and narrowed schemas from user messages; "
+                  "schema validity scored against the full tool schema, exactness against independent labels; "
+                  "other categories retain the original candidate policy; no tool execution")
     report = {"evaluation_set": str(EVAL_FILE), "evaluation_sha256": eval_sha, "evaluation_cases": len(cases),
               "selected_categories": sorted({case["category"] for case in cases}),
-              "tool_schema_policy": "exact runtime parameter schemas and full descriptions with task-specific candidate tools; non-tool categories receive no tools",
+              "tool_schema_policy": policy,
               "tool_choice_mode": args.tool_choice,
               "pairing": "identical messages, task-specific schemas, per-case token cap and deterministic decoding; fresh HTTP inference for both models; tool-arguments uses max(--max-tokens, 192) output tokens to avoid truncating argument JSON; required mode isolates argument construction after routing; other tool cases cap at --max-tokens and no-tool cases at min(--max-tokens, 32)",
               **({"model_pairing": {"base": "shared Qwen base, V7 LoRA scale 0", "v7": "same Qwen base plus V7 LoRA scale 1",

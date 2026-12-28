@@ -187,26 +187,27 @@ function requiredReadSchema(requiredTool, messages) {
   return new Map([[requiredTool, schema.function.parameters]]);
 }
 
+// Keep the provider request and the paired evaluation on the same routing
+// path. A singleton catalog works with llama.cpp's string tool_choice.
+export function explicitReadRequest(messages, tools) {
+  const name = selectExplicitReadTool(messages, tools);
+  if (!name) return null;
+  const definition = tools.find(tool => tool?.function?.name === name);
+  const text = removeQuotedInstructions(messages.at(-1).content);
+  return { tools: [constrainExplicitReadSchema(definition, text)], tool_choice: 'required' };
+}
+
 export function createRequest(config, tools, signal, onToken) {
   return async messages => {
     if (JSON.stringify(messages).length > 500000) throw new Error('Context limit reached; start a new session with /clear');
     const stream = typeof onToken === 'function';
     const timeout = providerRequestTimeoutMs(config, { stream });
-    const selectedReadTool = selectExplicitReadTool(messages, tools);
     const body = { model: config.model, messages, tools, stream };
     if (config.maxTokens !== undefined) {
       if (!Number.isSafeInteger(config.maxTokens) || config.maxTokens < 1) throw new Error('Provider maxTokens must be a positive safe integer');
       body.max_tokens = config.maxTokens;
     }
-    if (selectedReadTool) {
-      // Keep the explicit route exact while using the cross-provider string
-      // form. llama.cpp accepts "required" but discards the newer object form;
-      // a singleton tool catalog constrains that required call to this schema.
-      const selectedReadText = removeQuotedInstructions(messages.at(-1)?.content ?? '');
-      body.tools = tools.filter(tool => tool?.function?.name === selectedReadTool)
-        .map(tool => constrainExplicitReadSchema(tool, selectedReadText));
-      body.tool_choice = 'required';
-    }
+    Object.assign(body, explicitReadRequest(messages, tools));
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
       headers: {
