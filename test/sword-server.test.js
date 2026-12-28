@@ -19,10 +19,24 @@ function startServer() {
 
     let out = '';
     let token = '';
+    let readyResolved = false;
     const timer = setTimeout(() => {
       proc.kill('SIGKILL');
+      fs.rmSync(tmpDir, { recursive: true, force: true });
       reject(new Error(`sword-server failed to start in time. Output:\n${out}`));
-    }, 10000);
+    }, 30000);
+
+    proc.once('error', (error) => {
+      clearTimeout(timer);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      reject(new Error(`sword-server process could not start: ${error.message}`));
+    });
+    proc.once('exit', (code, signal) => {
+      if (readyResolved) return;
+      clearTimeout(timer);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      reject(new Error(`sword-server exited before readiness (code ${code}, signal ${signal}). Output:\n${out}`));
+    });
 
     proc.stdout.on('data', (chunk) => {
       out += chunk.toString();
@@ -32,6 +46,7 @@ function startServer() {
       if (ready) {
         const boundPort = Number(ready[1]);
         clearTimeout(timer);
+        readyResolved = true;
         resolve({
           baseUrl: `http://127.0.0.1:${boundPort}`,
           dbFile,
