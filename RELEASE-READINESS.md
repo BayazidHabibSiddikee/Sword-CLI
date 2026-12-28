@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed code candidate:** `6b8d8de` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)).
+**Reviewed code candidate:** `814049d` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)).
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -10,7 +10,7 @@ This report records observed evidence and remaining blockers. It does not claim 
 
 ## Current worktree validation (2026-12-28)
 
-The local root suite passed 632/633 tests (one skipped); `npm run test:coverage` also passed with 632 passed, 0 failed and 1 skipped. Focused tests passed: 38 Node tests, V7 archive verifier 23/23, evaluation scoring 26/26; Python compilation and `git diff --check` passed. Root and SwordCLI workspace audits each reported zero vulnerabilities. The package dry-run contained 696 entries (2,006,098 tarball bytes); V7 training artifacts and the SFT JSONL were absent. On commit `6b8d8de`, CI [52188017080](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52188017080) and Platform Compatibility [52188017053](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52188017053) passed. The installer lifecycle completed on Ubuntu, Windows and macOS. Changed-file Gitleaks found no leaks; the whole-worktree scan was killed with exit 137 under local resource limits. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
+At `814049d`, the local root suite passed 637/638 tests (one skipped). Focused agent and CLI integration tests passed 38/38. The V7 archive verifier passed 23/23 and evaluation scoring passed 26/26 using the repository's direct `unittest` commands. `git diff --check` passed. Root and SwordCLI workspace audits previously each reported zero vulnerabilities. The package dry-run contained 696 entries (2,006,098 tarball bytes); V7 training artifacts and the SFT JSONL were absent. CI [52195064904](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52195064904) and Platform Compatibility [52195064934](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52195064934) are running for this candidate. The earlier platform run was superseded before its Windows and macOS lifecycle steps completed. Changed-file Gitleaks found no leaks; the whole-worktree scan was killed with exit 137 under local resource limits. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
 
 ## Existing public preview
 
@@ -20,11 +20,11 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 
 | Area | Result | Evidence and limits |
 | --- | --- | --- |
-| Root CLI suite | Pass | Current worktree `npm test`: 633 tests, 632 passed, 0 failed, 1 skipped. Linux x86-64. |
+| Root CLI suite | Pass | `814049d` `npm test`: 638 tests, 637 passed, 0 failed, 1 skipped. Linux x86-64. |
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
-| Targeted read routing and execution ledger | Pass | Current focused agent, secret-redaction and defensive-evaluation tests: 30 passed. Regressions include punctuation-terminated `.log` paths and explicit reads followed by a separate command prohibition. A clause-scoped negation check avoids suppressing an authorized read because a later sentence says not to run commands. This heuristic still cannot guarantee resistance to arbitrary prompt injection. |
+| Targeted read routing and execution ledger | Pass with stated limits | Focused agent and CLI integration tests: 38 passed. Explicit read routes are schema constrained; negated, quoted, hypothetical, explanatory and ambiguous requests do not force tools. When the provider skips an explicit required read, the read fails, or repeated failures hit the hard stop, the final response cannot claim the inspection succeeded and reports that no findings are verified. This does not establish that content claims after successful reads are evidence-supported or guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass | `node --test test/cli-tools.test.js test/agent.test.js`: 23 passed, 0 failed at the time of that focused run. Full root suite also passed after the change. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. |
-| Windows/Linux/macOS platform workflow | Pass | CI `52160436399` and Platform Compatibility `52160436366` passed on `9634cab`. All three systems passed tests, builds, smoke tests, and clean install, offline launch, upgrade preservation and uninstall. The macOS workflow now installs the maintained `espeak-ng` formula. |
+| Windows/Linux/macOS platform workflow | Pending on current candidate | Platform Compatibility run `52195064934` is running. Ubuntu has passed its lifecycle step; Windows and macOS lifecycle steps are not complete yet. Earlier complete matrix `52160436366` passed on `9634cab`, but it does not cover the current candidate. |
 | Companion Windows skill loading | Pass | The Windows job in run `52097700174` passed after fixing `HOME`/`USERPROFILE` selection and CRLF frontmatter handling. The focused local test file passed 5/5. |
 | V7 archive identity | Pass as recorded | See [`v7-manifest.json`](training/ethics-footprint-optimized-sft/v7-manifest.json): archive SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`; adapter weights SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`; base identity `Qwen/Qwen2.5-1.5B-Instruct`. The manifest pins the local base revision and converter. |
 | Installer lifecycle | Pass on Windows, Linux and macOS | Platform Compatibility run `52160436366` passed clean install, offline CLI launch, upgrade preservation and uninstall on all three operating systems at `9634cab`. |
