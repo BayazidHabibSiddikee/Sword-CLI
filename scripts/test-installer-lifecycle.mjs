@@ -69,7 +69,12 @@ try {
 
   const offlineEnv = { ...env, npm_config_offline: 'true' };
   if (windows) {
-    run('cmd.exe', ['/d', '/c', `"${launcher}"`, '--help'], 'Offline launcher smoke test', offlineEnv);
+    run('pwsh', [
+      '-NoProfile',
+      '-NonInteractive',
+      '-Command',
+      '& $env:SWORD_CLI_LAUNCHER --help',
+    ], 'Offline launcher smoke test', { ...offlineEnv, SWORD_CLI_LAUNCHER: launcher });
   } else {
     console.log(`[installer-lifecycle] Offline launcher smoke test (timeout ${operationTimeoutMs / 60000} minutes)`);
     const result = spawnSync(launcher, ['--help'], {
