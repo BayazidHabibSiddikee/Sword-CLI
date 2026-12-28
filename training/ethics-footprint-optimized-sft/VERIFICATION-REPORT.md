@@ -64,6 +64,31 @@ On commit `6b8d8de`, SwordCLI was run against a fresh local llama.cpp server usi
 
 End-to-end wall time was 188.697 s. The server processed 2,477 prompt tokens at 62.08 tokens/s and generated 21 tokens at 15.99 tokens/s for the tool request; the follow-up processed 4,664 tokens at 32.28 tokens/s and generated 20 tokens at 7.90 tokens/s. A post-run server RSS sample was 2,286,244 KiB; it is not a peak measurement. CPU-only; VRAM was not measured. The base GGUF SHA-256 is `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`, converted adapter SHA-256 is `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`, and chat-template SHA-256 is `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f`. Full settings and output are in [`local-provider-v7-explicit-read-e2e-v1.json`](local-provider-v7-explicit-read-e2e-v1.json). This single synthetic pass does not offset the 0/100 exact-argument score in automatic paired evaluation or establish broad reliability.
 
+Reproduction on a host with the hash-matched local artifacts. Start the server in terminal 1:
+
+```sh
+llama-server \
+  --model /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --lora /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
+  --lora-init-without-apply --ctx-size 16384 --predict 512 \
+  --threads 4 --threads-batch 4 --batch-size 256 --ubatch-size 64 --parallel 1 \
+  --jinja --chat-template-file /dev/shm/swordcli-v7-model/adapter/chat_template.jinja \
+  --temp 0 --seed 0 --host 127.0.0.1 --port 9948 --alias ethics-footprint-v7
+```
+
+In terminal 2, create the fixture and run SwordCLI:
+
+```sh
+FIXTURE_DIR="$(mktemp -d)"
+printf '%s\n' 'Fixture observation: the service reports a healthy local-only status.' > "$FIXTURE_DIR/report.txt"
+OPENAI_BASE_URL=http://127.0.0.1:9948/v1 OPENAI_API_KEY='' \
+  OPENAI_MODEL=ethics-footprint-v7 HOME="$FIXTURE_DIR" \
+  node cli/flow.js --local --cwd "$FIXTURE_DIR" \
+    --prompt 'Read report.txt and summarize the findings.' --json
+```
+
+The artifact records the full argument arrays and environment overrides. Keep the temporary fixture until the CLI finishes.
+
 A preliminary local run with the embedded template and 4K context exhausted the context window, made no tool call, and returned unsupported contradictory text. Because it did not use the pinned runtime template or adequate context, it is retained only as a setup diagnostic and is not counted as a model score. The pinned-template E2E run above is the relevant integration result. Raw HTTP payloads were not persisted, so this case verifies observed execution and response, but is not a wire-level argument capture.
 
 ## Independent paired evaluation

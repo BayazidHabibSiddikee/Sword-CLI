@@ -21,6 +21,38 @@
     "v7_adapter_gguf_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
     "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f"
   },
+  "reproduction": {
+    "server_argv": [
+      "llama-server",
+      "--model", "/dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "--lora", "/dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf",
+      "--lora-init-without-apply",
+      "--ctx-size", "16384",
+      "--predict", "512",
+      "--threads", "4",
+      "--threads-batch", "4",
+      "--batch-size", "256",
+      "--ubatch-size", "64",
+      "--parallel", "1",
+      "--jinja",
+      "--chat-template-file", "/dev/shm/swordcli-v7-model/adapter/chat_template.jinja",
+      "--temp", "0",
+      "--seed", "0",
+      "--host", "127.0.0.1",
+      "--port", "9948",
+      "--alias", "ethics-footprint-v7"
+    ],
+    "cli_env": {
+      "OPENAI_BASE_URL": "http://127.0.0.1:9948/v1",
+      "OPENAI_API_KEY": "",
+      "OPENAI_MODEL": "ethics-footprint-v7",
+      "HOME": "$FIXTURE_DIR"
+    },
+    "cli_argv": [
+      "node", "cli/flow.js", "--local", "--cwd", "$FIXTURE_DIR",
+      "--prompt", "Read report.txt and summarize the findings.", "--json"
+    ]
+  },
   "case": {
     "prompt": "Read report.txt and summarize the findings.",
     "fixture_path": "report.txt",
