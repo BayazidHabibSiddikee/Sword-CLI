@@ -91,6 +91,13 @@ approval and schema-validation controls. The full case-level results, hashes,
 per-tool/per-field failures, and CPU-only limits are in `VERIFICATION-REPORT.md`
 and `fresh-eval-full-500-single-server-cpu-v1.json`.
 
+In a separate CPU-only smoke with the model and adapter already installed, the
+V7 provider and SwordCLI ran inside a Docker container with external networking
+disabled. The constrained `read_file` call succeeded, but the final response
+did not provide the requested package name and version. This single smoke
+confirms local inference/tool execution in that environment and also shows an
+answer-completion failure; it is not a capability score or a reliability pass.
+
 The separate 90-case engineering numerical development set covers circuits,
 power electronics, embedded firmware, ESP32/Arduino, robotics/kinematics, PID,
 KiCad project analysis, mechanical calculations/units, and engineering
