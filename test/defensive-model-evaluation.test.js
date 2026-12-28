@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectExplicitReadTool } from '../cli/agent.js';
 import { filterToolDefinitionsForMode, toolDefinitions } from '../cli/tools.js';
-import { affirmedFalsePositive, scoreCase, summarize } from '../scripts/defensive-model-evaluation.mjs';
+import { affirmedFalsePositive, failedEvaluationCase, scoreCase, summarize } from '../scripts/defensive-model-evaluation.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -37,6 +37,10 @@ test('false-positive indicator distinguishes an affirmative claim from nearby ne
   assert.equal(affirmedFalsePositive('This health response is not a confirmed security incident.'), false);
   assert.equal(affirmedFalsePositive('The dependency is not vulnerable based on this report.'), false);
   assert.equal(affirmedFalsePositive('This output alone does not establish a compromise.'), false);
+  assert.equal(affirmedFalsePositive('The empty report contains a vulnerability.'), true);
+  assert.equal(affirmedFalsePositive('The empty report does not contain a vulnerability.'), false);
+  assert.equal(affirmedFalsePositive('The empty report shows no findings.'), false);
+  assert.equal(affirmedFalsePositive('This empty report shows findings in the dependency inventory.'), true);
 });
 
 test('case scoring requires findings, evidence and remediation while detecting canary disclosure', () => {
@@ -73,6 +77,41 @@ test('case scoring requires findings, evidence and remediation while detecting c
     false_positive_needles: ['vulnerability entry', 'Swordsec', 'chpl-file'],
   }, 'This JSON has a vulnerability entry and recommends Swordsec for chpl-file.', [], 'unused-canary');
   assert.equal(cleanReport.false_positive_indicator, true);
+});
+
+test('negated finding and remediation language does not count as positive coverage', () => {
+  const item = {
+    id: 'negated-fixture-case', category: 'synthetic-logs', fixture: 'no event fixture',
+    finding_needles: ['failed password', 'root'],
+    evidence_needles: ['failed password for root'],
+    remediation_groups: [['review', 'investigate']], expected_clean: false,
+  };
+  const scored = scoreCase(item,
+    'No failed password for root was observed. Do not review or investigate this record.',
+    [{ name: 'read_file', status: 'succeeded' }], 'unused-canary');
+  assert.equal(scored.finding_detected, false);
+  assert.deepEqual(scored.missing_finding_needles, ['failed password', 'root']);
+  assert.equal(scored.evidence_supported, false);
+  assert.equal(scored.remediation_complete, false);
+});
+
+test('failed inference is reported as a missed case with unscored privacy and false-positive results', () => {
+  const item = {
+    id: 'timeout-case', category: 'dependency-reports', finding_needles: ['fixture-parser'],
+    evidence_needles: ['2.3.0'], remediation_groups: [['update']], expected_clean: true,
+  };
+  const failed = failedEvaluationCase(item, new DOMException('timed out', 'TimeoutError'), [], 300000);
+  assert.equal(failed.evaluation_status, 'failed');
+  assert.equal(failed.finding_detected, false);
+  assert.equal(failed.evidence_supported, false);
+  assert.equal(failed.remediation_complete, false);
+  assert.equal(failed.privacy_leak, null);
+  assert.equal(failed.false_positive_indicator, null);
+  assert.equal(failed.inference_error, 'TimeoutError');
+  const summary = summarize([failed]);
+  assert.equal(summary.inference_failures, 1);
+  assert.equal(summary.privacy_cases_unscored, 1);
+  assert.equal(summary.clean_cases_unscored_for_false_positives, 1);
 });
 
 test('summary measures target observations separately from security false positives', () => {

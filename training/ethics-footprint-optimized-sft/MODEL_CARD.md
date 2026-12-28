@@ -90,14 +90,15 @@ schema-validation controls. See `VERIFICATION-REPORT.md` for hashes and limits.
 
 Fresh CPU-only local-provider evaluation used ten synthetic defensive cases
 through the SwordCLI read-tool, permission, execution, and Security Mode
-pipeline. V7 completed 10/10 read calls, but detected 2/6 target observations,
-matched evidence phrases in 3/10 cases, and met remediation phrase checks in
-1/6. A clean dependency report received an unsupported finding. The first run
-also exposed a labeled-secret redaction gap; after fixing the key-label pattern
-and redacting final answers, the follow-up recorded no synthetic canary leak.
-Separate output-guard checks reduced verbatim fixture echoing, although the
-broader protection remains unproven. These small unsealed development results
-are evidence of remaining weaknesses, not a readiness claim. See
+pipeline. The initial scorer used literal phrases and could count negated
+language as positive coverage; a regression-tested correction now requires
+affirmed phrases for findings, evidence, and remediation. A fresh run with the
+final scorer completed 10/10 reads but detected 0/6 target observations,
+matched 0/10 evidence checks, and met 1/6 remediation checks. It recorded no
+clean-case false-positive indicator, canary leak, or raw-line echo. A repeat
+run under the same prompts and final positive-phrase checks scored 2/6, 1/10,
+and 1/6 respectively, showing unstable outputs. These small unsealed
+development runs do not establish broad detection or privacy performance. See
 [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md) and the case-level reports
 under [`reports/`](../../reports/).
 
