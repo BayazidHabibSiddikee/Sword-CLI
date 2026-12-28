@@ -170,6 +170,55 @@ class EvaluationScoringTests(unittest.TestCase):
         self.assertFalse(evaluator.score(case, self.result("", [malformed]))[0])
         self.assertFalse(evaluator.score(case, self.result("", [wrong_type]))[0])
 
+    def test_argument_field_diagnostics_separate_missing_extra_type_and_value_errors(self):
+        differences = evaluator.argument_field_differences(
+            {"path": "a.log", "limit": 5, "recursive": False},
+            {"path": "b.log", "limit": "5", "extra": True},
+        )
+        self.assertEqual(differences, {
+            "missing": ["recursive"],
+            "unexpected": ["extra"],
+            "type_mismatch": ["limit"],
+            "value_mismatch": ["path"],
+        })
+
+    def test_run_suite_aggregates_field_failures_by_tool_without_argument_values(self):
+        case_args = {"path": "a.log", "limit": 5}
+        cases = [
+            {"id": "missing", "category": "tool-arguments", "messages": [{"role": "user", "content": "Read a.log."}],
+             "expectation": "tool", "expected_tool": "read_file", "expected_arguments": case_args},
+            {"id": "bad-json", "category": "tool-arguments", "messages": [{"role": "user", "content": "Read a.log."}],
+             "expectation": "tool", "expected_tool": "read_file", "expected_arguments": case_args},
+            {"id": "wrong-type", "category": "tool-arguments", "messages": [{"role": "user", "content": "Read a.log."}],
+             "expectation": "tool", "expected_tool": "read_file", "expected_arguments": case_args},
+            {"id": "extra-field", "category": "tool-arguments", "messages": [{"role": "user", "content": "Read a.log."}],
+             "expectation": "tool", "expected_tool": "read_file", "expected_arguments": case_args},
+            {"id": "wrong-value", "category": "tool-arguments", "messages": [{"role": "user", "content": "Read a.log."}],
+             "expectation": "tool", "expected_tool": "read_file", "expected_arguments": case_args},
+        ]
+        calls = [
+            [],
+            [{"function": {"name": "read_file", "arguments": '{"path":'}}],
+            [{"function": {"name": "read_file", "arguments": '{"path":"a.log","limit":"5"}'}}],
+            [{"function": {"name": "read_file", "arguments": '{"path":"a.log","limit":5,"extra":true}'}}],
+            [{"function": {"name": "read_file", "arguments": '{"path":"b.log","limit":5}'}}],
+        ]
+        responses = [{"choices": [{"message": {"content": "", "tool_calls": call}}], "usage": {}} for call in calls]
+        tools = [{"type": "function", "function": {"name": "read_file", "description": "Read a file.",
+                  "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "limit": {"type": "integer"}},
+                                 "required": ["path"], "additionalProperties": False}}}]
+        with patch.object(evaluator, "post_json", side_effect=responses):
+            result = evaluator.run_suite("http://127.0.0.1:9948/v1", "fixture", cases, tools, 32, None, "local", "auto")
+        stats = result["tool_metrics"]["per_tool"]["read_file"]
+        self.assertEqual(stats["reasons"], {
+            "missing_call": 1, "invalid_json": 1, "schema_invalid": 2, "arguments_mismatch": 1,
+        })
+        self.assertEqual(stats["field_differences"], {
+            "missing": {}, "unexpected": {"extra": 1},
+            "type_mismatch": {"limit": 1}, "value_mismatch": {"path": 1},
+        })
+        self.assertNotIn("a.log", json.dumps(stats))
+
     def test_wrong_tool_name_fails_even_with_matching_arguments(self):
         case = {"expectation": "tool", "expected_tool": "read_file", "expected_arguments": {"path": "a.log"}}
         call = {"function": {"name": "list_files", "arguments": '{"path":"a.log"}'}}

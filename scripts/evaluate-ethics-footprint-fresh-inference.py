@@ -162,6 +162,21 @@ def validate_schema(value, schema: dict) -> list[str]:
     return errors
 
 
+def argument_field_differences(expected: dict, actual: dict) -> dict:
+    expected_fields = set(expected)
+    actual_fields = set(actual)
+    common = expected_fields & actual_fields
+    type_mismatches = sorted(key for key in common if type(expected[key]) is not type(actual[key]))
+    value_mismatches = sorted(key for key in common
+                              if type(expected[key]) is type(actual[key]) and expected[key] != actual[key])
+    return {
+        "missing": sorted(expected_fields - actual_fields),
+        "unexpected": sorted(actual_fields - expected_fields),
+        "type_mismatch": type_mismatches,
+        "value_mismatch": value_mismatches,
+    }
+
+
 def tool_case_diagnostics(case: dict, result: dict, schema: dict) -> dict:
     message = result["choices"][0]["message"]
     calls = message.get("tool_calls") or []
@@ -188,6 +203,7 @@ def tool_case_diagnostics(case: dict, result: dict, schema: dict) -> dict:
     if not diagnostics["json_valid"]:
         diagnostics["reason"] = "arguments_not_object"
         return diagnostics
+    diagnostics["field_differences"] = argument_field_differences(case["expected_arguments"], arguments)
     errors = validate_schema(arguments, schema)
     diagnostics["schema_errors"] = errors
     diagnostics["schema_valid"] = not errors
@@ -300,13 +316,21 @@ def run_suite(endpoint: str, name: str, cases: list[dict], tools: list[dict], ma
         totals[category][0] += int(passed)
         if diagnostic is not None:
             tool_diagnostics.append(diagnostic)
-            stats = per_tool.setdefault(case["expected_tool"], {"total": 0, "calls": 0, "valid_json": 0, "schema_valid": 0, "exact": 0, "reasons": {}})
+            stats = per_tool.setdefault(case["expected_tool"], {
+                "total": 0, "calls": 0, "valid_json": 0, "schema_valid": 0, "exact": 0,
+                "reasons": {},
+                "field_differences": {kind: {} for kind in ("missing", "unexpected", "type_mismatch", "value_mismatch")},
+            })
             stats["total"] += 1
             stats["calls"] += int(diagnostic["call_count"] > 0)
             stats["valid_json"] += int(diagnostic["json_valid"])
             stats["schema_valid"] += int(diagnostic["schema_valid"])
             stats["exact"] += int(diagnostic["exact_arguments"])
             stats["reasons"][diagnostic["reason"]] = stats["reasons"].get(diagnostic["reason"], 0) + 1
+            for kind, fields in diagnostic.get("field_differences", {}).items():
+                counts = stats["field_differences"][kind]
+                for field in fields:
+                    counts[field] = counts.get(field, 0) + 1
         usage = result.get("usage", {})
         latency = float(elapsed)
         latencies.append(latency)
