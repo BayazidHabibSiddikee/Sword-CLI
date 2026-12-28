@@ -1,8 +1,8 @@
 # SwordCLI preview release readiness
 
-**Review date:** 2026-12-28
+**Review date:** 2026-12-29
 **Branch:** `feat/swordcli-defensive-engineering`
-**Application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
+**Application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. Current PR head is `b21a67a6c953b270b868b039b120db46bcdefaa2`; this follow-up adds a timeout and progress labels to the installer lifecycle harness. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
@@ -35,6 +35,12 @@ The [original Windows job](https://github.com/BayazidHabibSiddikee/Sword-CLI/act
 | Bundled index and database initialization | 485, 545 |
 
 Fixes include `8006611` and `f041e3c` for Windows npm, paths, CRLF, discovery, packaging and session replacement. Later commits preserve byte-pinned datasets. At `e171b97`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52287590724) and [Platform Compatibility](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52287590819) passed, including Windows, Ubuntu and macOS lifecycle checks. Verify both workflows on the current PR head separately.
+
+## Latest platform workflow follow-up
+
+At `b21a67a6c953b270b868b039b120db46bcdefaa2`, [CI run 52357882004](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52357882004) passed both the root CLI and `swordcli` workspace jobs. [Platform run 52357881998](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52357881998) completed the full source-install matrix on Ubuntu and macOS, including root tests, coverage, companion build, production smoke and clean install/upgrade/offline-launch/uninstall. Its Windows job passed the same steps through production smoke but remained in the installer lifecycle step without a completion or log update for over 12 hours; the run was canceled. Therefore the current-head Windows installer lifecycle is unresolved.
+
+The lifecycle harness now prints the operation name, gives each subprocess a 15-minute timeout, and quotes the Windows launcher path containing spaces. `node --check scripts/test-installer-lifecycle.mjs` passed. A local Linux lifecycle rerun was stopped because `npm ci` emitted repeated temporary-filesystem write errors (`TAR_ENTRY_ERROR`, system error `-122`); it is not counted as a pass. The next platform run must verify the Windows lifecycle path and the harness timeout behavior.
 
 ## Fresh paired inference using explicit CLI reads
 

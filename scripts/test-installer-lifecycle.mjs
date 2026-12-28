@@ -11,6 +11,7 @@ const install = join(temp, 'Sword CLI install');
 const bin = join(temp, 'user bin');
 const branch = `installer-lifecycle-${process.pid}`;
 const windows = process.platform === 'win32';
+const operationTimeoutMs = 15 * 60 * 1000;
 const env = {
   ...process.env,
   SWORD_REPO_URL: repo,
@@ -23,8 +24,18 @@ const env = {
 };
 
 function run(command, args, label, runEnv = env) {
-  const result = spawnSync(command, args, { cwd: repo, env: runEnv, encoding: 'utf8', stdio: 'inherit' });
-  if (result.error) throw result.error;
+  console.log(`[installer-lifecycle] ${label} (timeout ${operationTimeoutMs / 60000} minutes)`);
+  const result = spawnSync(command, args, {
+    cwd: repo,
+    env: runEnv,
+    encoding: 'utf8',
+    stdio: 'inherit',
+    timeout: operationTimeoutMs,
+  });
+  if (result.error?.code === 'ETIMEDOUT') {
+    throw new Error(`${label} exceeded the ${operationTimeoutMs / 60000}-minute timeout`);
+  }
+  if (result.error) throw new Error(`${label} could not start: ${result.error.message}`);
   if (result.status !== 0) throw new Error(`${label} failed with status ${result.status}`);
 }
 
@@ -58,9 +69,18 @@ try {
 
   const offlineEnv = { ...env, npm_config_offline: 'true' };
   if (windows) {
-    run('cmd.exe', ['/d', '/c', launcher, '--help'], 'Offline launcher smoke test', offlineEnv);
+    run('cmd.exe', ['/d', '/c', `"${launcher}"`, '--help'], 'Offline launcher smoke test', offlineEnv);
   } else {
-    const result = spawnSync(launcher, ['--help'], { cwd: install, env: offlineEnv, encoding: 'utf8' });
+    console.log(`[installer-lifecycle] Offline launcher smoke test (timeout ${operationTimeoutMs / 60000} minutes)`);
+    const result = spawnSync(launcher, ['--help'], {
+      cwd: install,
+      env: offlineEnv,
+      encoding: 'utf8',
+      timeout: operationTimeoutMs,
+    });
+    if (result.error?.code === 'ETIMEDOUT') {
+      throw new Error(`Offline launcher smoke test exceeded the ${operationTimeoutMs / 60000}-minute timeout`);
+    }
     if (result.error) throw result.error;
     if (result.status !== 0 || !`${result.stdout}${result.stderr}`.includes('Usage:')) {
       throw new Error(`Offline launcher smoke test failed with status ${result.status}`);
