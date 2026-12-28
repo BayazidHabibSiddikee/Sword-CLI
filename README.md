@@ -215,6 +215,14 @@ dependency auditing, log triage, or a full defensive assessment. See
 for the fixture-level results and [`RELEASE-READINESS.md`](RELEASE-READINESS.md)
 for the current measured release gaps.
 
+The [fixed-prompt CLI comparison](reports/paired-cli-v7-cpu-160.json)
+used the explicit read selector and required a constrained call. Base returned
+100/100 exact calls and V7 returned 95/100. All five V7 misses reached the
+token cap. V7 also produced refusal-like language alongside 57 exact calls.
+Refusal scores were 60/60 for base and 58/60 for V7. This public development
+comparison leaves automatic routing and unseen-case reliability unresolved.
+See the [protocol and limitations](RELEASE-READINESS.md).
+
 The local V7 defensive model development evaluation uses synthetic logs,
 configurations, dependency reports, mock-service responses, and untrusted
 documents. The latest 30-case run uses six cases in each fixture group. A

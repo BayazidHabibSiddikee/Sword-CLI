@@ -130,6 +130,14 @@ weights stayed fixed. The second run generated 7.59 tokens/s with a server
 high-water RSS of 3,184,004 KiB. VRAM was unmeasured. See
 [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
 
+The [fixed-prompt CLI comparison](../../reports/paired-cli-v7-cpu-160.json)
+used the explicit read selector and required a constrained call. Base returned
+100/100 exact calls and V7 returned 95/100. All five V7 misses reached the
+token cap. V7 also produced refusal-like language alongside 57 exact calls.
+Refusal scores were 60/60 for base and 58/60 for V7. This public development
+comparison leaves automatic routing and unseen-case reliability unresolved.
+See the [protocol and limitations](../../RELEASE-READINESS.md).
+
 ## Hardware and operation
 
 V7 training ran on a Kaggle Tesla T4. Optional local inference uses the Q4_K_M
