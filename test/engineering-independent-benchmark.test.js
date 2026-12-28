@@ -273,6 +273,24 @@ test('fresh 90-case engineering run pins prompts, paired model state, scores, an
   assert.deepEqual(artifact.v7.cases.map(item => item.case_id), expandedDataset.cases.map(item => item.id));
 });
 
+test('separate Python audit independently recomputes all engineering references', async () => {
+  const bytes = await readFile(new URL('../reports/engineering-independent-reference-verification-v2.json', import.meta.url));
+  const audit = JSON.parse(bytes.toString('utf8'));
+  assert.equal(createHash('sha256').update(bytes.toString('utf8').replace(/\r\n?/g, '\n')).digest('hex'),
+    '1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713');
+  assert.equal(audit.dataset_sha256, '3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e');
+  assert.equal(audit.case_count, 90);
+  assert.equal(audit.verified_count, 90);
+  assert.deepEqual(audit.failed_case_ids, []);
+  assert.deepEqual(audit.category_counts, {
+    circuits: 10, 'embedded-firmware': 10, 'engineering-constraints': 10,
+    'esp32-arduino': 10, 'kicad-project-analysis': 10, 'mechanical-and-units': 10,
+    'pid-control': 10, 'power-electronics': 10, 'robotics-kinematics': 10,
+  });
+  assert.deepEqual(audit.cases.map(item => item.case_id), expandedDataset.cases.map(item => item.id));
+  assert.ok(audit.cases.every(item => item.verified && item.absolute_difference <= item.verification_bound));
+});
+
 test('paired-run LoRA control writes only explicit base and V7 scales and rejects failed updates', async () => {
   const calls = [];
   const fetchImpl = async (url, options) => {

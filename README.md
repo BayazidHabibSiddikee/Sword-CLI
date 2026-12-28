@@ -241,6 +241,21 @@ aid rather than an expert accuracy verdict. See the pinned
 [`dataset manifest`](data/defensive-model-eval-dev-v2.manifest.json), and the
 limitations in the release readiness report.
 
+Engineering numerical checks use a separate 90-case development set across
+nine domains. Run the independent audit with:
+
+```sh
+python3 scripts/verify-engineering-independent-references.py \
+  data/engineering-independent-eval-dev-v2.json
+```
+
+The Python implementation passed 90/90 stored reference values; this audits
+the calculations, not model accuracy. In fresh paired CPU inference, the base
+scored 15/90 and V7 scored 17/90 within tolerance. That small difference does
+not support a broad engineering-competence claim. See the
+[`reference audit`](reports/engineering-independent-reference-verification-v2.json)
+and [`release-readiness report`](RELEASE-READINESS.md).
+
 `data/tool-use-eval.json` contains 45 safe tool-use examples: one for each of
 38 model-callable tools and seven Lab workflows routed through `run_command`.
 `test/tool-use-eval.test.js` checks the calls against the current function

@@ -91,6 +91,18 @@ approval and schema-validation controls. The full case-level results, hashes,
 per-tool/per-field failures, and CPU-only limits are in `VERIFICATION-REPORT.md`
 and `fresh-eval-full-500-single-server-cpu-v1.json`.
 
+The separate 90-case engineering numerical development set covers circuits,
+power electronics, embedded firmware, ESP32/Arduino, robotics/kinematics, PID,
+KiCad project analysis, mechanical calculations/units, and engineering
+constraints. A separate Python implementation recomputed all 90 reference
+values within `max(1e-12, abs(expected) * 1e-12)`. In fresh same-server CPU
+inference, base scored 15/90 and V7 17/90 within tolerance; valid JSON answers
+were 47/90 and 64/90 respectively, with correct units on 47/90 and 63/90. The
+two-case difference does not establish engineering improvement or broad
+numerical competence. The development set is unsealed. See the reference audit
+artifact at [`engineering-independent-reference-verification-v2.json`](../../reports/engineering-independent-reference-verification-v2.json)
+and detailed results in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
+
 Fresh CPU-only local-provider evaluation used 30 synthetic defensive cases
 through the SwordCLI read-tool, permission, execution, and Security Mode
 pipeline. The balanced v2 set covers synthetic logs, configuration,
