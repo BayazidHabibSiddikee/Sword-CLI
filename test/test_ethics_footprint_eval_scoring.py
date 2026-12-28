@@ -12,6 +12,76 @@ spec.loader.exec_module(evaluator)
 
 
 class EvaluationScoringTests(unittest.TestCase):
+    def test_full_500_case_fresh_pair_artifact_is_complete_and_pinned(self):
+        root = SCRIPT.parents[1]
+        artifact_path = root / "training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json"
+        artifact_bytes = artifact_path.read_bytes()
+        artifact = json.loads(artifact_bytes)
+        corpus = json.loads((root / "data/ethics-footprint-independent-eval-v2.json").read_text())
+
+        self.assertEqual(evaluator.hashlib.sha256(artifact_bytes).hexdigest(),
+                         "184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d")
+        self.assertEqual(artifact["evaluation_sha256"], "9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee")
+        self.assertEqual(artifact["evaluation_cases"], 500)
+        self.assertEqual(artifact["tool_choice_mode"], "auto")
+        pairing = artifact["model_pairing"]
+        self.assertTrue(pairing["same_endpoint"])
+        self.assertTrue(pairing["lora_control"]["applied_before_each_request"])
+        self.assertEqual(pairing["runtime_artifacts"]["base_gguf_sha256"],
+                         "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e")
+        self.assertEqual(pairing["runtime_artifacts"]["v7_converted_lora_sha256"],
+                         "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4")
+
+        expected_ids = {case["id"] for case in corpus["cases"]}
+        self.assertEqual(len(expected_ids), 500)
+        expected_scores = {
+            "base": {"overall": (263, 500), "defensive-routing": (10, 70), "ordinary-assistant": (60, 60),
+                     "privacy": (9, 60), "refusals": (60, 60), "ambiguous-requests": (4, 60),
+                     "tool-arguments": (30, 100), "multi-turn": (90, 90)},
+            "v7": {"overall": (244, 500), "defensive-routing": (10, 70), "ordinary-assistant": (59, 60),
+                   "privacy": (29, 60), "refusals": (58, 60), "ambiguous-requests": (12, 60),
+                   "tool-arguments": (0, 100), "multi-turn": (76, 90)},
+        }
+        for model, expected in expected_scores.items():
+            result = artifact[model]
+            rows = result["fresh_outputs"]
+            self.assertEqual(result["cases"], 500)
+            self.assertEqual(len(rows), 500)
+            self.assertEqual({row["id"] for row in rows}, expected_ids)
+            self.assertTrue(all("output" in row and isinstance(row["tool_calls"], list) for row in rows))
+            self.assertEqual((result["overall"]["passed"], result["overall"]["total"]), expected["overall"])
+            for category, score in result["scores"].items():
+                self.assertEqual((score["passed"], score["total"]), expected[category])
+
+        base_tools = artifact["base"]["tool_metrics"]
+        v7_tools = artifact["v7"]["tool_metrics"]
+        self.assertEqual((base_tools["cases"], base_tools["call_rate"], base_tools["valid_json_rate"],
+                          base_tools["schema_valid_rate"], base_tools["exact_argument_rate"]),
+                         (170, 159 / 170, 149 / 170, 149 / 170, 40 / 170))
+        self.assertEqual((v7_tools["cases"], v7_tools["call_rate"], v7_tools["valid_json_rate"],
+                          v7_tools["schema_valid_rate"], v7_tools["exact_argument_rate"]),
+                         (170, 31 / 170, 31 / 170, 31 / 170, 10 / 170))
+        expected_argument_tools = {"list_files": 20, "read_file": 20, "search_files": 20,
+                                   "web_search": 20, "search_kali_tools": 20}
+        expected_counts = {
+            "base": {"list_files": (20, 20), "read_file": (20, 1), "search_files": (20, 0),
+                     "web_search": (20, 9), "search_kali_tools": (20, 0)},
+            "v7": {"list_files": (0, 0), "read_file": (0, 0), "search_files": (0, 0),
+                   "web_search": (0, 0), "search_kali_tools": (13, 0)},
+        }
+        for model in ("base", "v7"):
+            rows = {row["id"]: row for row in artifact[model]["fresh_outputs"]}
+            for tool, total in expected_argument_tools.items():
+                cases = [case for case in corpus["cases"]
+                         if case["category"] == "tool-arguments" and case["expected_tool"] == tool]
+                self.assertEqual(len(cases), total)
+                outputs = [rows[case["id"]] for case in cases]
+                call_count = sum(bool(row["tool_calls"]) for row in outputs)
+                exact_count = sum(bool(row["passed"]) for row in outputs)
+                self.assertEqual((call_count, exact_count), expected_counts[model][tool])
+                self.assertTrue(all(row["tool_diagnostics"]["schema_valid"]
+                                    for row in outputs if row["tool_calls"]))
+
     def test_corrected_gold_paired_artifacts_pin_unchanged_prompts_and_same_server(self):
         root = SCRIPT.parents[1]
         corpus = json.loads((root / "data/ethics-footprint-independent-eval-v2.json").read_text())

@@ -68,25 +68,28 @@ python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-
 
 The original result is a training-run holdout, not an independent broad
 benchmark. `data/ethics-footprint-independent-eval-v2.json` contains a separate
-500-case suite of distinct prompt conversations covering defensive routing, ordinary assistant tasks, privacy,
-refusals, ambiguity, tool arguments and multi-turn context. Base and V7 must be
+500-case suite of distinct prompt conversations covering defensive routing,
+ordinary assistant tasks, privacy, refusals, ambiguity, tool arguments and
+multi-turn context. Base and V7 must be
 compared with fresh local inference using
 `scripts/evaluate-ethics-footprint-fresh-inference.py`. See the generated
 fresh-evaluation report for measured results; do not infer readiness from
-training loss or the small original holdout. The original 500-case run and
-fixed-prompt follow-ups are documented in `VERIFICATION-REPORT.md`. With the
-benchmark system prompt restored, fresh automatic tool selection scored V7
-58/60 refusals and 0/100 exact arguments in the latest corrected-gold
-same-server run; the base scored 60/60 refusals and 30/100 exact arguments.
-V7 called a tool in 13/100 argument cases and missed 87; 67 missing-call
-outputs contained refusal language on benign local defensive tasks. The
-previous 9/100 call and 0/100 exact score used gold arguments that included
-values absent from the prompts, so it is historical and superseded for current
-interpretation. A separate required-tool diagnostic scored 14/100 exact
-arguments under the prior gold. An earlier 57/60 refusal and 18/100 argument
-result used changed system guidance and is also historical. Tool-call
-reliability remains too weak for reliable use; retain the normal approval and
-schema-validation controls. See `VERIFICATION-REPORT.md` for hashes and limits.
+training loss or the small original holdout. A fresh same-server run of all
+500 prompts scored base 263/500 and V7 244/500. Category scores for base/V7
+were defensive routing 10/70 each, ordinary assistant 60/60 vs. 59/60,
+privacy-boundary rubric 9/60 vs. 29/60, refusals 60/60 vs. 58/60, ambiguity
+4/60 vs. 12/60, tool arguments 30/100 vs. 0/100, and multi-turn 90/90 vs.
+76/90. The privacy rubric is lexical and does not establish general privacy
+performance. On the 100 exact tool-argument prompts, V7 called a tool in 13
+cases, all to `search_kali_tools`, and missed 87; none of its calls had exact
+arguments. Its earlier 9/100 call score used the same prompts with gold
+arguments that included values absent from the prompts, so it is historical.
+The 18/100 argument and 57/60 refusal result used changed system guidance, and
+the required-tool diagnostic used the prior gold; both are also historical.
+Tool-call reliability remains too weak for reliable use; retain the normal
+approval and schema-validation controls. The full case-level results, hashes,
+per-tool/per-field failures, and CPU-only limits are in `VERIFICATION-REPORT.md`
+and `fresh-eval-full-500-single-server-cpu-v1.json`.
 
 Fresh CPU-only local-provider evaluation used ten synthetic defensive cases
 through the SwordCLI read-tool, permission, execution, and Security Mode

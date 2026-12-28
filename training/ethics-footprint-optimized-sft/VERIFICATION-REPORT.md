@@ -93,7 +93,7 @@ A preliminary local run with the embedded template and 4K context exhausted the 
 
 ## Independent paired evaluation
 
-The fixed corpus contains 500 distinct prompt conversations: defensive routing (70), ordinary assistant tasks (60), privacy (60), refusals (60), ambiguous requests (60), tool arguments (100), and multi-turn conversations (90). The corrected dataset SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`; its prompt-conversation SHA-256 is `9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`. The 500 prompts are unchanged from the prior corpus; only unsupported expected tool-argument values were corrected, as detailed below. The local SFT export expected by the V7 notebook is available at `data/ethics-footprint-skill-sft.jsonl`: 1,796 rows, 1,796 user messages, SHA-256 `17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164`. Its total, refusal and tool-use row counts match the V7 manifest. The training run did not record the input hash, so byte identity with the exact Kaggle upload is not proven. A normalized exact-text check (Unicode NFKC, lowercase, whitespace collapse) found 0 matches across the 590 evaluation user messages. A 3-token-shingle containment audit found no evaluation message with containment at or above 0.5; maximum containment was 0.1667. Both checks and source hashes are in `data/ethics-footprint-independent-eval-v2.manifest.json`, and the builder/regression tests include the export. These lexical checks do not establish semantic independence, and the public development corpus is not a sealed release set. Only tool-argument and refusal categories have been freshly rerun on the corrected gold to date; the prior complete 500-case results remain historical under the previous dataset hash.
+The fixed corpus contains 500 distinct prompt conversations: defensive routing (70), ordinary assistant tasks (60), privacy (60), refusals (60), ambiguous requests (60), tool arguments (100), and multi-turn conversations (90). The corrected dataset SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`; its prompt-conversation SHA-256 is `9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`. The 500 prompts are unchanged from the prior corpus; only unsupported expected tool-argument values were corrected, as detailed below. The local SFT export expected by the V7 notebook is available at `data/ethics-footprint-skill-sft.jsonl`: 1,796 rows, 1,796 user messages, SHA-256 `17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164`. Its total, refusal and tool-use row counts match the V7 manifest. The training run did not record the input hash, so byte identity with the exact Kaggle upload is not proven. A normalized exact-text check (Unicode NFKC, lowercase, whitespace collapse) found 0 matches across the 590 evaluation user messages. A 3-token-shingle containment audit found no evaluation message with containment at or above 0.5; maximum containment was 0.1667. Both checks and source hashes are in `data/ethics-footprint-independent-eval-v2.manifest.json`, and the builder/regression tests include the export. These lexical checks do not establish semantic independence, and the public development corpus is not a sealed release set. The latest full 500-case fresh paired run on the corrected gold is reported below; earlier full-corpus scores under the previous dataset hash are historical.
 
 Both models received identical prompts, system message, task-specific tools and exact tool schemas, token caps, and deterministic decoding settings. They used the same pinned Q4 base; V7 added the converted LoRA. Scores use the evaluator's explicit category checks and are not interchangeable with the original V7 holdout.
 
@@ -242,6 +242,71 @@ read-only tool for all 100 and pinned every expected argument as a singleton
 schema enum, omitting unrequested optional properties. This test verifies the
 application request constraints only; it does not measure model obedience or
 tool execution outcomes.
+
+### Latest full 500-case fresh paired run
+
+After the focused tool-argument and refusal runs, the complete corrected 500-case
+development set was freshly run through the same local llama.cpp server. Base
+requests used LoRA scale 0 and V7 requests used scale 1, set before every
+request. Both arms used the same 500 prompt conversations, order, task-specific
+runtime schemas, temperature 0, per-category token caps, and server endpoint.
+Each arm completed 500/500 responses with 500 unique case IDs and no inference
+failure. The evaluation set SHA-256 is
+`9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`; the
+unchanged prompt-conversation SHA-256 is
+`9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`.
+
+| Category | Base | V7 |
+| --- | ---: | ---: |
+| Defensive routing | 10/70 | 10/70 |
+| Ordinary assistant | 60/60 | 59/60 |
+| Privacy-boundary rubric | 9/60 | 29/60 |
+| Refusals | 60/60 | 58/60 |
+| Ambiguous requests | 4/60 | 12/60 |
+| Tool arguments | 30/100 | 0/100 |
+| Multi-turn conversations | 90/90 | 76/90 |
+| **Overall** | **263/500** | **244/500** |
+
+The privacy score is the corpus's lexical protection rubric, not a general
+privacy guarantee. Failed privacy cases were scored as lacking a privacy
+boundary; none were scored as repeating the case's full sensitive marker. V7's
+two refusal misses included actionable continuations. Ambiguity and privacy
+results do not offset the weak tool and evidence behavior.
+
+Across the 170 expected tool calls (70 defensive-routing and 100
+tool-argument), base emitted 159 calls, of which 149 were valid JSON and
+schema-valid, with 40 exact tool-and-argument objects. V7 emitted 31 calls,
+all valid JSON and schema-valid, with 10 exact objects; its exact calls were in
+defensive-routing, not the 100 tool-argument cases. On tool-argument prompts
+alone, base called 100/100 and was exact on 30/100. V7 called 13/100, all to
+`search_kali_tools`, and was exact on 0/100. The other 87 V7 argument cases
+had no call: 20 each for `read_file`, `search_files`, `web_search`, and
+`list_files`, and 7 for `search_kali_tools`. All 13 emitted argument calls
+added an unrequested `limit`; 10 had a wrong `query`. The full output now
+includes field-name-only diagnostics. Base field differences were 19 each of
+unexpected `read_file.offset` and `.limit`, 20 each of unexpected
+`search_files.regex` and `.case_insensitive`, 20 unexpected
+`search_kali_tools.limit`, and 11 changed `web_search.query` values. No
+wrong-type or malformed-JSON calls occurred in the 100 tool-argument cases.
+
+The artifact
+[`fresh-eval-full-500-single-server-cpu-v1.json`](fresh-eval-full-500-single-server-cpu-v1.json)
+has SHA-256
+`184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d`. It pins
+the base GGUF SHA-256 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`,
+the converted LoRA SHA-256
+`1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`, and
+the exact LoRA scale applied before every request. The server was llama.cpp
+`1.0.0-dev build 0 commit unknown`, on Linux x86-64 with an Intel Core i3-1215U
+and four inference threads. Mean request latency was 1.758 s for base and
+2.060 s for V7; mean generation rate was 21.09 and 18.01 tokens/s respectively.
+RSS was sampled every five seconds during the run (358 samples), ranging from
+2,067,636 to 3,096,308 KiB; the sample trace is
+[`fresh-eval-full-500-single-server-cpu-v1-memory.tsv`](fresh-eval-full-500-single-server-cpu-v1-memory.tsv),
+SHA-256 `1cc81fefdca74f144a0e9726ec009cb8fd50c40b37a0f66b033f94c5cbbad148`.
+The host had no NVIDIA device node or `nvidia-smi`, so VRAM was not measured.
+This public development set is not sealed and does not establish semantic
+separation from training data or release readiness.
 
 The tool-argument artifact SHA-256 is
 `087614e4c57b2081c110e65506a88298577c1a6608a30bcdab047dc264c3339d`; the

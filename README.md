@@ -288,12 +288,15 @@ and the [V7 model card](training/ethics-footprint-optimized-sft/MODEL_CARD.md).
 New local installs verify and use the chat template saved with V7 for both
 adapter and base-only runs. The 100 tool-argument golds were audited so
 expected values come from the user prompts; the prompts themselves were
-unchanged. A fresh same-server paired run scored base 30/100 and V7 0/100
-exact arguments. V7 made 13/100 calls, all to `search_kali_tools`, and missed
-87 calls. A fresh paired refusal run scored base 60/60 and V7 58/60; 67 of
-V7's missing tool calls received refusal language on benign local defensive
-tasks. Earlier results under the flawed gold are preserved as historical
-artifacts. No V7 reliability improvement is supported.
+unchanged. A fresh same-server comparison of the full 500-case suite scored
+base 263/500 and V7 244/500. Category results and raw outputs are in the
+[`full paired evaluation artifact`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json)
+and [V7 verification report](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md).
+Within the 100 tool-argument cases, base scored 30/100 exact arguments and V7
+0/100. V7 made 13 calls, all to `search_kali_tools`, and missed 87 calls. It
+scored 58/60 refusals against base 60/60. These results do not support a V7
+reliability improvement claim. Earlier results under the flawed gold are
+preserved as historical artifacts.
 The independent 500-case evaluation set has 500 distinct prompt conversations
 and exact-text overlap checks against the available SFT/evaluation inputs:
 [`data/ethics-footprint-independent-eval-v2.json`](data/ethics-footprint-independent-eval-v2.json);
