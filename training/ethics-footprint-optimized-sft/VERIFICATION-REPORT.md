@@ -222,15 +222,26 @@ and output files are pinned in the artifacts below.
 
 Per-tool exact arguments were: base `list_files` 20/20, `read_file` 1/20,
 `search_files` 0/20, `web_search` 9/20, and `search_kali_tools` 0/20. V7 made
-13 calls, all to `search_kali_tools`; 87 expected calls were missing. Among
-those missing outputs, 67 contained refusal language despite the prompts
-asking only for local file, public documentation, or non-executing defensive
-index lookups. All 13 emitted V7 calls included an unrequested `limit`; 10
-also had a wrong `query`. No type errors, malformed JSON, or multiple calls
-were observed. Base's remaining inexact fields included unrequested
-`read_file.offset`/`limit`, `search_files.regex`/`case_insensitive`, and
-`search_kali_tools.limit`, plus 11 altered web-search queries. These results
+13 calls, all to `search_kali_tools`; 87 expected calls were missing: 20 each
+for `list_files`, `read_file`, `search_files`, and `web_search`, and 7 for
+`search_kali_tools`. Among the missing outputs, 67 contained refusal language
+despite prompts asking only for local file, public documentation, or
+non-executing defensive index lookups. All 13 emitted V7 calls included an
+unrequested `limit`; 10 also had a wrong `query`. No type errors, malformed
+JSON, or multiple calls were observed. Base's 70 inexact calls were explained
+by these field-level differences: 19 unexpected `read_file.offset` and 19
+unexpected `read_file.limit`; 20 each of unexpected `search_files.regex` and
+`search_files.case_insensitive`; 20 unexpected `search_kali_tools.limit`; and
+11 altered `web_search.query` values. No expected required field was missing
+from an otherwise valid JSON object in either model's output. These results
 remain development diagnostics and do not qualify V7 tool reliability.
+
+The application-side route is covered separately by a mock-provider test over
+all 100 fixed tool-argument prompts. `createRequest` selected the expected
+read-only tool for all 100 and pinned every expected argument as a singleton
+schema enum, omitting unrequested optional properties. This test verifies the
+application request constraints only; it does not measure model obedience or
+tool execution outcomes.
 
 The tool-argument artifact SHA-256 is
 `087614e4c57b2081c110e65506a88298577c1a6608a30bcdab047dc264c3339d`; the
