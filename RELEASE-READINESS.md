@@ -72,6 +72,21 @@ The workflow follow-up pins `actions/checkout` to the signed v7.0.1 commit and `
 - `main` was fetched from origin at `449ff7d903220d6d0c5190a25e3f6bdaa289bafc`; it remains an ancestor of this branch. The branch is 153 commits ahead.
 - Reviewer and sealed evaluation custodian nominations remain pending by user request. Independent sealed evaluation, full model reliability gates, VRAM measurements, and release review remain incomplete. Recommendation remains **NO-GO**.
 
+## Offline local-provider smoke at `f16f411`
+
+The local V7 provider was exercised in a Docker container with `--network=none`, so the model server and SwordCLI process had loopback access only and could not reach an external network. The project checkout and preinstalled model directory were mounted read-only. The model files were already installed before the container run; the Docker image was prepared separately with Node.js 22.22.1. No model download or training ran during inference.
+
+The container started `llama-server` with the pinned Qwen2.5-1.5B-Instruct Q4_K_M base, V7 LoRA and archived training template, then ran `node cli/flow.js --local --mode security --json` against `http://127.0.0.1:8787/v1` with the prompt `Read package.json and report its name and version.` SwordCLI made one successful `read_file` call (reported tool duration 7 ms). The final response was `Read package.json successfully.` and omitted the requested package name and version. This verifies offline local model/tool execution for one read, while also exposing a response-completion failure. It does not establish general offline reliability or pass the full user task.
+
+| Inference input | SHA-256 |
+| --- | --- |
+| Qwen2.5-1.5B-Instruct Q4_K_M base | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` |
+| V7 LoRA | `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4` |
+| Archived chat template | `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f` |
+| `llama-server` binary | `f77c58991dba72130da2fa335a08a4cf3f79f2a121a42f2465ac35cad7416033` |
+
+The run was CPU-only. The host has no `nvidia-smi`, so VRAM was not measured. The one-case response failure reinforces the existing NO-GO decision.
+
 ## Fresh paired inference using explicit CLI reads
 
 The [paired output](reports/paired-cli-v7-cpu-160.json) covers the unchanged 100 argument and 60 refusal prompts. The source corpus SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`. Both arms used the same messages, system prompt, archived chat template, per-case token caps, temperature zero and Qwen base server. The evaluator set LoRA scale 0 for each base request and 1 for each V7 request. No training ran.
