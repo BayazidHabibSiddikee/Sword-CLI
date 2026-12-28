@@ -33,7 +33,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 22.12.0
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -48,6 +48,12 @@ jobs:
 
       - name: Install companion workspace dependencies
         run: npm ci --prefix swordcli
+
+      - name: Install API recon runtime dependencies
+        run: npm ci --prefix cli/skills/api-recon/scripts --ignore-scripts
+
+      - name: Audit API recon runtime dependencies
+        run: npm audit --prefix cli/skills/api-recon/scripts
 
       # Optional media runtimes for integration tests — skip gracefully if unavailable
       - name: Install media runtimes (Linux)
