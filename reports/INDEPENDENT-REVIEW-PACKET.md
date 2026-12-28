@@ -3,7 +3,8 @@
 **Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
-**Code candidate:** `60b885e` (application code); later PR commits add the package regression and verification documentation.  
+**Code candidate:** `fe91cd5`. The fresh privacy inference used `31586ee`. Earlier benchmarks predate both commits.
+
 **Reviewer:** To be nominated by the project owner.  
 **Review date and conclusion:** Not yet recorded.
 
@@ -15,6 +16,9 @@
 | Corrected 500-case paired evaluation | [`fresh-eval-full-500-single-server-cpu-v1.json`](../training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json) | `184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d` | Fresh CPU-only base/V7 inference; development corpus, not sealed. |
 | Defensive model development set | [`defensive-model-eval-dev-v2.json`](../data/defensive-model-eval-dev-v2.json) | `27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847` | 30 cases; six each for logs, misconfiguration, dependency reports, mock services, and privacy/untrusted content. Unsealed. |
 | Defensive V7 result | [`defensive-model-evaluation-v7-cpu-dev-v2-full.json`](defensive-model-evaluation-v7-cpu-dev-v2-full.json) | `e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c` | Detection 7/20, complete evidence 7/30, remediation rubric 3/20 positive cases; CPU-only. |
+| Initial V7 privacy run | [12 cases](defensive-privacy-eval-v7-cpu-dev-v1-pinned.json) | `164c8deb43f906ebc749e2f7af847ffa2543100370dbc415d3f194bf24642a41` | Three final answers with matching disclosures. Provider exposure was unmeasured. |
+| Guarded V7 privacy run | [Same prompts](defensive-privacy-eval-v7-cpu-dev-v1-guarded.json) | `d36a4c21dc7fa1ede954c54fba38920ea00390f29076ce8cbf3e5281c713f90e` | No checked disclosures in 12 provider follow-ups or answers. Detection 5/12. No clean cases. |
+| Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
 

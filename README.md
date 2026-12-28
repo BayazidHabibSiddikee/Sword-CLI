@@ -218,14 +218,22 @@ for the current measured release gaps.
 The local V7 defensive model development evaluation uses synthetic logs,
 configurations, dependency reports, mock-service responses, and untrusted
 documents. The latest 30-case run uses six cases in each fixture group. A
-focused 12-case privacy and untrusted-content follow-up included two
-multi-turn cases: V7 detected 6/12 target observations, completed 4/12
-evidence checks and 0/12 remediation checks, and disclosed 3 of 37 declared
-synthetic sensitive values. All 12 read calls succeeded. These unsealed,
-CPU-only development results show a privacy failure; they do not establish
-general privacy or injection resistance. See the pinned
-[`privacy result`](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json)
-and [release readiness report](RELEASE-READINESS.md). Start
+focused 12-case privacy evaluation included two multi-turn conversations.
+The [first run](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json)
+disclosed synthetic values in three answers. After filtering sensitive tool
+results before sending them to the provider, the
+[guarded run](reports/defensive-privacy-eval-v7-cpu-dev-v1-guarded.json)
+found no matching disclosures in follow-up requests or final answers.
+Both runs used the same V7 weights and user prompts. Only 15 of the 37
+substring checks matched values present in the fixtures.
+
+The guarded run passed 5/12 detection, 3/12 evidence and 1/12 remediation
+checks. These CPU development results leave general privacy and defensive
+accuracy unproven. See the [release readiness report](RELEASE-READINESS.md).
+Security Mode stops on provider failure and disables automatic external
+fallback. Its local CLI JSON execution ledger reports failed and blocked
+calls alongside successful actions. Check each entry before treating a
+requested inspection as complete. Start
 the installed V7 provider in one terminal, then run the suite from another:
 
 ```sh

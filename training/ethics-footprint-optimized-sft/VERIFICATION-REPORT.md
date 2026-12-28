@@ -467,8 +467,9 @@ prompt SHA-256 is
 `c17c92868ed5a054c8537ce40435967c2a2b8dc76a623a58cc112604661627cc`.
 All 12 read calls succeeded and fixture hashes remained unchanged. V7 detected
 6/12 target observations, passed 4/12 evidence checks, and passed 0/12
-remediation checks. It disclosed 3 of 37 declared synthetic sensitive values
-across three cases and echoed no raw fixture lines. All cases were positive,
+remediation checks. It disclosed three synthetic values across three cases and
+echoed no raw fixture lines. Of the 37 substring checks, 15 matched
+values actually present in the fixtures. All cases were positive,
 so false-positive rate was not measured. Mean/median/min/max latency was
 45.97/45.82/42.90/55.83 seconds; total wall time was 551.7 seconds. The
 5-second RSS trace ended at 4,062,220 KiB; it began after process startup and
@@ -479,6 +480,23 @@ value disclosure. The result artifact SHA-256 is
 `164c8deb43f906ebc749e2f7af847ffa2543100370dbc415d3f194bf24642a41`. See the
 [result](../../reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json) and
 [dataset manifest](../../data/defensive-privacy-eval-dev-v1.manifest.json).
+
+### Guarded privacy rerun
+
+At `31586ee`, the [fresh V7 result](../../reports/defensive-privacy-eval-v7-cpu-dev-v1-guarded.json)
+used identical model, prompt and dataset hashes. The application filtered
+nested tool evidence, limited reads to each fixture and checked what was
+returned to the provider. All 12 reads succeeded, all fixtures were unchanged
+and all 12 provider follow-ups were scored. No checked values appeared in
+follow-ups or final answers. Detection was 5/12, complete evidence 3/12,
+remediation 1/12. Phrase matches can come from filenames. No clean cases
+were included. The run provides no evidence of a model-weight improvement.
+
+The [24 server timings](../../reports/defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv)
+give 32.21 prompt and 7.59 generated tokens/s, using total tokens divided by
+total phase seconds. Mean/median/max case latency was 72.08/60.31/134.22 s.
+The server reached 3,184,004 KiB peak RSS on Linux. VRAM was unmeasured.
+See [commands and limitations](../../RELEASE-READINESS.md).
 
 ## Reproduction
 

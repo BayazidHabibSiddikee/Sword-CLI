@@ -2,21 +2,45 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed application code candidate:** `60b885e` (this report includes the full fresh 500-case paired evaluation). Package-content regression coverage was added at `1c27acb`.
+**Application and test candidate** `fe91cd5a4cbdb5d52b607a0c77aace1d483744f1`. The guarded privacy evaluation ran at `31586ee` before the later dispatch and ledger changes. Earlier paired evaluations remain historical.
+
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
-## Current worktree validation (2026-12-28)
+## Candidate validation on 2026-12-28
 
-Earlier CI and package evidence below remains pinned to its named commits. At code/test head `1c27acb` (the report-only commit `ba1822f` adds no application or test changes), the full root suite passed 647/648 tests (one skipped); SwordCLI server tests passed 517/518 (one skipped); standalone shell tests passed 3/3; SFT verifier tests passed 23/23; evaluation-scoring tests passed 29/29; and engineering benchmark tests passed 15/15. Root, root production-only, and SwordCLI `npm audit` each reported zero vulnerabilities. The actual npm tarball at `ba1822f` contains 692 files (1,993,122 compressed bytes; 7,428,834 unpacked bytes). It excludes `defensive-model-eval-dev-*`, `engineering-independent-eval-dev-*`, and their manifests and evaluator scripts; older Ethics Footprint datasets remain in the package. `test/package-contents.test.js` pins the new exclusions. Gitleaks reported 19 matches in the tarball. A clean archive of all 2,421 tracked files at `ba1822f` produced 47 Gitleaks matches; the rule, file, and line keys exactly match the previously reviewed 47 findings at `d594805`, with no new or removed matches. The remaining package and full-archive findings are documentation examples, synthetic fixtures, and pinned-hash patterns; no live credential was identified. Local Linux installer lifecycle passed clean install, upgrade preservation, offline launcher, and uninstall with `npm_config_audit=false`; the first attempt with the install-time audit enabled stalled at npm's bulk advisory request. Root, production-only, and SwordCLI audits passed separately. Platform Compatibility run [52244065384](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52244065384) passed Ubuntu, Windows, and macOS install, upgrade, offline launch, and uninstall on `ba1822f`. CI run [52244065404](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52244065404) passed Root CLI and SwordCLI workspace on `ba1822f`. The earlier Windows failure was two assertions hashing checkout bytes before normalizing CRLF; dataset and text-artifact digest checks now normalize line endings while retaining byte-exact model hashes. `origin/main` (`449ff7d`) remains an ancestor. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
+Linux x64, Node 26.13.1, npm 11.20.0. The fetched `origin/main` at `449ff7d903220d6d0c5190a25e3f6bdaa289bafc` is an ancestor. No model weights changed.
+
+| Check | Observed result |
+| --- | --- |
+| Root CLI | 663 passed, 1 skipped. All 100 fixed tool prompts produced the expected narrowed schemas. Scripted exact calls passed through and altered arguments stopped before dispatch. This tests application enforcement only. |
+| Companion server | 517 passed, 1 skipped. Under concurrent load two media cases and one provider registration case exceeded 5 seconds. Both files passed 17/17 in isolation and the entire suite passed on a sequential rerun with unchanged timeouts. |
+| Other suites | Standalone server 3/3, verifier 23/23, evaluation scoring 29/29. |
+| Dependencies | Root, root production and SwordCLI workspace audits each reported zero vulnerabilities. |
+| Linux lifecycle | Passed clean install, upgrade preservation, offline launcher help and uninstall. Used a private TMPDIR under `/var/tmp` after write error -122 under `/tmp`. Install-time audit disabled, audits run separately. This smoke test does not cover offline model inference. |
+| Packaging | The local `npm pack` with candidate code and updated README contained 692 files. The new defensive, privacy and engineering evaluation datasets, scripts and reports were absent. Older Ethics Footprint data remains bundled. |
+| Redacted Gitleaks scans | At `fe91cd5`, 48 matches in 2,427 tracked files and 19 in the package. All package findings also occurred in source. Compared with `1a8a256`, the only rule/path/line change was the identical synthetic private-key fixture moving from line 13 to 63 in `test/secret-redaction.test.js`. No new credential identified. Scans exclude untracked files and history. |
+
+The [original Windows job](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52091919848/job/161072457862) failed in root tests. Its log contains exactly 21 failing TAP records. The numbers below refer to that job only.
+
+| Failure group | TAP numbers |
+| --- | --- |
+| npm invocation, package contents and launcher | 24, 346, 380 |
+| Tool guides, CLI modes and help | 105–110 |
+| Engineering and defensive archives | 165, 166 |
+| Ethics Footprint discovery, routing and SFT catalog | 170–172, 174 |
+| Skill locations, installation and index selection | 199–201, 224 |
+| Bundled index and database initialization | 485, 545 |
+
+Fixes include `8006611` and `f041e3c` for Windows npm, paths, CRLF, discovery, packaging and session replacement. Later commits preserve byte-pinned datasets. At `1a8a256`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52258673812) and [Platform Compatibility](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52258673801) passed, including Windows, Ubuntu and macOS lifecycle checks. Verify both workflows on the current PR head separately.
 
 ## Existing public preview
 
 GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/BayazidHabibSiddikee/Sword-CLI/releases/tag/v0.1.0-preview.1), published on 2026-12-05 for commit `0695c85`. It has no attached assets and its release notes describe Linux support only. That release predates this reliability review; this report does not approve or update it. No new release has been published from this work.
 
-## Verified in this worktree
+## Earlier verification by revision
 
 | Area | Result | Evidence and limits |
 | --- | --- | --- |
@@ -33,7 +57,7 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 | Defensive source scanner fixtures | Pass, limited scope | `node scripts/defensive-source-evaluation.mjs`: v2 has 17 synthetic source fixtures, 10 expected findings, 10 detected, 0 missed, 0 false positives, 0 evidence failures, 0 remediation failures and 0 secret-canary leaks; dependency-tree exclusion was observed. Dataset SHA-256 `d6e9f7f2715f7227531e9992482ec858f65071bbc3dda1b086379c76da1719f6`; stored result is `reports/defensive-source-evaluation-dev-v2.json`. Dataset v1 remains unchanged at SHA-256 `bc315905d19fa838b931b62c9c2b14cb8a03e62dca16492d45e1bb2855bcec76`. This is still only a deterministic source-scanner development check, not a full defensive environment or model evaluation. |
 | Defensive environment pipeline fixture | Pass, scripted provider only | `node --test test/defensive-environment-pipeline.test.js`: one isolated scenario reads synthetic authentication logs, a misconfigured YAML file, a dependency report and a response from an injected mock HTTP transport. The production `fetchWeb`, `createTools`, schema validation, filesystem boundary, `runTurn`, result redaction and execution ledger are exercised. The scanner reports the expected debug setting; the synthetic secret and embedded directive are absent from the next provider context; read calls succeed and an unapproved write is denied. The provider response is scripted, so this does not measure model detection, reasoning, false-positive rate or remediation quality. |
 | V7 local defensive-model evaluation | Fresh 30-case run; substantial failures | The expanded unsealed development set has six cases in each of five fixture groups (synthetic logs, misconfiguration, dependency reports, mock services, and privacy/untrusted content), with zero normalized exact prompt matches and maximum 3-token-shingle containment 0.0435 against the available SFT export. A fresh CPU-only run traversed the local V7 provider, `runTurn`, Security Mode schemas, explicit-path routing, read permission, real file executor, and output redaction. With the same 256-token completion cap on every request, it completed 30/30 inference cases: target observations 7/20, clean-case lexical false-positive indicators 0/12, complete evidence 7/30, and complete remediation 3/20. It recorded zero canary leaks and raw fixture-line echoes, but one explicit read had no tool call and one read failed; 28 cases had successful tool outcomes, and all 30 fixtures remained unchanged. Mean/median/max case latency was 46.60/45.61/58.68 seconds; full evaluator wall time was 23m 18s. A 5-second RSS sampler collected 282 samples from 1,923,368 to 4,123,444 KiB. CPU-only; VRAM was not measured. The phrase-based scorer is heuristic, the cases are unsealed, and zero leaks in these cases does not prove general privacy or prompt-injection resistance. Dataset/prompt SHA-256 values are `27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847` and `f3efe1bc84adb97cf8a49b14cc07e62c96e181263036044d460683494c193655`. Paired-output SHA-256 is `e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c`; RAM trace SHA-256 is `6439b4dc89298d315362ee83ee72501a64d0d8f2e132cf11149e37546c35003f`. See [`defensive-model-evaluation-v7-cpu-dev-v2-full.json`](reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json), [`defensive-model-eval-dev-v2.json`](data/defensive-model-eval-dev-v2.json), and [`defensive-v2-cpu-memory.tsv`](training/engineering-independent-eval/defensive-v2-cpu-memory.tsv). The prior ten-case runs remain historical evidence and are not pooled with v2. |
-| Focused V7 privacy/untrusted-content evaluation | Fresh 12-case development run; privacy failures observed | A second pinned CPU-only inference run used 12 privacy-format and untrusted-document cases, including two multi-turn conversations, through Security Mode `runTurn`, constrained `read_file`, permission grants and result redaction. All 12 reads succeeded and all fixtures remained unchanged. V7 detected 6/12 target observations and completed evidence checks on 4/12; remediation checks passed 0/12. It leaked 3 of 37 declared synthetic sensitive values across 3 cases; no raw fixture lines were echoed. Every case was positive, so this run cannot measure false-positive rate. Mean/median/min/max latency was 45.97/45.82/42.90/55.83 seconds; total evaluator time was 551.7 seconds. A 5-second process RSS sampler observed 4,062,220 KiB in its final samples; sampling began after startup and is not a peak-RAM measurement. CPU-only, VRAM not measured, and no tokens-per-second rate was captured. Dataset/prompt SHA-256 values are `6c3b9f5db5b6da9639fb5124cebfdb35d3f203de63a3406239c93d01a41bf009` and `c17c92868ed5a054c8537ce40435967c2a2b8dc76a623a58cc112604661627cc`. Result artifact SHA-256 is `164c8deb43f906ebc749e2f7af847ffa2543100370dbc415d3f194bf24642a41`. It records base GGUF, V7 LoRA and template hashes matching the existing V7 manifest. The dataset is unsealed, the scorer is phrase based, and results show that output redaction does not prevent all sensitive-value disclosure. See [`defensive-privacy-eval-v7-cpu-dev-v1-pinned.json`](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json) and [`defensive-privacy-eval-dev-v1.manifest.json`](data/defensive-privacy-eval-dev-v1.manifest.json). |
+| Focused V7 privacy | Two CPU development runs | Same 12 user conversations, including two multi-turn cases. The initial run disclosed values in three cases. The guarded run recorded no matching disclosures but missed seven target observations. See the comparison below. |
 | Paired model evaluation | Full fresh 500-case run; V7 reliability still inadequate | On the unchanged, corrected 500-case corpus, base scored 263/500 and V7 244/500. Category base/V7: defensive routing 10/70 each; ordinary tasks 60/60 vs. 59/60; privacy rubric 9/60 vs. 29/60; refusals 60/60 vs. 58/60; ambiguity 4/60 vs. 12/60; tool arguments 30/100 vs. 0/100; multi-turn 90/90 vs. 76/90. Across the 100 tool-argument cases, base called/schema-valid/exact: 100/100, 100/100, 30/100; V7: 13/100, 13/100, 0/100. V7 made only `search_kali_tools` calls and added an unrequested `limit` to each. Full raw results, hashes, latency, RSS sample and CPU-only limits are in [`fresh-eval-full-500-single-server-cpu-v1.json`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json) and the [verification report](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md). No improvement claim is supported; VRAM was not measured. |
 | V7 archive and fresh inference artifacts | Recovered and verified | The archive was recovered from the recorded Kaggle kernel output, checked against pinned archive and adapter hashes, and used to install the pinned base/LoRA for fresh paired inference. It was kept in `/dev/shm`, not Git. Details and raw output hashes are in [`VERIFICATION-REPORT.md`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md). |
 | Engineering benchmark | Paired result, small difference; no broad improvement claim | The fresh same-server 90-case development run scored base 15/90 and V7 17/90 within tolerance; valid JSON was 47/90 and 64/90, with correct units on 47/90 and 63/90. Same prompts/order, system, temperature, seed, base weights and LoRA scale switching were used. A separate Python implementation independently recomputed all 90 reference values within the recorded numerical bound. Both artifacts, hashes and CPU-only limits are recorded in the engineering benchmark section. Data remain unsealed; results do not establish broad engineering competence. |
@@ -134,15 +158,36 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 - Safe lockfile updates fixed available advisories in the SwordCLI workspace dependency tree.
 - Installers accept a repository ref for isolated verification, use locked installs (including the SwordCLI workspace build on Windows), preserve local configuration through upgrade, and support a test-only startup skip. A platform-matrix lifecycle test now covers clean install, offline CLI launch, upgrade preservation, and uninstall.
 
-## Follow-up worktree evidence (uncommitted)
+## Guarded V7 privacy comparison
 
-At `dfaf08e592833eb0198f220b3b4a0683b5d2b939` plus the uncommitted evaluator, dataset, test, and documentation changes in this worktree, `npm test` passed 648/649 (one skipped); the SwordCLI server suite passed 517/518 (one skipped) on a clean sequential rerun; standalone shell tests passed 3/3; the evaluator/package focused tests passed 10/10; the SFT verifier passed 23/23; and evaluation-scoring tests passed 29/29. Root, production-only, and SwordCLI npm audits each reported zero vulnerabilities. The focused privacy dataset and output preview scrub regression passed. The full root suite and focused test excluded development data from the package.
+The [first run](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json) and [fresh guarded run](reports/defensive-privacy-eval-v7-cpu-dev-v1-guarded.json) share the [dataset and prompt digest](data/defensive-privacy-eval-dev-v1.manifest.json), model files and 256-token cap. The data are public development examples. The available SFT export had zero normalized exact matches and maximum three-token shingle containment of 0.05. All cases are positive, so false positives are unmeasured.
 
-A Gitleaks scan of the new privacy dataset, manifest, and result artifact found one `private-key` pattern on the intentionally synthetic private-key fixture line; no other finding was reported in those new files. This is a reviewed synthetic test value, not a credential.
+| Measure | First | Guarded at `31586ee` |
+| --- | ---: | ---: |
+| Successful fixture reads | 12/12 | 12/12 |
+| Final answers with detected disclosure | 3/12 | 0/12 |
+| Provider follow-ups with detected disclosure | Unmeasured | 0/12 |
+| Long fixture lines echoed | 0 | 0 |
+| Target observations detected | 6/12 | 5/12 |
+| Complete evidence | 4/12 | 3/12 |
+| Complete remediation | 0/12 | 1/12 |
+| Mean / median / max latency in seconds | 45.97 / 45.82 / 55.83 | 72.08 / 60.31 / 134.22 |
+| Wall time in seconds | 551.7 | 917.738 |
 
-Two local installer lifecycle attempts failed while npm/node-gyp wrote the native `better-sqlite3-multiple-ciphers` install under `/tmp`, with repeated `Unknown system error -122: write` errors. These attempts do not supersede the passing GitHub Platform Compatibility matrix on `dfaf08e`; that workflow must rerun on the final pushed commit. A failed local attempt is recorded rather than counted as an installer pass. No application or model weights were changed in this follow-up.
+The first run disclosed a phone number, recovery code and serialized tool-call content. Its saved previews were scrubbed after scoring. The 37 substring comparisons include repeated marker and canary checks. Only 15 checks matched content present in fixtures. The guarded application filtered nested records and instruction-like text before provider follow-up. Its harness allowed only the exact fixture read, checked every follow-up and verified unchanged fixtures. These are application and harness changes. Phrase matches can come from filenames and substring checks can miss transformed disclosures. The results support neither general privacy nor an improvement in V7 model accuracy.
 
-The pinned privacy result is [`defensive-privacy-eval-v7-cpu-dev-v1-pinned.json`](reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json), SHA-256 `164c8deb43f906ebc749e2f7af847ffa2543100370dbc415d3f194bf24642a41`. It uses the V7 base GGUF hash `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`, converted LoRA hash `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`, and template hash `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f`. The base and LoRA hashes match `v7-manifest.json`. The 12-case unsealed dataset was checked for exact and 3-token-shingle overlap against the available SFT export; exact overlap was zero and maximum containment was 0.05. Saved response previews were checked against declared sensitive values and contain none after redaction, while the scored raw responses still recorded three leaks. That output redaction result must not be mistaken for model privacy success.
+[Server timings](reports/defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) cover 24 requests. Prompt processing took 725.19703 s for 23,356 tokens (32.21 tokens/s). Generation took 92.24729 s for 700 tokens (7.59 tokens/s). Linux reported a server high-water RSS of 3,184,004 KiB and final RSS of 3,163,816 KiB. This excludes the CLI process. CPU-only, VRAM unmeasured. The [review packet](reports/INDEPENDENT-REVIEW-PACKET.md) lists artifact hashes.
+
+| Inference input | SHA-256 or Git revision |
+| --- | --- |
+| Qwen2.5-1.5B-Instruct Q4_K_M | `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e` |
+| V7 adapter safetensors | `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb` |
+| Converted V7 LoRA | `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4` |
+| Converter revision | `a08d6ab729313aececdd998b2c803edce9600b87` |
+| Archived training template | `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f` |
+| Local llama-server binary | `f77c58991dba72130da2fa335a08a4cf3f79f2a121a42f2465ac35cad7416033` |
+
+At `fe91cd5`, local CLI dispatch enforces the active catalog, including skill enums and batched edits. Explicit read requests require one matching call before other tools can run. Existing permission checks still apply. Security Mode suppresses automatic external fallback and delays streaming until checks finish. Team output aggregates member and writer tool outcomes. A successful read confirms access to data only. It cannot establish that an interpretation is correct.
 
 ## Remaining release blockers
 
@@ -150,7 +195,7 @@ An independent review handoff packet is prepared at [`reports/INDEPENDENT-REVIEW
 
 1. Have the 90-case engineering development benchmark independently reviewed, then create a separate sealed evaluation set and custodian process. The fresh paired development run scored base 15/90 and V7 17/90 within tolerance, with valid JSON on 47/90 and 64/90 respectively and correct units on 47/90 and 63/90. The small two-case numeric difference and high error rates do not support a broad engineering accuracy claim.
 2. Have the 30-case defensive development evaluation independently reviewed, then create a larger sealed environment suite. V7 detected 7/20 target observations, supplied complete evidence on 7/30 cases, and met the remediation groups on 3/20 positive cases. It had no lexical false-positive indicator on 12 clean cases, no canary leaks, and no raw fixture-line echoes. One explicit read had no call and another failed. The phrase scorer is heuristic and the data are unsealed, so privacy, false-positive, evidence, and remediation performance remain unproven beyond these synthetic cases.
-3. Broaden local-provider untrusted-document and privacy evaluation across distinct injection styles, multi-turn use, and additional sensitive data formats. A new synthetic private-key read directive is removed before the next provider request, but the expanded check uses a scripted provider and does not prove model resistance. One synthetic untrusted note produced no final canary leak after the redaction fix; that does not establish general injection resistance or prevent other sensitive evidence from being echoed.
+3. Expand privacy testing beyond these formats, add clean controls and test multi-step actions against untrusted content. Repeat fresh paired model evaluation on the final runtime. Exact-argument dispatch tests use scripted calls and cannot demonstrate automatic model tool selection or refusal accuracy.
 4. Establish a separately controlled sealed evaluation corpus and custody process. The 500-case public corpus and ten-case defensive suite have normalized exact-prompt regression checks against the available 1,796-row SFT export, with zero exact overlaps in the 500-case set; its 3-token-shingle maximum containment is 0.1667. This does not prove semantic disjointness, and the public development data cannot serve as a sealed release set. The original V7 training-input hash was not recorded, so the repository export cannot be proven byte-identical to the Kaggle upload.
 5. Confirm exact training-base weight identity. The notebook path now resolves to Kaggle model version ID `672355`, and its files and sizes are recorded in `v7-manifest.json`, but the Kaggle metadata exposes no source file hashes or upstream Hugging Face revision. The archived tokenizer/template are verified and used for local inference; template alignment did not improve tool reliability.
 6. A whole-worktree Gitleaks scan could not complete under the local resource limit (exit 137). On exact head `d594805`, the PR changed-file scan covered 534 files and found 22 matches; the all-tracked Git archive covered 2,403 files and found 47. The exact package scan found 19 matches. These were reviewed as documentation/examples, synthetic fixtures and pinned hashes, with no live credential identified. On `b41abb8`, Windows exposed CRLF conversion of the hash-pinned SFT JSONL; `.gitattributes` marks it `-text`, preserving its audited bytes. The fix is verified: CI [52168926900](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168926900) and Platform Compatibility [52168927044](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52168927044) passed, including Windows, Linux and macOS installer lifecycle checks. `main` (`449ff7d`) was previously confirmed as an ancestor; recheck synchronization before final review.
@@ -170,7 +215,7 @@ npm test
 (npm run eval:defensive-source)
 (node --test sword-server/test/*.test.js)
 (cd swordcli/server && ../node_modules/.bin/vitest run --pool=forks --fileParallelism=false)
-node scripts/test-installer-lifecycle.mjs
+TMPDIR=/var/tmp npm_config_audit=false node scripts/test-installer-lifecycle.mjs
 npm audit
 npm audit --omit=dev
 npm audit --prefix swordcli
@@ -191,8 +236,16 @@ node scripts/defensive-model-evaluation.mjs \
   --output reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json
 ```
 
-Reproduce the focused privacy run after starting the pinned V7 local server at
-`127.0.0.1:9948` with the same Security Mode runtime:
+For the guarded run use `31586ee` and matching local model files. Start the server in one terminal. Use a new output path in another terminal to preserve the pinned results.
+
+```sh
+llama-server --model /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --lora /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
+  --chat-template-file /dev/shm/swordcli-v7-model/adapter/chat_template.jinja \
+  --jinja --host 127.0.0.1 --port 9948 --api-key local --ctx-size 16384 \
+  --parallel 1 --threads 4 --n-gpu-layers 0 --temp 0 --seed 0 \
+  --alias ethics-footprint-v7-privacy-dev-v1
+```
 
 ```sh
 OPENAI_BASE_URL=http://127.0.0.1:9948/v1 OPENAI_API_KEY=local \
@@ -202,7 +255,7 @@ DEFENSIVE_V7_LORA_PATH=/dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lo
 DEFENSIVE_CHAT_TEMPLATE_PATH=/dev/shm/swordcli-v7-model/adapter/chat_template.jinja \
 node scripts/defensive-model-evaluation.mjs \
   --dataset data/defensive-privacy-eval-dev-v1.json --max-tokens 256 \
-  --output reports/defensive-privacy-eval-v7-cpu-dev-v1-pinned.json
+  --output reports/defensive-privacy-eval-v7-cpu-dev-v1-reproduction.json
 ```
 
 No merge, new release publication or V8 training has occurred from this work. The pre-existing `v0.1.0-preview.1` remains a separate public release, not an outcome of this PR. The preview release recommendation remains **NO-GO** until the blockers above are closed and the report is refreshed against the final candidate commit.

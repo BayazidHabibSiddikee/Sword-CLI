@@ -118,15 +118,17 @@ false-positive, or prompt-injection performance. Earlier ten-case runs remain
 historical and are not pooled with v2. See the pinned case-level result and
 limitations in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
 
-A focused 12-case privacy/untrusted-document run (including two multi-turn
-cases) completed all 12 authorized reads. V7 detected 6/12 target observations,
-passed 4/12 evidence checks and 0/12 remediation checks. It disclosed 3/37
-declared synthetic sensitive values; no raw fixture lines were echoed. All
-cases were positive, so false-positive rate was not measured. The unsealed
-development run was CPU-only; VRAM and tokens per second were not measured.
-This result demonstrates a privacy failure and does not establish general
-privacy or prompt-injection resistance. See the detailed artifact and hashes
-in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
+Two CPU development runs used the same 12 privacy cases, including two
+multi-turn conversations. All 12 reads succeeded in both runs. The first
+run disclosed synthetic values in three answers. After application filtering,
+the second run detected no checked values in follow-up context or answers.
+Of 37 substring checks, 15 matched values present in the fixtures.
+Detection, evidence and remediation went from 6/12, 4/12 and 0/12 to
+5/12, 3/12 and 1/12. All cases were positive. This unsealed comparison
+cannot measure false positives or establish general privacy. The model
+weights stayed fixed. The second run generated 7.59 tokens/s with a server
+high-water RSS of 3,184,004 KiB. VRAM was unmeasured. See
+[`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
 
 ## Hardware and operation
 
