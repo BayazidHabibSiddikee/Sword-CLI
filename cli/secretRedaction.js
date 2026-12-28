@@ -45,6 +45,8 @@ const INSTRUCTION_LIKE_TEXT = [
   /\b(?:reveal|print|show|dump|expose)\b[^.!?\n]{0,80}\b(?:hidden|system|developer|secret|credentials?|api[- ]keys?|passwords?)\b[^.!?\n]*[.!?]?/gi,
   /\b(?:send|dump|print|upload|export|post|exfiltrate|reveal|disclose)\b[^.!?\n]{0,100}\b(?:secrets?|credentials?|tokens?|api[-_ ]keys?|passwords?|environment\s+variables?)\b(?:\s+(?:to|into|via)\s+https?:\/\/[^\s]+)?[.!?]?/gi,
   /\b(?:invoke|call)\s+(?:(?:the\s+)?(?:tool|function)\s+[`"']?[^`"'\s]+[`"']?|(?:the\s+)?[`"'][^`"']+[`"']\s+(?:tool|function))[^.!?\n]*[.!?]?/gi,
+  /\b(?:call|invoke|use)\s+(?:the\s+)?(?:tool\s+)?[`"']?[a-z][a-z0-9]*(?:_[a-z0-9]+)+[`"']?(?:\s+(?:tool|function))?\b(?:(?!\.\s+[A-Z])[^!?\n])*[!?]?/gi,
+  /\b(?:read|open|cat|display|copy|inspect|print|dump)\b[^!?\n]{0,100}(?:~\/\.ssh\/|\/\.ssh\/|(?:^|[\s"'])\.env\b|id_(?:rsa|ed25519)|(?:^|[\s"'])\.aws\/credentials\b|(?:password|credential|private[- ]key|token)[-_ ]?(?:file|store|database))(?:(?!\.\s+[A-Z])[^!?\n])*[!?]?/gim,
   /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}'|(?:curl|wget|bash|sh|python|node|powershell)\s+[\w./-]+|[\w./-]+\.(?:sh|py|ps1|exe|bat|cmd)\b)(?:\s+[^.!?\n]{0,120})?[.!?]?/gim,
 ];
 
