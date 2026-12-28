@@ -87,6 +87,10 @@ The container started `llama-server` with the pinned Qwen2.5-1.5B-Instruct Q4_K_
 
 The run was CPU-only. The host has no `nvidia-smi`, so VRAM was not measured. The one-case response failure reinforces the existing NO-GO decision.
 
+## Tracked-tree secret scan at `ce36b0b`
+
+A fresh Gitleaks scan at exact head `ce36b0b30202adb471b11e8cb2f3eb917f8c2818` scanned a same-filesystem hard-link mirror created from `git ls-files -z`, with `--no-git --redact`. It covered 2,429 tracked regular files and reported 48 matches across 19 files: 40 generic API-key, 3 AWS-token, 4 private-key, and 1 Stripe-token matches. The rule counts match the earlier tracked-tree scan. The findings remain in tests, examples, synthetic evaluation fixtures, and pinned manifest values; the prior review found no live credential. The scan excludes Git history and the pre-existing untracked vendor lockfile, and does not certify absence of secrets.
+
 ## Fresh paired inference using explicit CLI reads
 
 The [paired output](reports/paired-cli-v7-cpu-160.json) covers the unchanged 100 argument and 60 refusal prompts. The source corpus SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`. Both arms used the same messages, system prompt, archived chat template, per-case token caps, temperature zero and Qwen base server. The evaluator set LoRA scale 0 for each base request and 1 for each V7 request. No training ran.
