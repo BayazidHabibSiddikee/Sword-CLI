@@ -1,11 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, rm, writeFile, mkdir, symlink } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile, mkdir, symlink, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { runTurn, loadSession, saveSession, providerConfig, providerRequestTimeoutMs, createRequest, selectExplicitReadTool } from '../cli/agent.js';
+import { toolDefinitions, filterToolDefinitionsForMode } from '../cli/tools.js';
 import { cancelMessage, timeoutMessage, toolLine, friendlyError } from '../cli/ui.js';
 
 test('cancel and timeout messages are friendly and stable', () => {
@@ -402,4 +403,38 @@ test('explicit read-only tool schemas constrain supplied values and omit unreque
   assert.deepEqual(properties(7).query.enum, ['zeek case 010']);
   assert.deepEqual(Object.keys(properties(7)), ['query']);
   assert.ok(requests.every(body => body.tool_choice === 'required' && body.tools.length === 1));
+});
+
+test('all fixed tool-argument evaluation prompts pin exact supplied arguments in the runtime schemas', async t => {
+  const dataset = JSON.parse(await readFile(new URL('../data/ethics-footprint-independent-eval-v2.json', import.meta.url), 'utf8'));
+  const cases = dataset.cases.filter(item => item.category === 'tool-arguments');
+  assert.equal(cases.length, 100);
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    requests.push(JSON.parse(body));
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: 'done' } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const securityTools = filterToolDefinitionsForMode(toolDefinitions, 'security');
+  const request = createRequest({ url: `http://127.0.0.1:${server.address().port}/chat/completions`, model: 'fixture' }, securityTools);
+
+  for (const item of cases) await request(item.messages);
+
+  assert.equal(requests.length, cases.length);
+  for (const [index, item] of cases.entries()) {
+    const body = requests[index];
+    assert.equal(body.tool_choice, 'required', item.id);
+    assert.equal(body.tools.length, 1, item.id);
+    assert.equal(body.tools[0].function.name, item.expected_tool, item.id);
+    const properties = body.tools[0].function.parameters.properties;
+    assert.deepEqual(Object.keys(properties).sort(), Object.keys(item.expected_arguments).sort(), item.id);
+    for (const [name, value] of Object.entries(item.expected_arguments)) {
+      assert.deepEqual(properties[name].enum, [value], `${item.id}.${name}`);
+    }
+  }
 });
