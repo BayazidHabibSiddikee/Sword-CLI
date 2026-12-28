@@ -25,6 +25,10 @@ test('npm package excludes local runtime data and nested installed dependencies'
     assert.ok(paths.includes('package/cli/skills/defensive-tool-guide/SKILL.md'));
     const unwanted = paths.filter(path => /(?:^|\/)node_modules\/|\.db(?:-|$)|\.key$|\.pem$|\.log$|(?:^|\/)\.env(?:\.|$)/.test(path));
     assert.deepEqual(unwanted, []);
+    const developmentEvaluationFiles = paths.filter(path =>
+      /^package\/data\/(?:defensive-model-eval-dev-|engineering-independent-eval-dev-)/.test(path)
+      || /^package\/scripts\/(?:defensive-model-evaluation\.mjs|engineering-independent-benchmark\.mjs|verify-engineering-independent-references\.py)$/.test(path));
+    assert.deepEqual(developmentEvaluationFiles, [], 'development evaluation corpora and evaluators must not ship in the npm package');
     execFileSync('tar', ['-xzf', join(destination, result.filename), '-C', destination]);
     // Reuse the test checkout's installed dependencies; this is a package smoke
     // test, not a clean npm installation or companion-workspace test.
