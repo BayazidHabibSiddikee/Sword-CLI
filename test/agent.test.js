@@ -151,6 +151,22 @@ test('runTurn does not report an explicit inspection as complete after its requi
   assert.doesNotMatch(result.text, /inspected report\.txt successfully/i);
 });
 
+test('runTurn also grounds explicit inspection claims when repeated failures trigger the hard stop', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    requiredTool: 'read_file',
+    request: async () => ({ choices: [{ message: { role: 'assistant', content: 'I inspected report.txt successfully.', tool_calls: [{
+      id: `read-${requests++}`, type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' },
+    }] } }] }),
+    execute: async () => ({ error: 'file unavailable' }),
+  });
+  assert.match(result.text, /could not inspect.*read_file/i);
+  assert.match(result.text, /No findings are verified/i);
+  assert.doesNotMatch(result.text, /inspected report\.txt successfully/i);
+  assert.equal(requests, 3);
+});
+
 test('runTurn leaves ordinary and ambiguous text-only responses unchanged without a required route', async () => {
   const text = 'I inspected report.txt successfully. It is clean.';
   const result = await runTurn({

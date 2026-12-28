@@ -451,7 +451,8 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
           content: JSON.stringify({ error: 'loop_detected' }) }))];
         onCheckpoint(history);
       }
-      return { text: `${spoken ? `${spoken}\n\n` : ''}${text}`, messages: history, execution };
+      const finalText = `${spoken ? `${spoken}\n\n` : ''}${text}`;
+      return { text: requiredToolGroundedText(finalText, execution, requiredTool) ?? finalText, messages: history, execution };
     }
     if (stepFailed) {
       mistakes++;
