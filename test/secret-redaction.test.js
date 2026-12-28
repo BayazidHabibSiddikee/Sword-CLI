@@ -214,3 +214,10 @@ test('untrusted evidence filtering keeps benign security facts and documentation
   ];
   assert.deepEqual(sanitizeUntrustedToolResult(input), input);
 });
+
+test('a deeply nested serialized record is safely bounded', () => {
+  const record = '['.repeat(20000) + '"private"' + ']'.repeat(20000);
+  const output = redactSensitiveToolResult(record);
+  assert.match(output, /nested content omitted/);
+  assert.doesNotMatch(output, /private/);
+});

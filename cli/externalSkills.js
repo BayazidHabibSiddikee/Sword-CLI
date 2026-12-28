@@ -108,8 +108,9 @@ export function filterSkillsForMode(skills, mode) {
 /** Clone tool definitions and constrain load_skill to a mode's real skill IDs. */
 export function constrainLoadSkillSchema(definitions, skillNames) {
   const allowed = [...new Set((skillNames || []).filter(name => typeof name === 'string' && name))];
+  if (!allowed.length) return definitions.filter(tool => tool?.function?.name !== 'load_skill');
   return definitions.map(tool => {
-    if (tool?.function?.name !== 'load_skill' || !allowed.length) return tool;
+    if (tool?.function?.name !== 'load_skill') return tool;
     const fn = tool.function;
     const params = fn.parameters || {};
     const properties = params.properties || {};

@@ -8,6 +8,7 @@ import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
 import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool } from './agent.js';
 import { attemptFallback, fallbackNotice } from './providerFallback.js';
+import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 import { createTools, toolDefinitions, filterToolDefinitionsForMode } from './tools.js';
 import { buildSystemPrompt, buildMemoryBlock, g4fDegradedNotice, subagentPrompt, testCommandBlock, KNOWN_PERSONAS } from './prompts.js';
 import { detectTestCommand } from './testCommand.js';
@@ -766,10 +767,10 @@ async function main() {
     restore: snap => checkpoints.restore(cwd, snap)
   };
   try {
-    swordEnv = await configureSwordBackend(process.env, readLocalUnifiedKey, { allowSilentFallback: true });
+    swordEnv = await configureSwordBackend(process.env, readLocalUnifiedKey, { allowSilentFallback: values.mode !== 'security' });
     useG4f = swordEnv._swordG4fFallback === true;
   } catch (err) {
-    if (!interactive) throw err;
+    if (!interactive || values.mode === 'security') throw err;
     useG4f = true;
     swordEnv = { ...process.env, _swordG4fFallback: true, _swordG4fReason: err?.message ?? String(err) };
   }
@@ -1088,9 +1089,9 @@ async function main() {
     const requested = Array.isArray(tools) && tools.length ? tools : null;
     const allowed = requested ? requested.filter(n => READONLY_TOOLS.has(n)) : [...READONLY_TOOLS];
     if (!allowed.length) return { summary: '', steps: 0, error: 'task: no read-only tools selected' };
-    const subDefs = toolDefinitions.filter(d => allowed.includes(d.function.name));
-    const subExecute = createTools({ cwd, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [] });
-    const safeExecute = async (toolName, args) => READONLY_TOOLS.has(toolName)
+    const subDefs = toolDefs.filter(d => allowed.includes(d.function.name));
+    const subExecute = createTools({ cwd, definitions: subDefs, approve: async () => false, signal: sig, timeout: 60000, grants, ragDb, checkpoint: checkpointApi, mcpServers: [] });
+    const safeExecute = async (toolName, args) => subDefs.some(d => d.function.name === toolName)
       ? subExecute(toolName, args)
       : { error: `task sub-agent is read-only; ${toolName} is not permitted` };
     const subRequest = useG4f
@@ -1103,6 +1104,7 @@ async function main() {
     const steps = Math.max(1, Math.min(10, Number.isFinite(maxSteps) ? Number(maxSteps) : 6));
     try {
       const out = await runTurn({ messages: seed, request: subRequest, execute: safeExecute, maxSteps: steps, signal: sig,
+        requiredTool: selectExplicitReadTool(seed, subDefs),
         redactSensitiveToolOutputs: values.mode === 'security', onEvent: () => {} });
       return { summary: out.text ?? '', steps };
     } catch (error) {
@@ -1156,7 +1158,8 @@ async function main() {
             const ragText = ragResults.map(r =>
               `[${r.category}] ${r.title} (score: ${r.score}): ${r.content}`
             ).join('\n\n');
-            ragBlock = buildMemoryBlock(ragText);
+            ragBlock = buildMemoryBlock(values.mode === 'security'
+              ? sanitizeUntrustedToolResult(redactSensitiveToolResult(ragText)) : ragText);
           }
         } catch { /* RAG is optional; continue without retrieved context */ }
       }
@@ -1188,16 +1191,18 @@ async function main() {
       // tally so far, and the writer receives the aggregateVotes() consensus.
       let result;
       let lastAggregate = null;
+      // Wait for redaction and execution checks before displaying sensitive
+      // answers or claims about an explicitly requested inspection.
+      const onToken = interactive && !values.json && values.mode !== 'security' && !selectExplicitReadTool(inputs, toolDefs)
+        ? chunk => {
+            if (!streamed) { streamed = true; indicator?.stop(); indicator = null; }
+            process.stderr.write(safe(chunk));
+          }
+        : undefined;
       // lastTeamAggregate is session-scoped so /status can report consensus.
       lastTeamAggregate = null;
       if (shared) {
         const sharedToolNames = new Map();
-        const onToken = interactive && !values.json && values.mode !== 'security'
-          ? chunk => {
-              if (!streamed) { streamed = true; indicator?.stop(); indicator = null; }
-              process.stderr.write(safe(chunk));
-            }
-          : undefined;
         result = await client.sendMessage(shared.id, prompt, active.signal, {
           approve,
           onToken,
@@ -1214,9 +1219,10 @@ async function main() {
         shared = await client.getSession(shared.id);
       } else if (teamMode) {
         if (!values.json && interactive) console.error(chalk.dim(`\n[Team] Round-robin discussion starting (${teamRounds} round(s))...\n`));
-        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
+        const execute = createTools({ cwd, definitions: toolDefs, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
         lastExecute = execute;
         const discussion = [];
+        const teamExecution = [];
         let teamHistory = [...inputs];
         const maxPerAgent = 1500;
         for (let round = 0; round < teamRounds; round++) {
@@ -1245,9 +1251,12 @@ async function main() {
               onCheckpoint: () => {}
             });
             const reply = (agentResult.text || '').slice(0, maxPerAgent);
+            teamExecution.push(...agentResult.execution.map(entry => ({ ...entry, agent: charName, round })));
             discussion.push({ character: charName, response: reply, round });
             teamHistory = [...teamHistory, { role: 'assistant', content: `[${charName}]: ${reply}` }];
-          } catch { /* skip unavailable agents */ }
+          } catch (error) {
+            teamExecution.push(...(error.execution ?? []).map(entry => ({ ...entry, agent: charName, round })));
+          }
         }
         lastAggregate = aggregateVotes(discussion);
         lastTeamAggregate = lastAggregate;
@@ -1264,7 +1273,7 @@ async function main() {
           ];
           const writerResult = await runTurn({
             messages: writerInputs,
-            request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, values.json ? undefined : onToken) : createRequest(provider, toolDefs, active.signal, values.json ? undefined : onToken)),
+            request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal) : createRequest(provider, toolDefs, active.signal)),
             execute,
             signal: active.signal,
             requiredTool: selectExplicitReadTool(writerInputs, toolDefs),
@@ -1272,10 +1281,12 @@ async function main() {
             onEvent: (name, info) => { if (info === undefined) console.error(`  ${toolLine(name)}`); else console.error(`  ${toolLine(name, info)}`); },
             onCheckpoint: () => {}
           });
-          result = { text: writerResult.text, messages: writerResult.messages };
+          teamExecution.push(...writerResult.execution.map(entry => ({ ...entry, agent: writerName, writer: true })));
+          result = { ...writerResult, execution: teamExecution };
         } catch (err) {
           console.error(chalk.red(`\n[Team] Writer failed to synthesize: ${err.message}`));
-          result = { text: discussion.map(d => `[${d.character}]: ${d.response}`).join('\n\n'), messages: [] };
+          teamExecution.push(...(err.execution ?? []).map(entry => ({ ...entry, agent: writerName, writer: true })));
+          result = { text: discussion.map(d => `[${d.character}]: ${d.response}`).join('\n\n'), messages: [], execution: teamExecution };
         }
       } else {
         // Journal approved actions as they complete, so a mid-turn provider
@@ -1284,16 +1295,8 @@ async function main() {
         const checkpoint = shared
           ? messages => { completed = [...history, { role: 'user', content: prompt }, ...messages.slice(inputs.length)]; }
           : values.session ? messages => { completed = messages.slice(1); } : () => {};
-        const execute = createTools({ cwd, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
+        const execute = createTools({ cwd, definitions: toolDefs, approve, signal: active.signal, timeout: 120000, grants, ragDb, checkpoint: checkpointApi, mcpServers, task: taskRunner });
         lastExecute = execute;
-        // Stream tokens to stderr only for a human at a terminal, so --json output and
-        // piped stdout stay clean. The first token retires the indicator.
-        const onToken = interactive && !values.json && values.mode !== 'security'
-          ? chunk => {
-              if (!streamed) { streamed = true; indicator?.stop(); indicator = null; }
-              process.stderr.write(safe(chunk));
-            }
-          : undefined;
         result = await runTurn({
           messages: inputs,
           request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, onToken) : createRequest(provider, toolDefs, active.signal, onToken)), execute, signal: active.signal,
@@ -1350,7 +1353,7 @@ async function main() {
       const turnMessages = shared
         ? nextHistory.slice(sharedHistoryLength)
         : result.messages.slice(inputs.length);
-      const toolsRan = turnMessages.filter(m => m.role === 'tool').length;
+      const toolsRan = result.execution?.length ?? turnMessages.filter(m => m.role === 'tool').length;
       const cleanResponse = stripThinking(result.text || '');
       if (values.json) { console.log(JSON.stringify({ response: cleanResponse, toolsUsed: toolsRan > 0, toolsRan, execution: result.execution ?? [] })); }
       else if (streamed) process.stderr.write('\n');
@@ -1383,15 +1386,28 @@ async function main() {
         // Structured, machine-readable fact that THIS turn lost its tools: the legacy
         // notice string is kept, and the same fact is emitted as a capability_lost
         // event so a caller (or --json consumer) is never left guessing from prose.
-        const lost = degradedTurn({
+        const toolsRan = error.execution?.length ?? 0;
+        const notice = values.mode === 'security'
+          ? 'Security Mode stopped. No fallback provider was contacted. Findings are unverified.'
+          : toolsRan ? 'Tool calls were recorded before the provider failed. Review their status before retrying.' : undefined;
+        const lost = { ...degradedTurn({
+          notice,
           retryAttempts: lastRetryAttempts,
           lost: [{ capability: 'tools', provider: provider.model, reason: safe(error?.message ?? error) }],
-        });
+        }), toolsUsed: toolsRan > 0 };
         console.error(`[sword] ${JSON.stringify(lost)}`);
+        if (values.mode === 'security') {
+          const response = lost.notice;
+          if (!values.json) throw new Error(response, { cause: error });
+          console.log(JSON.stringify({ response, degraded: true, toolsUsed: lost.toolsUsed,
+            toolsRan, sessionSaved: saved, capability_lost: lost, execution: error.execution ?? [] }));
+          process.exitCode = 1;
+          return;
+        }
         try {
-          console.error(`\n${fallbackNotice()}`);
+          console.error(`\n${notice ?? fallbackNotice()}`);
           const res = await attemptFallback(prompt);
-          if (values.json) { console.log(JSON.stringify({ response: res, degraded: true, toolsUsed: false, sessionSaved: saved, retryAttempts: lost.retryAttempts, capability_lost: lost, execution: error.execution ?? [] })); }
+          if (values.json) { console.log(JSON.stringify({ response: res, degraded: true, toolsUsed: lost.toolsUsed, toolsRan, sessionSaved: saved, retryAttempts: lost.retryAttempts, capability_lost: lost, execution: error.execution ?? [] })); }
           else if (interactive) { console.log(markdownLite(res, true)); console.error(saved ? '\nActions completed before the failure are in the saved recovery session.' : ''); }
           else console.log(safe(res));
           return;

@@ -76,9 +76,12 @@ function normalizeEntry(call, index) {
   let args = null;
   let argsError = null;
   try {
-    args = JSON.parse(call?.function?.arguments || '{}');
-  } catch (error) {
-    argsError = `Malformed JSON arguments: ${error.message}`;
+    const raw = call?.function?.arguments;
+    if (typeof raw !== 'string') throw new Error();
+    args = JSON.parse(raw);
+    if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error();
+  } catch {
+    argsError = 'Malformed JSON arguments: expected an object';
   }
   return { id: call?.id ?? null, index, name, args, argsError, key: callKey(name, args), outcome: null };
 }

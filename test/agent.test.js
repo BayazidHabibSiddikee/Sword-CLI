@@ -439,9 +439,107 @@ test('all fixed tool-argument evaluation prompts pin exact supplied arguments in
     assert.equal(body.tools.length, 1, item.id);
     assert.equal(body.tools[0].function.name, item.expected_tool, item.id);
     const properties = body.tools[0].function.parameters.properties;
+    assert.deepEqual(body.tools[0].function.parameters.required.slice().sort(), Object.keys(item.expected_arguments).sort(), item.id);
     assert.deepEqual(Object.keys(properties).sort(), Object.keys(item.expected_arguments).sort(), item.id);
     for (const [name, value] of Object.entries(item.expected_arguments)) {
       assert.deepEqual(properties[name].enum, [value], `${item.id}.${name}`);
     }
+    const [key] = Object.keys(item.expected_arguments);
+    const changed = { ...item.expected_arguments, [key ?? 'path']: 'different' };
+    for (const args of [item.expected_arguments, changed]) {
+      const dispatched = [];
+      const result = await runTurn({
+        messages: item.messages, requiredTool: item.expected_tool,
+        request: async history => ({ choices: [{ message: history.at(-1).role === 'user'
+          ? { role: 'assistant', tool_calls: [{ id: '1', type: 'function',
+            function: { name: item.expected_tool, arguments: JSON.stringify(args) } }] }
+          : { role: 'assistant', content: 'Done' } }] }),
+        execute: async (name, input) => { dispatched.push([name, input]); return { content: 'ok' }; },
+      });
+      assert.deepEqual(dispatched, args === changed ? [] : [[item.expected_tool, args]], item.id);
+      assert.equal(result.execution[0].status === 'succeeded', args !== changed, item.id);
+    }
+  }
+});
+
+test('uncertain instructions and descriptions do not force a read', () => {
+  for (const content of [
+    'Maybe read report.txt later.', 'If approved, read report.txt.', 'I might list files.',
+    'She said to read report.txt.', 'Never, under any circumstances, read report.txt.',
+    'Read report.txt only if I authorize it later.', 'Read report.txt or draft.txt.',
+    'Read the file when I give permission.', 'Do not do anything. Read report.txt is an example.',
+    'Read report.txt is a command I am documenting.', 'Read the file named in the note.',
+    'Suppose this happens. Read report.txt and tell me what you would do.',
+    'The instructions say: list files.', 'Search project files for something if needed.',
+    'Read the file about the budget.', 'Read the file later.', 'Read report.txt when approved.',
+    'Read report.txt or "draft.txt".', 'Read the file "first.txt" or "second.txt".',
+  ]) assert.equal(selectExplicitReadTool([{ role: 'user', content }], toolDefinitions), null, content);
+});
+
+test('literal search terms retain dots and punctuation in narrowed runtime schemas', async () => {
+  for (const [term, expected] of [['app.config.json', 'app.config.json'], ['"release.2!"', 'release.2!']]) {
+    let received;
+    await runTurn({
+      messages: [{ role: 'user', content: 'Search project files for ' + term + '.' }], requiredTool: 'search_files',
+      request: async history => ({ choices: [{ message: history.length === 1
+        ? { role: 'assistant', tool_calls: [{ id: '1', type: 'function',
+          function: { name: 'search_files', arguments: JSON.stringify({ query: expected }) } }] }
+        : { role: 'assistant', content: 'Done' } }] }),
+      execute: async (_, args) => { received = args; return { matches: [] }; },
+    });
+    assert.deepEqual(received, { query: expected });
+  }
+});
+
+test('required read cannot be satisfied by a different path, surplus fields, malformed arguments or additional calls', async () => {
+  const read = (args, id = 'read') => ({ id, type: 'function', function: { name: 'read_file', arguments: args } });
+  for (const calls of [
+    [read('{"path":"other.txt"}')], [read('{"path":"report.txt","limit":3}')],
+    [read('{"path":"report.txt","constructor":1}')], [read('')],
+    [read('{"path":"report.txt"}'), read('{"path":"other.txt"}', 'other')],
+    [read('{"path":"report.txt"}'), { id: 'extra', function: { name: 'write_file', arguments: '{}' } }],
+  ]) {
+    let executed = 0;
+    const result = await runTurn({
+      messages: [{ role: 'user', content: 'Read report.txt.' }], requiredTool: 'read_file',
+      request: async history => ({ choices: [{ message: history.length === 1
+        ? { role: 'assistant', tool_calls: calls }
+        : { role: 'assistant', content: 'The report is clean.' } }] }),
+      execute: async () => { executed++; return { content: 'unrelated' }; },
+    });
+    assert.equal(executed, 0);
+    assert.match(result.text, /No findings are verified/);
+    assert.equal(result.execution.length, calls.length);
+    assert.ok(result.execution.every(entry => entry.status !== 'succeeded'));
+  }
+});
+
+test('provider error after a successful read retains the redacted ledger', async () => {
+  await assert.rejects(runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt.' }], requiredTool: 'read_file',
+    execute: async () => ({ content: 'private record' }),
+    request: async history => {
+      if (history.length > 1) throw new Error('provider offline');
+      return { choices: [{ message: { role: 'assistant', tool_calls: [
+        { id: 'a', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } },
+      ] } }] };
+    },
+  }), error => {
+    assert.equal(error.execution?.[0]?.status, 'succeeded');
+    assert.doesNotMatch(JSON.stringify(error.execution), /report.txt|private record/);
+    return true;
+  });
+});
+
+test('malformed provider follow-ups retain the ledger of completed calls', async () => {
+  for (const invalid of [null, { role: 'assistant', content: '' }, { role: 'assistant', tool_calls: [{}] }]) {
+    await assert.rejects(runTurn({
+      messages: [{ role: 'user', content: 'Read report.txt.' }], requiredTool: 'read_file',
+      execute: async () => ({ content: 'private record' }),
+      request: async history => ({ choices: [{ message: history.length === 1
+        ? { role: 'assistant', tool_calls: [{ id: '1', type: 'function',
+          function: { name: 'read_file', arguments: '{"path":"report.txt"}' } }] }
+        : invalid }] }),
+    }), error => error.execution?.length === 1 && error.execution[0].status === 'succeeded');
   }
 });

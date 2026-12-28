@@ -160,3 +160,17 @@ test('normalizeEol matches on both sides of an edit', () => {
   assert.equal(normalizeEol('a\nb', '\r\n'), 'a\r\nb');
   assert.equal(normalizeEol('a\r\nb', '\n'), 'a\nb');
 });
+
+test('batched tool arguments reject invalid siblings before any permission or write', async t => {
+  const { createTools } = await import('../cli/tools.js');
+  const { cwd, permits } = await workspace(t);
+  const execute = createTools({ cwd, approve: async proposal => { permits.push(proposal); return false; } });
+  for (const extra of ['limit', 'constructor', '__proto__']) {
+    await assert.rejects(execute.batch('write_file', [
+      { id: '1', args: { path: 'first.txt', content: 'test' } },
+      { id: '2', args: { path: 'second.txt', content: 'test', [extra]: true } },
+    ]), /unexpected/);
+  }
+  assert.equal(permits.length, 0);
+  assert.deepEqual(await readdir(cwd), []);
+});

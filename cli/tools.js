@@ -104,7 +104,7 @@ export function validateToolArguments(name, args, definitions = TOOL_DEFINITIONS
     }
     const properties = spec.properties ?? {};
     for (const [key, item] of Object.entries(value)) {
-      const property = properties[key];
+      const property = Object.hasOwn(properties, key) ? properties[key] : undefined;
       if (!property) {
         if (spec.additionalProperties === false) throw new Error(`Invalid ${name} arguments: unexpected ${label}.${key}`);
         continue;
@@ -171,8 +171,14 @@ export function truncateMiddle(value, max = TOOL_OUTPUT_CHARS) {
 // Match a file's line endings on both sides of an edit, or CRLF files never match.
 export function normalizeEol(text, eol) { return eol === '\r\n' ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'); }
 
-export function createTools({ cwd, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = ragDatabasePath(), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
+export function createTools({ cwd, definitions, approve = async () => false, signal, timeout = 30000, grants = null, ragDb = ragDatabasePath(), checkpoint = null, mcpServers = null, task = null, engagement = null }) {
   const root = resolve(cwd);
+  const allowedSchemas = definitions && new Map(definitions.map(({ function: fn }) => [fn.name, fn.parameters]));
+  function validateCall(name, input) {
+    if (allowedSchemas && !allowedSchemas.has(name)) throw new Error('[scope] Tool is outside the active catalog');
+    validateToolArguments(name, input);
+    if (allowedSchemas) validateToolArguments(name, input, allowedSchemas);
+  }
   const ragDbPath = typeof ragDb === 'string' ? ragDb : ragDb.dbPath;
   let snapshots = new Map();
   // Hold a live reference, not a copy: the approval prompt mutates `grants` as the
@@ -434,7 +440,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   const run = async (name, input) => {
     signal?.throwIfAborted();
     if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('Invalid tool arguments');
-    validateToolArguments(name, input);
+    validateCall(name, input);
     const args = structuredClone(input);
     if (name === 'list_files') return { files: await files(args.path ?? '.'), limit: 500 };
     if (name === 'read_file') {
@@ -873,6 +879,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   run.batch = async (name, items = []) => {
     if (name !== 'write_file' && name !== 'edit_file') throw new Error(`Unsupported batch operation: ${name}`);
     if (!Array.isArray(items) || !items.length) throw new Error('Empty batch');
+    for (const item of items) validateCall(name, item.args);
     const { changeMany } = await import('./batch.js');
     const list = items.map(item => ({ ...item.args, id: item.id }));
     const result = await changeMany(name, list, { checked, read, permit, snapshots });
@@ -887,6 +894,7 @@ export function createTools({ cwd, approve = async () => false, signal, timeout 
   };
   // MCP remote tool execution dispatcher: bridges tool executor to dispatchMcpCall
   run.mcp = async (name, args) => {
+    if (allowedSchemas && !allowedSchemas.has(name)) throw new Error('[scope] Tool is outside the active catalog');
     if (!mcpServers?.length) {
       return { error: 'No MCP servers are configured. Add one to .sword/mcp.json to enable remote tools.' };
     }

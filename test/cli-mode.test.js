@@ -3,13 +3,27 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
-import { loadSkill } from '../cli/externalSkills.js';
-import { filterToolDefinitionsForMode, toolDefinitions } from '../cli/tools.js';
+import { constrainLoadSkillSchema, loadSkill } from '../cli/externalSkills.js';
+import { createTools, filterToolDefinitionsForMode, toolDefinitions } from '../cli/tools.js';
 import { registerLabAdapters } from '../cli/lab/index.js';
 import { getTool } from '../cli/tool-registry.js';
 import { fileURLToPath } from 'node:url';
 
 const cli = fileURLToPath(new URL('../cli/flow.js', import.meta.url));
+
+test('execution enforces the active catalog and skill enum before dispatch or approval', async () => {
+  let approvals = 0;
+  const skills = toolDefinitions.filter(tool => tool.function.name === 'load_skill');
+  for (const allowed of [['allowed-skill'], []]) {
+    const execute = createTools({ cwd: process.cwd(), definitions: constrainLoadSkillSchema(skills, allowed),
+      approve: async () => { approvals++; return false; } });
+    await assert.rejects(execute('read_file', { path: 'package.json' }), /outside the active catalog/);
+    await assert.rejects(execute('load_skill', { skill_name: 'other' }), /not an allowed value|outside the active catalog/);
+    await assert.rejects(execute.batch('write_file', [{ id: '1', args: { path: 'denied.txt', content: '' } }]), /outside the active catalog/);
+    await assert.rejects(execute.mcp('mcp__unlisted__test', {}), /outside the active catalog/);
+  }
+  assert.equal(approvals, 0);
+});
 
 test('security mode sends a focused tool catalog and preserves other modes and configured MCP tools', () => {
   const mcp = { type: 'function', function: { name: 'mcp__local_audit__inspect', description: 'fixture', parameters: { type: 'object', properties: {} } } };
@@ -174,4 +188,65 @@ test('CLI documents modes and rejects unknown mode before contacting a provider'
   const invalid = await invoke(['--mode', 'unknownxyz', '--prompt', 'hello']);
   assert.equal(invalid.code, 1);
   assert.match(invalid.stderr, /Unknown mode/);
+});
+
+test('Security Mode stops on provider failure and reports the completed read without falling back', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET') return res.end('{"object":"list","data":[]}');
+    let body = '';
+    for await (const part of req) body += part;
+    requests.push(JSON.parse(body));
+    if (requests.length > 1) {
+      res.statusCode = 400;
+      return res.end('{}');
+    }
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', tool_calls: [
+      { id: 'local', type: 'function', function: { name: 'read_file', arguments: '{"path":"package.json"}' } },
+    ] } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const result = await invoke(['--local', '--mode', 'security', '--prompt', 'Read package.json.', '--json'], {
+    OPENAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1', OPENAI_MODEL: 'fixture',
+  });
+  assert.equal(result.code, 1, result.stderr);
+  assert.equal(requests.length, 2);
+  const output = JSON.parse(result.stdout);
+  assert.equal(output.degraded, true);
+  assert.equal(output.toolsRan, 1);
+  assert.equal(output.execution[0].status, 'succeeded');
+  assert.match(output.response, /No fallback provider/);
+  assert.doesNotMatch(result.stderr, /CHAT-ONLY/);
+});
+
+test('Team reports each member and writer read in the CLI ledger', async t => {
+  let reads = 0;
+  const server = createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET') return res.end('{"object":"list","data":[]}');
+    let body = '';
+    for await (const part of req) body += part;
+    const { messages } = JSON.parse(body);
+    const message = messages.at(-1).role === 'tool' ? { role: 'assistant', content: 'Read complete.' } :
+      { role: 'assistant', tool_calls: [{ id: 'r' + ++reads, type: 'function',
+        function: { name: 'read_file', arguments: '{"path":"package.json"}' } }] };
+    res.end(JSON.stringify({ choices: [{ message }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const result = await invoke(['--local', '--mode', 'security', '--team', '--team-rounds', '1',
+    '--prompt', 'Read package.json.', '--json'], {
+    OPENAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1', OPENAI_MODEL: 'fixture',
+  });
+  assert.equal(result.code, 0, result.stderr);
+  const output = JSON.parse(result.stdout);
+  assert.ok(reads > 1);
+  assert.equal(output.toolsRan, reads);
+  assert.equal(output.execution.length, reads);
+  assert.ok(output.execution.every(row => row.agent && row.status === 'succeeded'));
+  assert.equal(output.execution.at(-1).writer, true);
 });

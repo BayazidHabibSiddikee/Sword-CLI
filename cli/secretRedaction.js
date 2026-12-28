@@ -17,7 +17,13 @@ function transform(value, cleanText, cleanField, depth = 0) {
       try { parsed = JSON.parse(value); } catch { /* ordinary log text */ }
       if (parsed) {
         const cleaned = JSON.stringify(visit(parsed));
-        return cleaned === JSON.stringify(parsed) ? value : cleaned;
+        // Preserve formatting when safe, but older Node versions can overflow
+        // their stack while serializing the original unbounded structure.
+        try { return cleaned === JSON.stringify(parsed) ? value : cleaned; }
+        catch (error) {
+          if (error instanceof RangeError) return cleaned;
+          throw error;
+        }
       }
     }
     return cleanText(value);

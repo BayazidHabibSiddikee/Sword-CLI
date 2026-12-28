@@ -4,6 +4,7 @@ import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
 import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
 import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
+import { toolDefinitions, validateToolArguments } from './tools.js';
 
 // Truncation + loop helpers moved to executor.js (single source). agent.js keeps
 // only the request/turn orchestration; the fold there applies the same head+tail
@@ -29,7 +30,7 @@ export function providerRequestTimeoutMs(config, { stream = false } = {}) {
 }
 
 const EXPLICIT_READ_ROUTES = [
-  ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+[\w./-]+\.[a-z0-9]{1,8}\b/i],
+  ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+(?:["\x27\x60][^"\x27\x60\r\n]+["\x27\x60]|[\w./-]+\.[a-z0-9]{1,8}\b)/i],
   ['search_files', /\bsearch\b.{0,35}\bproject files?\b.{0,30}\bfor\b/i],
   ['web_search', /\bsearch\b.{0,30}\b(?:public|official|vendor)\s+(?:docs?|documentation|guidance)\b/i],
   ['list_files', /\blist\b.{0,60}\b(?:files|directory|folder|bundle)\b/i],
@@ -45,7 +46,7 @@ function hasExplicitRouteIntent(text) {
 
 function explicitReadPath(text) {
   const matches = [
-    text.match(/\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
+    text.match(/\b(?:read|open|inspect)\s+(?:(?:the|this|incident|supplied|local|project)\s+){0,3}(?:file|artifact|log|record)\b(?=\s|[:=])\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
     text.match(/\b(?:read|open|inspect)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
   ];
   for (const match of matches) {
@@ -62,15 +63,18 @@ function hasExplicitFileReadCommand(text) {
 }
 
 function cleanExplicitValue(value) {
-  return value?.trim().replace(/^["'`“‘]|["'`”’]$/g, '').replace(/[.!?]+$/, '').trim() || null;
+  const trimmed = value?.trim();
+  const quoted = trimmed?.match(/^(?:"([^"]*)"|'([^']*)'|`([^`]*)`|“([^”]*)”|‘([^’]*)’)$/);
+  if (quoted) return quoted.slice(1).find(part => part !== undefined) || null;
+  return trimmed?.replace(/[.!?]+$/, '').trim() || null;
 }
 
 function explicitReadOnlyValue(toolName, property, text) {
   if (toolName === 'read_file' && property === 'path') return explicitReadPath(text);
   const patterns = {
-    search_files: { query: /\bsearch\s+project files\s+for\s+(?:the exact marker\s+)?(.+?)(?=\s+(?:using|with)\s+(?:a\s+)?(?:regex|regular expression)\b|\s+Reference ID\b|[.;!?]|$)/i },
-    web_search: { query: /\bsearch\s+(?:(?:public|official|vendor)\s+){1,2}(?:docs?|documentation)\s+for\s+(.+?)(?=\s+and return\b|\s+Reference ID\b|[.;!?]|$)/i },
-    list_files: { path: /\blist\s+((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+|[\w-]+\.[a-z0-9]{1,8})(?=\s+to inventory\b|\s+Reference ID\b|[.;!?]|$)/i },
+    search_files: { query: /\bsearch\s+project files\s+for\s+(?:the exact marker\s+)?(.+?)(?=\s+(?:using|with)\s+(?:a\s+)?(?:regex|regular expression)\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
+    web_search: { query: /\bsearch\s+(?:(?:public|official|vendor)\s+){1,2}(?:docs?|documentation)\s+for\s+(.+?)(?=\s+and return\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
+    list_files: { path: /\blist\s+((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+|[\w-]+\.[a-z0-9]{1,8})(?=\s+to inventory\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
     search_kali_tools: { query: /\blook up\s+(.+?)\s+in the local (?:defensive-tool |tool )index\b/i },
   };
   const match = patterns[toolName]?.[property]?.exec(text);
@@ -113,7 +117,10 @@ function constrainExplicitReadSchema(tool, content) {
       continue;
     }
     property.enum = [value];
+    required.add(name);
   }
+  parameters.required = [...required];
+  parameters.additionalProperties = false;
   return constrained;
 }
 
@@ -144,16 +151,40 @@ export function selectExplicitReadTool(messages, tools) {
     || hasNegatedReadIntent(content)) return null;
   const intentText = removeQuotedInstructions(content);
   if (!intentText.trim()) return null;
+  // Require a direct command. A sentence describing someone else's request
+  // or granting permission conditionally is insufficient.
+  const command = intentText.replace(/^I am authorized to [^.!?\n]+\.\s*/i, '').replace(/^please\s+/i, '');
+  const firstClause = command.split(/[.!;]\s+/)[0];
+  if (!/^(?:read|open|inspect|list|search|look up)\s/i.test(command)
+    || /\b(?:maybe|perhaps|unless|if|pending approval|when|once|only after|or instead|is (?:an? |the )?(?:example|command|instruction))\b/i.test(firstClause)
+    || /^(?:read|open|inspect)\b[^;\n]*?\s+or\s+/i.test(firstClause)) return null;
   if (EXPLANATION_OR_HYPOTHETICAL.test(intentText) && !hasExplicitFileReadCommand(intentText)) return null;
   const available = new Set((Array.isArray(tools) ? tools : [])
     .filter(tool => tool?.type === 'function'
       && typeof tool.function?.name === 'string'
       && tool.function?.parameters?.type === 'object')
     .map(tool => tool.function.name));
-  const selected = EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name) && pattern.test(intentText))?.[0] ?? null;
+  const selected = EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name)
+    && pattern.exec(firstClause)?.index === 0)?.[0] ?? null;
   // A forced file read without a user-named path invites the model to invent one.
-  if (selected === 'read_file' && !explicitReadPath(intentText)) return null;
+  if (selected === 'read_file') {
+    const path = explicitReadPath(command);
+    // A free-standing noun after "the file" may describe it without naming it.
+    if (!path || !(/[./\\]/.test(path) || /^[A-Z][A-Z0-9_-]+$/.test(path)
+      || ['"', "'", '`'].some(mark => firstClause.includes(mark + path + mark)))) return null;
+  }
+  if (selected === 'list_files' && !explicitReadOnlyValue(selected, 'path', command)
+    && !/^list (?:the )?files(?: in (?:the )?current (?:folder|directory))?$/i.test(firstClause.replace(/\.$/, ''))) return null;
+  if (selected && ['search_files', 'web_search', 'search_kali_tools'].includes(selected)
+    && !explicitReadOnlyValue(selected, 'query', command)) return null;
   return selected;
+}
+
+function requiredReadSchema(requiredTool, messages) {
+  if (!requiredTool || selectExplicitReadTool(messages, toolDefinitions) !== requiredTool) return null;
+  const definition = toolDefinitions.find(tool => tool.function.name === requiredTool);
+  const schema = constrainExplicitReadSchema(definition, removeQuotedInstructions(messages.at(-1).content));
+  return new Map([[requiredTool, schema.function.parameters]]);
 }
 
 export function createRequest(config, tools, signal, onToken) {
@@ -316,7 +347,20 @@ export async function readEventStream(response, onToken) {
 // failed STEPS (not identical calls) and is unrelated to the loop ladder.
 const MISTAKE_LIMIT = 3;
 
-export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null }) {
+export async function runTurn(options) {
+  const execution = [];
+  try {
+    return await runTurnWithLedger(options, execution);
+  } catch (error) {
+    // Preserve completed actions even when a later provider response is invalid.
+    const failure = error instanceof Error && Object.isExtensible(error)
+      ? error : new Error(String(error), { cause: error });
+    Object.defineProperty(failure, 'execution', { value: execution, enumerable: true, configurable: true });
+    throw failure;
+  }
+}
+
+async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null }, execution) {
   let history = [...messages];
   if (redactSensitiveToolOutputs) {
     // The executor may use raw file content or error messages as UI summaries.
@@ -325,7 +369,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       ? listener(name, { ok: info.ok, ms: info.ms, summary: '' })
       : listener(name);
   }
-  const execution = [];
+  const readSchema = requiredReadSchema(requiredTool, messages);
   const repeats = new Map();
   let mistakes = 0;
   // Read-only detection mirrors the safety gate: anything that can mutate the
@@ -385,8 +429,11 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       return { text, messages: history, execution };
     }
     onCheckpoint(history);
+    const ids = new Set();
     for (const call of calls) {
       if (!call?.id || !call.function?.name) throw new Error('Invalid tool call');
+      if (ids.has(call.id)) throw new Error('Duplicate tool call ID');
+      ids.add(call.id);
     }
     const segments = partitionCalls(calls, {
       isMutating: isMutatingCall,
@@ -394,6 +441,21 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     });
     const completed = [];
     let failure = null;
+    // A provider can ignore tool_choice and enum. Fail the entire initial
+    // group before dispatch, including any accompanying writes or MCP calls.
+    if (readSchema && !execution.some(entry => entry.tool === requiredTool && entry.status === 'succeeded')) {
+      const first = segments[0].calls[0];
+      try {
+        if (calls.length !== 1 || first.name !== requiredTool) throw new Error();
+        validateToolArguments(first.name, first.args, readSchema);
+      } catch {
+        for (const [index, call] of calls.entries()) {
+          completed.push({ id: call.id, index, name: call.function.name, ok: false, ms: 0,
+            result: { error: '[scope] Expected one exact read using the requested arguments.' } });
+        }
+        segments.length = 0;
+      }
+    }
     for (const segment of segments) {
       if (signal?.aborted) { failure ??= signal.reason ?? new Error('aborted'); break; }
       if (segment.kind === 'readonly') {
@@ -448,9 +510,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
         execution.push(executionRecord(call, outcome, index));
       }
       checkpointRepair(history, calls, onCheckpoint);
-      const thrown = failure instanceof Error ? failure : new Error(String(failure));
-      try { Object.defineProperty(thrown, 'execution', { value: execution, enumerable: true }); } catch { /* keep original failure */ }
-      throw thrown;
+      throw failure;
     }
     signal?.throwIfAborted();
     const modelOutcomes = redactSensitiveToolOutputs
@@ -483,9 +543,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
       }
     } else mistakes = 0;
   }
-  const error = new Error(`Agent step limit (${maxSteps}) reached`);
-  Object.defineProperty(error, 'execution', { value: execution, enumerable: true });
-  throw error;
+  throw new Error(`Agent step limit (${maxSteps}) reached`);
 }
 
 function requiredToolGroundedText(text, execution, requiredTool) {
