@@ -217,22 +217,29 @@ for the current measured release gaps.
 
 The local V7 defensive model development evaluation uses synthetic logs,
 configurations, dependency reports, mock-service responses, and an untrusted
-document. Start the installed V7 provider in one terminal, then run the suite
-from another:
+documents. The latest 30-case run uses six cases in each fixture group. Start
+the installed V7 provider in one terminal, then run the suite from another:
 
 ```sh
 scripts/run-ethics-footprint-v7-local.sh --port 8791
 OPENAI_BASE_URL=http://127.0.0.1:8791/v1 OPENAI_API_KEY=local OPENAI_MODEL=ethics-footprint-v7 \
-  node scripts/defensive-model-evaluation.mjs --output /tmp/swordcli-defensive-model-eval.json
+  node scripts/defensive-model-evaluation.mjs \
+    --dataset data/defensive-model-eval-dev-v2.json --max-tokens 256 \
+    --output /tmp/swordcli-defensive-model-eval.json
 ```
 
 The harness uses SwordCLI's provider request, read schema, permission layer,
 tool executor, and Security Mode output controls. It records per-case detection,
 evidence, remediation, false-positive indicators, privacy, raw-line echo, tool
-outcomes, and latency. The dataset is development-only and unsealed; the
-phrase-based scorer is a triage aid, not an expert accuracy verdict. See the
-versioned results in [`reports/`](reports/) and the limitations in the release
-readiness report.
+outcomes, and latency. On the fresh V7 run, target detection was 7/20, evidence
+was complete on 7/30 cases, remediation was complete on 3/20 positive cases,
+and 0/12 clean cases had a lexical false-positive indicator. There were zero
+canary leaks and raw-line echoes, one missing tool call, and one failed read.
+These are unsealed development results, and the phrase-based scorer is a triage
+aid rather than an expert accuracy verdict. See the pinned
+[`30-case result`](reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json),
+[`dataset manifest`](data/defensive-model-eval-dev-v2.manifest.json), and the
+limitations in the release readiness report.
 
 `data/tool-use-eval.json` contains 45 safe tool-use examples: one for each of
 38 model-callable tools and seven Lab workflows routed through `run_command`.

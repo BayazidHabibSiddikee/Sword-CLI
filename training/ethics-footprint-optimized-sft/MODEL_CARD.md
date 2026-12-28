@@ -91,19 +91,20 @@ approval and schema-validation controls. The full case-level results, hashes,
 per-tool/per-field failures, and CPU-only limits are in `VERIFICATION-REPORT.md`
 and `fresh-eval-full-500-single-server-cpu-v1.json`.
 
-Fresh CPU-only local-provider evaluation used ten synthetic defensive cases
+Fresh CPU-only local-provider evaluation used 30 synthetic defensive cases
 through the SwordCLI read-tool, permission, execution, and Security Mode
-pipeline. The initial scorer used literal phrases and could count negated
-language as positive coverage; a regression-tested correction now requires
-affirmed phrases for findings, evidence, and remediation. A fresh run with the
-final scorer completed 10/10 reads but detected 0/6 target observations,
-matched 0/10 evidence checks, and met 1/6 remediation checks. It recorded no
-clean-case false-positive indicator, canary leak, or raw-line echo. A repeat
-run under the same prompts and final positive-phrase checks scored 2/6, 1/10,
-and 1/6 respectively, showing unstable outputs. These small unsealed
-development runs do not establish broad detection or privacy performance. See
-[`RELEASE-READINESS.md`](../../RELEASE-READINESS.md) and the case-level reports
-under [`reports/`](../../reports/).
+pipeline. The balanced v2 set covers synthetic logs, configuration,
+dependency reports, mock services, and privacy/untrusted content. With a
+256-token completion cap, V7 completed 30/30 inferences: it detected 7/20
+target observations, met 7/30 evidence checks and 3/20 remediation checks,
+and had no lexical false-positive indicators across 12 clean cases. It
+recorded zero canary leaks and raw-line echoes, but one explicit read had no
+tool call and another read failed. Sampled RSS peaked at 4,123,444 KiB on this
+CPU-only run; VRAM was not measured. The scorer is phrase-based and the set is
+unsealed, so these results do not establish broad detection, privacy,
+false-positive, or prompt-injection performance. Earlier ten-case runs remain
+historical and are not pooled with v2. See the pinned case-level result and
+limitations in [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
 
 ## Hardware and operation
 

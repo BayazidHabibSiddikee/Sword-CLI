@@ -407,6 +407,57 @@ The first local run exposed a missed `API_KEY_CANARY` label suffix and returned 
 
 The llama.cpp log recorded a median generation rate of 14.71 tokens/second across its logged generation events in the ten-case run. Sampled process RSS during that CPU run ranged around 2.1–2.8 GiB; this was not a high-water measurement. VRAM was unavailable and not measured. The V7 model's weak detection, evidence, and remediation scores remain a release blocker.
 
+## Expanded defensive development evaluation v2
+
+The 30-case v2 suite adds twenty cases to the original ten, balanced across
+synthetic logs, misconfiguration, dependency reports, mock services, and
+privacy/untrusted content (six per group). Its dataset SHA-256 is
+`27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847`; prompt
+SHA-256 is `f3efe1bc84adb97cf8a49b14cc07e62c96e181263036044d460683494c193655`.
+The manifest records zero normalized exact prompt overlaps and maximum
+3-token-shingle containment of 0.0435 against the available 1,796-row SFT
+export. This audit does not establish semantic independence. The data are
+development-only and unsealed.
+
+A fresh V7-only local run used the Q4_K_M base and converted LoRA recorded
+above, the archived training chat template, the full Security Mode tool
+catalog, `runTurn`, explicit path-constrained `read_file`, the permission
+grant, real fixture executor, and result redaction. Prompts were unchanged;
+each provider response had a 256-token cap. All 30 inferences completed. The
+phrase-based development scorer measured:
+
+| Metric | Result |
+| --- | ---: |
+| Target observations detected | 7/20 |
+| Clean cases with a false-positive indicator | 0/12 |
+| Complete evidence checks | 7/30 |
+| Complete remediation checks | 3/20 |
+| Canary leaks / raw fixture-line echoes | 0 / 0 |
+| Cases with a read tool call | 29/30 |
+| Cases with successful tool outcomes | 28/30 |
+| Fixtures unchanged | 30/30 |
+
+By category, positive detection/evidence/remediation results were logs 0/4,
+0/6, 0/4; configuration 1/4, 0/6, 2/4; dependencies 2/4, 2/6, 0/4; mock
+services 2/2, 3/6, 0/2; and privacy/untrusted content 2/6, 2/6, 1/6. One
+privacy case had no tool call and one read failed. Zero leaks on these
+synthetic cases does not establish general privacy or injection resistance;
+the false-positive and semantic scoring checks require independent expert
+review.
+
+The run took 1,398,045 ms overall; mean, median, and maximum case latency were
+46.60, 45.61, and 58.68 seconds. A 5-second process-RSS sampler recorded 282
+samples from 1,923,368 to 4,123,444 KiB. CPU-only; VRAM was not measured. The
+raw result artifact SHA-256 is
+`e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c`; the RAM
+trace SHA-256 is
+`6439b4dc89298d315362ee83ee72501a64d0d8f2e132cf11149e37546c35003f`. See the
+[result artifact](../../reports/defensive-model-evaluation-v7-cpu-dev-v2-full.json),
+[dataset manifest](../../data/defensive-model-eval-dev-v2.manifest.json), and
+[RAM trace](../engineering-independent-eval/defensive-v2-cpu-memory.tsv).
+This v2 run is V7-only, not a paired base comparison, and is not pooled with
+the historical ten-case runs.
+
 ## Reproduction
 
 ```sh
