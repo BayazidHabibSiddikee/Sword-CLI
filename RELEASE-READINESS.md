@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed code candidate:** `715f638` (application code and package-content filters; this report includes the full fresh 500-case paired evaluation).
+**Reviewed code candidate:** `8253c39` (application code and package-content filters; this report includes the full fresh 500-case paired evaluation).
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -10,7 +10,7 @@ This report records observed evidence and remaining blockers. It does not claim 
 
 ## Current worktree validation (2026-12-28)
 
-Earlier CI and package evidence below remains pinned to its named commits. At head `715f638`, `npm test` passed 647/648 tests (one skipped), focused agent, defensive-evaluation, and engineering-evaluation tests passed 48/48, and the npm pack dry run contained zero evaluation data, result artifacts, or evaluator scripts. Root, root production-only, and SwordCLI `npm audit` each reported zero vulnerabilities. Platform run [52236460632](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52236460632) passed Ubuntu, Windows, and macOS source install, upgrade, offline launch, and uninstall on code head `14468b4`; fresh CI and platform runs for `715f638` are pending. The earlier Windows failure was two assertions hashing checkout bytes before normalizing CRLF; dataset and text-artifact digest checks now normalize line endings while retaining byte-exact model hashes. Focused Gitleaks scans of the new defensive and engineering artifacts found no leaks. `origin/main` (`449ff7d`) remains an ancestor. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
+Earlier CI and package evidence below remains pinned to its named commits. At head `715f638`, `npm test` passed 647/648 tests (one skipped), focused agent, defensive-evaluation, and engineering-evaluation tests passed 48/48, and root, root production-only, and SwordCLI `npm audit` each reported zero vulnerabilities. An actual npm tarball from `8253c39` contains 692 files (1,993,122 compressed bytes; 7,428,834 unpacked bytes); checks of the archive found none of the model-evaluation datasets, artifacts, or evaluator scripts. Gitleaks reported 19 matches in that exact package; they are the same documentation examples, synthetic fixtures, and pinned-hash patterns previously reviewed in the package scan, with no live credential identified. Platform run [52236460632](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52236460632) passed Ubuntu, Windows, and macOS source install, upgrade, offline launch, and uninstall on code head `14468b4`; fresh CI and platform runs for `8253c39` are active. The earlier Windows failure was two assertions hashing checkout bytes before normalizing CRLF; dataset and text-artifact digest checks now normalize line endings while retaining byte-exact model hashes. Focused Gitleaks scans of the new defensive and engineering artifacts found no leaks. `origin/main` (`449ff7d`) remains an ancestor. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
 
 ## Existing public preview
 
@@ -20,7 +20,7 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 
 | Area | Result | Evidence and limits |
 | --- | --- | --- |
-| Root CLI suite | Pass | At local head `715f638`, `npm test`: 648 tests, 647 passed, 0 failed, 1 skipped. GitHub Root CLI passed on parent head `0e46e8a`; a fresh run for this head is pending. Linux x86-64 local run. |
+| Root CLI suite | Pass | At local head `715f638`, `npm test`: 648 tests, 647 passed, 0 failed, 1 skipped. GitHub Root CLI passed on parent head `0e46e8a`; a fresh run for `8253c39` is active. Linux x86-64 local run. |
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
 | Targeted read routing and execution ledger | Pass with stated limits | Focused agent and CLI integration tests: 39 passed. Explicit read routes are schema constrained; negated, quoted, hypothetical, explanatory and ambiguous requests do not force tools. Ordinary and Team mode paths both guard skipped explicit reads, failed reads and repeated-failure hard stops. This prevents false completion claims in those states but does not establish that content claims after successful reads are evidence-supported or guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass for constrained routes; provider/model reliability still fails | `node --test test/agent.test.js`: 25 passed. The 100-case mock-provider integration confirms request-builder routing and exact-schema constraints for every prompt in the corrected tool-argument corpus. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. The direct paired model run bypasses this application-side route and still scores V7 at 13/100 calls, 13/100 schema-valid calls, and 0/100 exact arguments. |
