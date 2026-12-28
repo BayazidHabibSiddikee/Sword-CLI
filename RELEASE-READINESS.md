@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-28
 **Branch:** `feat/swordcli-defensive-engineering`
-**Reviewed code candidate:** `42ac07e` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)).
+**Reviewed code candidate:** `0d512d5` (see [PR #25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)).
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
@@ -10,7 +10,7 @@ This report records observed evidence and remaining blockers. It does not claim 
 
 ## Current worktree validation (2026-12-28)
 
-At `42ac07e`, the local root suite passed 638/639 tests (one skipped). Focused agent/CLI integration tests passed 39/39; focused secret-redaction and defensive-pipeline tests passed 9/9. The V7 archive verifier passed 23/23 and evaluation scoring passed 26/26 using the repository's direct `unittest` commands. Root and SwordCLI npm audits each reported zero vulnerabilities. A branch-range Gitleaks scan found the same 22 previously reviewed documentation, synthetic-fixture and pinned-hash matches; no new match was introduced by the latest commits. `git diff --check` passed. The package dry-run previously contained 696 entries (2,006,098 tarball bytes); V7 training artifacts and the SFT JSONL were absent. CI [52197501835](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52197501835) and Platform Compatibility [52197501766](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52197501766) passed on the parent runtime candidate `61da22c`; they do not include the new injection-filter follow-up at `42ac07e`. Fresh CI and platform checks are pending for the new code. On `42ac07e`, `origin/main` (`449ff7d`) is an ancestor. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
+At code commit `42ac07e`, the local root suite passed 638/639 tests (one skipped). Focused agent/CLI integration tests passed 39/39; focused secret-redaction and defensive-pipeline tests passed 9/9. The V7 archive verifier passed 23/23 and evaluation scoring passed 26/26 using the repository's direct `unittest` commands. Root and SwordCLI npm audits each reported zero vulnerabilities. A branch-range Gitleaks scan found the same 22 previously reviewed documentation, synthetic-fixture and pinned-hash matches; no new match was introduced by the latest commits. `git diff --check` passed. The package dry-run previously contained 696 entries (2,006,098 tarball bytes); V7 training artifacts and the SFT JSONL were absent. Fresh CI [52200609795](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52200609795) and Platform Compatibility [52200609879](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52200609879) passed at `0d512d5`. `origin/main` (`449ff7d`) is an ancestor of this candidate. The unrelated untracked vendor lockfile is preserved and excluded from this PR.
 
 ## Existing public preview
 
@@ -20,11 +20,11 @@ GitHub already has a public prerelease, [`v0.1.0-preview.1`](https://github.com/
 
 | Area | Result | Evidence and limits |
 | --- | --- | --- |
-| Root CLI suite | Pass | `42ac07e` `npm test`: 639 tests, 638 passed, 0 failed, 1 skipped. Linux x86-64. |
+| Root CLI suite | Pass | `42ac07e` `npm test`: 639 tests, 638 passed, 0 failed, 1 skipped. Linux x86-64. The same code passed CI at current documentation candidate `0d512d5`. |
 | SwordCLI server suite | Pass | `../node_modules/.bin/vitest run --pool=forks --fileParallelism=false` from `swordcli/server`: 518 tests, 517 passed, 0 failed, 1 skipped. Linux x86-64 local run. |
 | Targeted read routing and execution ledger | Pass with stated limits | Focused agent and CLI integration tests: 39 passed. Explicit read routes are schema constrained; negated, quoted, hypothetical, explanatory and ambiguous requests do not force tools. Ordinary and Team mode paths both guard skipped explicit reads, failed reads and repeated-failure hard stops. This prevents false completion claims in those states but does not establish that content claims after successful reads are evidence-supported or guarantee resistance to arbitrary prompt injection. |
 | Runtime argument validation | Pass | `node --test test/cli-tools.test.js test/agent.test.js`: 23 passed, 0 failed at the time of that focused run. Full root suite also passed after the change. Unknown fields, wrong types, invalid enum values and nested array item types are rejected before permission prompts. Values are not coerced and optional defaults are not inserted. |
-| Windows/Linux/macOS platform workflow | Pass on prior candidate; pending on current filter follow-up | Platform Compatibility run `52197501766` passed on `61da22c`. Ubuntu and macOS completed clean install, offline launch, upgrade preservation and uninstall. Windows completed the same lifecycle in 18m27s. The injection-filter follow-up at `42ac07e` still needs a fresh platform matrix. This verifies the source install path, not an independently installed binary package. |
+| Windows/Linux/macOS platform workflow | Pass | Platform Compatibility run [52200609879](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52200609879) passed at `0d512d5` on Ubuntu, Windows and macOS. All three completed the source install, upgrade, offline launch and uninstall lifecycle. This verifies the source install path, not an independently installed binary package. |
 | Companion Windows skill loading | Pass | The Windows job in run `52097700174` passed after fixing `HOME`/`USERPROFILE` selection and CRLF frontmatter handling. The focused local test file passed 5/5. |
 | V7 archive identity | Pass as recorded | See [`v7-manifest.json`](training/ethics-footprint-optimized-sft/v7-manifest.json): archive SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`; adapter weights SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`; base identity `Qwen/Qwen2.5-1.5B-Instruct`. The manifest pins the local base revision and converter. |
 | Installer lifecycle | Pass on Windows, Linux and macOS | Platform Compatibility run `52160436366` passed clean install, offline CLI launch, upgrade preservation and uninstall on all three operating systems at `9634cab`. |
