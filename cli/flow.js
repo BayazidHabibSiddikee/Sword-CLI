@@ -1192,7 +1192,7 @@ async function main() {
       lastTeamAggregate = null;
       if (shared) {
         const sharedToolNames = new Map();
-        const onToken = interactive && !values.json
+        const onToken = interactive && !values.json && values.mode !== 'security'
           ? chunk => {
               if (!streamed) { streamed = true; indicator?.stop(); indicator = null; }
               process.stderr.write(safe(chunk));
@@ -1288,7 +1288,7 @@ async function main() {
         lastExecute = execute;
         // Stream tokens to stderr only for a human at a terminal, so --json output and
         // piped stdout stay clean. The first token retires the indicator.
-        const onToken = interactive && !values.json
+        const onToken = interactive && !values.json && values.mode !== 'security'
           ? chunk => {
               if (!streamed) { streamed = true; indicator?.stop(); indicator = null; }
               process.stderr.write(safe(chunk));

@@ -318,6 +318,13 @@ const MISTAKE_LIMIT = 3;
 
 export async function runTurn({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null }) {
   let history = [...messages];
+  if (redactSensitiveToolOutputs) {
+    // The executor may use raw file content or error messages as UI summaries.
+    const listener = onEvent;
+    onEvent = (name, info) => info
+      ? listener(name, { ok: info.ok, ms: info.ms, summary: '' })
+      : listener(name);
+  }
   const execution = [];
   const repeats = new Map();
   let mistakes = 0;
@@ -361,7 +368,11 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     if (!msg || msg.role !== 'assistant') throw new Error('Invalid provider response');
     const calls = msg.tool_calls || [];
     if (!Array.isArray(calls) || calls.length > 16) throw new Error('Invalid tool calls');
-    history = [...history, { role: 'assistant', content: msg.content || null, ...(calls.length ? { tool_calls: calls } : {}) }];
+    const assistant = { role: 'assistant', content: msg.content || null, ...(calls.length ? { tool_calls: calls } : {}) };
+    // Keep the original calls for validation and execution. Only the history
+    // copy is safe to checkpoint or send back to the provider.
+    const saved = redactSensitiveToolOutputs && calls.length ? redactSensitiveToolResult(assistant) : assistant;
+    history = [...history, saved];
     if (!calls.length) {
       if (typeof msg.content !== 'string' || !msg.content.trim()) throw new Error('Empty provider response');
       const assistantText = stripThinking(msg.content);
@@ -453,7 +464,7 @@ export async function runTurn({ messages, request, execute, maxSteps = 20, onEve
     const stepFailed = completed.some(outcome => outcome?.ok === false)
       || entries.some(entry => entry.outcome?.ok === false);
     if (hardStop) {
-      const spoken = typeof msg.content === 'string' && msg.content.trim() ? stripThinking(msg.content.trim()) : null;
+      const spoken = typeof saved.content === 'string' && saved.content.trim() ? stripThinking(saved.content.trim()) : null;
       const pendingIds = new Set(history.filter(m => m.role === 'tool').map(m => m.tool_call_id));
       const missing = calls.filter(c => c.id && !pendingIds.has(c.id));
       if (missing.length) {

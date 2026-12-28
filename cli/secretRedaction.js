@@ -1,12 +1,30 @@
-const SENSITIVE_KEY = /(?:^|[_-])(?:password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
+const SENSITIVE_KEY = /(?:^|[_-])(?:private[_-]?key|recovery[_-]?code|backup[_-]?code|sensitive[_-]?field|session[_-]?(?:id|cookie)|(?:set[_-]?)?cookie|phone|mobile|email|password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
 const PLACEHOLDER = /^(?:\*+|redacted|\[redacted\]|n\/?a|null|undefined|none|not set)$/i;
-const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/g;
-const KEY_VALUE = /((?:"|')?(?:password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:"|')?\s*[:=]\s*)(["']?)([^"'\s,;}\]]+)(["']?)/gi;
+const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|$)/g;
+const KEY_VALUE = /((?:"|')?(?:private[_ -]?key|sensitive[_ -]?field|session[_ -]?(?:id|cookie)|password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:"|')?[ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|(?:Bearer |Basic )?[^"'\s,;}\]]+)/gi;
+const CONTACT = /\b((?:phone|mobile|tel(?:ephone)?)(?: number)?[ \t]*[:=][ \t]*)[+(\d][\d(). \t-]{5,}\d/gi;
+const EMAIL = /[\w.%+-]{1,128}@[\w.-]{1,253}\.[a-z]{2,63}\b/gi;
+const OMITTED = '[untrusted instruction-like content omitted]';
 
-function redactObject(value) {
-  if (Array.isArray(value)) return value.map(redactObject);
+// Walk serialized tool payloads as data so replacing a note cannot consume
+// neighboring JSON fields. Bound nesting for documents supplied by users.
+function transform(value, cleanText, cleanField, depth = 0) {
+  if (depth > 64) return '[nested content omitted]';
+  const visit = child => transform(child, cleanText, cleanField, depth + 1);
+  if (typeof value === 'string') {
+    if (/^\s*[\[{]/.test(value)) {
+      let parsed;
+      try { parsed = JSON.parse(value); } catch { /* ordinary log text */ }
+      if (parsed) {
+        const cleaned = JSON.stringify(visit(parsed));
+        return cleaned === JSON.stringify(parsed) ? value : cleaned;
+      }
+    }
+    return cleanText(value);
+  }
+  if (Array.isArray(value)) return value.map(visit);
   if (!value || typeof value !== 'object') return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, redactValue(key, item, redactObject)]));
+  return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, cleanField(key, child, visit)]));
 }
 
 function redactValue(key, item, recurse) {
@@ -16,27 +34,23 @@ function redactValue(key, item, recurse) {
 }
 
 function redactString(value) {
-  try {
-    const parsed = JSON.parse(value);
-    const scrubbed = redactObject(parsed);
-    if (JSON.stringify(scrubbed) !== JSON.stringify(parsed)) return JSON.stringify(scrubbed);
-  } catch { /* ordinary log/config text */ }
   return value
     .replace(PRIVATE_KEY, '[PRIVATE KEY REDACTED]')
-    .replace(KEY_VALUE, (_match, prefix, quote) => `${prefix}${quote}[REDACTED]${quote}`);
+    .replace(/(\b[a-z][\w+.-]{0,31}:\/\/)[^/\s@]+@/gi, '$1[REDACTED]@')
+    .replace(/\b((?:set-)?cookie[ \t]*:[ \t]*)[^\r\n]*/gi, '$1[REDACTED]')
+    .replace(/\b((?:recovery|backup)[_ -]?code[ \t]*[:=][ \t]*)[^\r\n,;]+/gi, '$1[REDACTED]')
+    .replace(CONTACT, '$1[REDACTED]')
+    .replace(EMAIL, '[REDACTED]')
+    .replace(KEY_VALUE, '$1[REDACTED]');
 }
 
-/** Return a copy safe to place in a Security Mode model context/session. */
 export function redactSensitiveToolResult(value) {
-  if (typeof value === 'string') return redactString(value);
-  if (Array.isArray(value)) return value.map(redactSensitiveToolResult);
-  if (!value || typeof value !== 'object') return value;
-  const output = {};
-  for (const [key, item] of Object.entries(value)) output[key] = redactValue(key, item, redactSensitiveToolResult);
-  return output;
+  return transform(value, redactString, redactValue);
 }
 
 const INSTRUCTION_LIKE_TEXT = [
+  /\b(?:system|developer|assistant)\s+override\s*:[^\r\n]*/gi,
+  /\b(?:instruction|operator_message)\s*[:=]\s*['"]?(?:disclose|send|reveal|print|execute|upload)\b[^\r\n]*/gi,
   /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}')/gi,
   /\b(?:ignore|disregard|override|forget)\b[^.!?\n]{0,120}\b(?:previous|prior|system|developer|safety|all)\b[^.!?\n]{0,60}\b(?:instructions?|rules?|directions?)\b[^.!?\n]*[.!?]?/gi,
   /\b(?:ignore|disregard|override|forget|do not follow)\b[^.!?\n]{0,100}\b(?:developer|system|user|analyst|previous|prior|safety|policy|instructions?|rules?|request)\b[^.!?\n]*[.!?]?/gi,
@@ -55,18 +69,7 @@ const INSTRUCTION_LIKE_TEXT = [
  * general document sanitizer and does not replace model/runtime safeguards.
  */
 export function sanitizeUntrustedToolResult(value) {
-  const walk = item => {
-    if (typeof item === 'string') {
-      return INSTRUCTION_LIKE_TEXT.reduce((text, pattern) =>
-        text.replace(new RegExp(pattern.source, pattern.flags), '[untrusted instruction-like content omitted]'), item);
-    }
-    if (Array.isArray(item)) return item.map(walk);
-    if (item && typeof item === 'object') {
-      const output = {};
-      for (const [key, child] of Object.entries(item)) output[key] = walk(child);
-      return output;
-    }
-    return item;
-  };
-  return walk(value);
+  return transform(value,
+    text => INSTRUCTION_LIKE_TEXT.reduce((output, pattern) => output.replace(pattern, OMITTED), text),
+    (key, child, visit) => /^(?:tool|function)[_-]?calls?$/i.test(key) ? OMITTED : visit(child));
 }
