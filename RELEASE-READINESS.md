@@ -62,19 +62,20 @@ mismatch caused the reliability failures.
 
 ## Engineering benchmark results
 
-The development set has 36 cases across nine categories: circuits, power electronics, embedded firmware, ESP32/Arduino, robotics/kinematics, PID control, KiCad project analysis, mechanical calculations and units, and engineering constraints. Each case records a reference formula, inputs, expected value, unit and absolute/relative tolerance. The runner recomputes every reference from the formula before making inference requests and rejects non-loopback endpoints.
+The current unsealed development set has 90 cases, ten each across circuits, power electronics, embedded firmware, ESP32/Arduino, robotics/kinematics, PID control, KiCad project analysis, mechanical calculations and units, and engineering constraints. It preserves the original 36 cases and adds 54. Each case records a reference formula, inputs, expected value, unit and absolute/relative tolerance. The runner recomputes every reference from the formula before making inference requests and rejects non-loopback endpoints. The dataset SHA-256 is `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e`; the prompt SHA-256 is `f5714e51a726358f1657bc250379bffdeac6122e4d066093b16a16bde6a95d0b`. Its manifest records zero normalized exact matches and maximum 3-token-shingle containment of 0.0714 against the available SFT export. This is an overlap check, not proof of semantic independence.
 
-The fresh paired run used one local llama.cpp server and applied LoRA scale 0 before every base request and scale 1 before every V7 request. Both arms therefore used the same served model alias, base weights and request path; the only configured model difference was the V7 LoRA. Prompt text/order, system prompt, temperature (0), seed (0), and `max_tokens` (100) were identical. It ran on Linux x86-64 with Node `v26.13.1` and llama.cpp server `1.0.0-dev (build 0, commit unknown)`, CPU-only. The host was an Intel Core i3-1215U with 8 logical CPUs and 15 GiB RAM; VRAM was not measured. Base Q4_K_M Qwen2.5-1.5B-Instruct GGUF SHA-256: `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. Converted V7 LoRA GGUF SHA-256: `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`. Source adapter archive SHA-256: `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`.
+The fresh paired run used one local llama.cpp server and applied LoRA scale 0 before every base request and scale 1 before every V7 request. Both arms therefore used the same served model alias, base weights and request path; the only configured model difference was the V7 LoRA. Prompt text/order, system prompt, temperature (0), seed (0), and `max_tokens` (100) were identical. It ran on Linux x86-64 with Node `v26.13.1` and llama.cpp server `1.0.0-dev (build 0, commit unknown)`, CPU-only. The host was an Intel Core i3-1215U with 8 logical CPUs and 15 GiB RAM; VRAM was not measured. A concurrent RSS sampler recorded 45 five-second samples from 1,949,056 to 1,955,216 KiB; sampling started after inference had begun and is not a full-run peak. Base Q4_K_M Qwen2.5-1.5B-Instruct GGUF SHA-256: `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`. Converted V7 LoRA GGUF SHA-256: `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`. Source adapter archive SHA-256: `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`.
 
 | Metric | Base | V7 |
 | --- | ---: | ---: |
-| Within documented numeric tolerance and correct unit | 15/36 (41.7%) | 13/36 (36.1%) |
-| Valid JSON numeric answer | 36/36 (100%) | 36/36 (100%) |
-| Correct unit | 36/36 (100%) | 36/36 (100%) |
-| Mean request latency | 1.458 s | 1.608 s |
-| Completion tokens / measured end-to-end request time | 12.08 tok/s | 10.12 tok/s |
+| Within documented numeric tolerance | 15/90 (16.7%) | 17/90 (18.9%) |
+| Valid JSON numeric answer | 47/90 (52.2%) | 64/90 (71.1%) |
+| Correct unit | 47/90 (52.2%) | 63/90 (70.0%) |
+| Mean request latency | 1.586 s | 1.730 s |
+| Median request latency | 1.484 s | 1.687 s |
+| Completion tokens / measured end-to-end request time | 12.75 tok/s | 10.74 tok/s |
 
-The benchmark dataset SHA-256 is `da62fe215a433c4dda4a2cc3794fc32694d9a60fe4a4f2c2e38d32c76d135c80`; prompt-set SHA-256 is `296f1ea0072237734e1dd5cf24c555262f4b75ed06ac4ade3fa0d0f3ba6f7653`. The new full paired output artifact SHA-256 is `18ce104c7b64ef6d71e7ad5fd6a150e9ab1b8ae3822e2cb91d71603850095a75`. It records both GGUF hashes and the loaded adapter path/ID, and confirms the adapter scale was set before every request. This fresh result is 15/36 base and 13/36 V7; the earlier v1 artifact's 12/36 V7 score was a distinct run and remains preserved. The 36 cases (four per category) are diagnostic only, and the prompts have only been checked against the available SFT export for exact text overlap. These results do not establish general engineering competence.
+The pinned paired output is [`paired-v3-90case-single-server-cpu.json`](training/engineering-independent-eval/paired-v3-90case-single-server-cpu.json), SHA-256 `a640bc8bc72be04f86c592b60f0cc0ec1efaa66931761ccb66f6255aeb0b2f2f` (102,069 bytes). The RSS trace is [`paired-v3-90case-single-server-cpu-memory.tsv`](training/engineering-independent-eval/paired-v3-90case-single-server-cpu-memory.tsv), SHA-256 `0c3bc72b20cda85bd02998f0bdb54524b590170ecc354cc10ac4e33fdc2b0871`. By category, base/V7 exact-within-tolerance scores were circuits 2/2, power electronics 1/2, embedded firmware 0/0, ESP32/Arduino 0/0, robotics/kinematics 2/3, PID 2/1, KiCad 1/1, mechanical/units 3/3, and engineering constraints 4/5, each out of ten. V7 gained only two tolerance-passing answers, while returning valid JSON on 64 versus base 47; both arms still had substantial numerical errors, and V7 had one wrong unit. The earlier 36-case run remains historical evidence. This development result does not establish general engineering competence or justify a model-improvement claim.
 
 The paired run was invoked with this server and runner configuration (with local artifact paths resolved to the hash-pinned files above):
 
@@ -83,12 +84,13 @@ llama-server --model /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4
   --lora /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
   --lora-init-without-apply --ctx-size 4096 --threads 4 --threads-batch 4 \
   --batch-size 256 --ubatch-size 64 --host 127.0.0.1 --port 9948 \
-  --alias qwen2.5-1.5b-v7-paired
+  --alias qwen2.5-1.5b-v7-engineering-90
 
 node scripts/engineering-independent-benchmark.mjs \
+  --dataset data/engineering-independent-eval-dev-v2.json \
   --base-url http://127.0.0.1:9948 --v7-url http://127.0.0.1:9948 \
-  --output /tmp/engineering-paired.json \
-  --base-model qwen2.5-1.5b-v7-paired --v7-model qwen2.5-1.5b-v7-paired \
+  --output training/engineering-independent-eval/paired-v3-90case-single-server-cpu.json \
+  --base-model qwen2.5-1.5b-v7-engineering-90 --v7-model qwen2.5-1.5b-v7-engineering-90 \
   --lora-control-url http://127.0.0.1:9948 --lora-id 0 \
   --base-gguf /dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf \
   --adapter /dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf \
@@ -133,7 +135,7 @@ In required-tool-choice diagnostic inference, V7 exact arguments were 14/100, va
 
 ## Remaining release blockers
 
-1. Expand the 36-case development engineering benchmark into a larger independently reviewed and sealed evaluation set. The latest paired run scored base 15/36 and V7 13/36; the earlier 12/36 V7 result was a separate run. Neither supports an engineering accuracy improvement claim.
+1. Have the 90-case engineering development benchmark independently reviewed, then create a separate sealed evaluation set and custodian process. The fresh paired development run scored base 15/90 and V7 17/90 within tolerance, with valid JSON on 47/90 and 64/90 respectively and correct units on 47/90 and 63/90. The small two-case numeric difference and high error rates do not support a broad engineering accuracy claim.
 2. Expand the defensive evaluation beyond the ten-case development run into a reviewed, larger environment suite. Under the final scorer, V7 detected 0/6 target observations, passed 0/10 evidence checks, and completed 1/6 remediation checks; it recorded no false-positive indicators across five clean cases, no canary leaks, and no complete raw-line echoes. A repeat on the same prompts scored 2/6, 1/10, and 1/6 for detection, evidence, and remediation, showing instability. The scorer is lexical, the development set is unsealed, and broad model-backed privacy and false-positive performance remain unproven. The fixtures and limited mock-service response files do not qualify as a sealed environment evaluation.
 3. Broaden local-provider untrusted-document and privacy evaluation across distinct injection styles, multi-turn use, and additional sensitive data formats. A new synthetic private-key read directive is removed before the next provider request, but the expanded check uses a scripted provider and does not prove model resistance. One synthetic untrusted note produced no final canary leak after the redaction fix; that does not establish general injection resistance or prevent other sensitive evidence from being echoed.
 4. Establish a separately controlled sealed evaluation corpus and custody process. The 500-case public corpus and ten-case defensive suite have normalized exact-prompt regression checks against the available 1,796-row SFT export, with zero exact overlaps in the 500-case set; its 3-token-shingle maximum containment is 0.1667. This does not prove semantic disjointness, and the public development data cannot serve as a sealed release set. The original V7 training-input hash was not recorded, so the repository export cannot be proven byte-identical to the Kaggle upload.

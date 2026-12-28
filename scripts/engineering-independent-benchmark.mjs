@@ -182,8 +182,8 @@ function argsFrom(argv) {
   return args;
 }
 
-export async function runBenchmark({ baseUrl, v7Url, output, baseModel = 'qwen2.5-1.5b-instruct', v7Model = 'ethics-footprint-v7', baseApiKey = '', v7ApiKey = '', loraControlUrl, loraAdapterId, baseGgufPath, adapterPath, serverVersion }) {
-  const datasetBytes = await readFile(DATASET_PATH);
+export async function runBenchmark({ baseUrl, v7Url, output, datasetPath = DATASET_PATH, baseModel = 'qwen2.5-1.5b-instruct', v7Model = 'ethics-footprint-v7', baseApiKey = '', v7ApiKey = '', loraControlUrl, loraAdapterId, baseGgufPath, adapterPath, serverVersion }) {
+  const datasetBytes = await readFile(datasetPath);
   const dataset = JSON.parse(datasetBytes.toString('utf8'));
   const baseEndpoint = endpoint(baseUrl, 'base-url');
   const v7Endpoint = endpoint(v7Url, 'v7-url');
@@ -240,10 +240,11 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   try {
     const args = argsFrom(process.argv.slice(2));
     if (!args['base-url'] || !args['v7-url'] || !args.output) {
-      throw new Error('Usage: node scripts/engineering-independent-benchmark.mjs --base-url URL --v7-url URL --output NEW_FILE.json [--base-model NAME] [--v7-model NAME] [--lora-control-url LOCAL_URL --lora-id ID --base-gguf PATH --adapter PATH --server-version VERSION]');
+      throw new Error('Usage: node scripts/engineering-independent-benchmark.mjs --base-url URL --v7-url URL --output NEW_FILE.json [--dataset PATH] [--base-model NAME] [--v7-model NAME] [--lora-control-url LOCAL_URL --lora-id ID --base-gguf PATH --adapter PATH --server-version VERSION]');
     }
     const result = await runBenchmark({
       baseUrl: args['base-url'], v7Url: args['v7-url'], output: args.output,
+      datasetPath: args.dataset,
       baseModel: args['base-model'], v7Model: args['v7-model'],
       loraControlUrl: args['lora-control-url'], loraAdapterId: args['lora-id'] === undefined ? undefined : Number(args['lora-id']),
       baseGgufPath: args['base-gguf'], adapterPath: args.adapter,

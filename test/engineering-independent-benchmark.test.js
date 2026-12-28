@@ -1,10 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { referenceValue, parseNumericAnswer, scoreAnswer, localControlEndpoint, setLoraScale } from '../scripts/engineering-independent-benchmark.mjs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { referenceValue, parseNumericAnswer, scoreAnswer, localControlEndpoint, setLoraScale, runBenchmark } from '../scripts/engineering-independent-benchmark.mjs';
 
 const dataset = JSON.parse(await readFile(new URL('../data/engineering-independent-eval-dev-v1.json', import.meta.url), 'utf8'));
+const expandedDataset = JSON.parse(await readFile(new URL('../data/engineering-independent-eval-dev-v2.json', import.meta.url), 'utf8'));
 
 test('independent engineering benchmark has unique cases across every requested domain', () => {
   assert.equal(dataset.cases.length, 36);
@@ -23,6 +28,101 @@ test('each numerical reference independently recomputes to the documented value 
     assert.ok(Math.abs(expected - item.reference.answer) <= Math.max(1e-12, Math.abs(expected) * 1e-12), item.id);
     assert.ok(item.reference.abs_tolerance >= 0, `${item.id} absolute tolerance`);
     assert.ok(item.reference.rel_tolerance >= 0, `${item.id} relative tolerance`);
+  }
+});
+
+test('expanded engineering development set preserves v1 and balances ten cases across all nine domains', async () => {
+  const v1Bytes = await readFile(new URL('../data/engineering-independent-eval-dev-v1.json', import.meta.url));
+  const v2Bytes = await readFile(new URL('../data/engineering-independent-eval-dev-v2.json', import.meta.url));
+  const manifest = JSON.parse(await readFile(new URL('../data/engineering-independent-eval-dev-v2.manifest.json', import.meta.url), 'utf8'));
+  const prompts = expandedDataset.cases.map(item => item.prompt);
+  const ids = expandedDataset.cases.map(item => item.id);
+  assert.equal(expandedDataset.cases.length, 90);
+  assert.equal(new Set(ids).size, 90);
+  assert.equal(new Set(prompts).size, 90);
+  assert.deepEqual(expandedDataset.cases.slice(0, 36), dataset.cases);
+  assert.deepEqual(manifest.category_counts, {
+    circuits: 10, 'embedded-firmware': 10, 'engineering-constraints': 10,
+    'esp32-arduino': 10, 'kicad-project-analysis': 10, 'mechanical-and-units': 10,
+    'pid-control': 10, 'power-electronics': 10, 'robotics-kinematics': 10,
+  });
+  assert.equal(manifest.case_count, 90);
+  assert.equal(manifest.sealed, false);
+  assert.equal(manifest.dataset_sha256, createHash('sha256').update(v2Bytes).digest('hex'));
+  assert.equal(manifest.training_overlap_audit.normalized_exact_matches, 0);
+  assert.ok(manifest.training_overlap_audit.maximum_containment < manifest.training_overlap_audit.near_overlap_threshold);
+  assert.equal(manifest.training_overlap_audit.training_source_sha256,
+    createHash('sha256').update(await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url))).digest('hex'));
+  assert.equal(JSON.parse(v1Bytes.toString('utf8')).cases.length, 36);
+  const trainingRows = (await readFile(new URL('../data/ethics-footprint-skill-sft.jsonl', import.meta.url), 'utf8'))
+    .split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
+  const trainingPrompts = trainingRows.flatMap(row => (row.messages ?? [])
+    .filter(message => message.role === 'user' && typeof message.content === 'string')
+    .map(message => message.content));
+  const normalize = value => String(value).normalize('NFKC').toLowerCase().replace(/\s+/g, ' ').trim();
+  const shingles = value => {
+    const tokens = normalize(value).split(' ').filter(Boolean);
+    return new Set(tokens.slice(0, -2).map((_, index) => tokens.slice(index, index + 3).join(' ')));
+  };
+  const normalizedTraining = new Set(trainingPrompts.map(normalize));
+  let maximumContainment = 0;
+  let maximumContainmentCase = null;
+  for (const item of expandedDataset.cases) {
+    const reference = referenceValue(item.reference);
+    assert.ok(Number.isFinite(reference), item.id);
+    assert.ok(Math.abs(reference - item.reference.answer) <= Math.max(1e-12, Math.abs(reference) * 1e-12), item.id);
+    const prompt = normalize(item.prompt);
+    assert.equal(normalizedTraining.has(prompt), false, `${item.id} has no normalized exact training match`);
+    const promptShingles = shingles(item.prompt);
+    for (const trainingPrompt of trainingPrompts) {
+      const trainingSet = shingles(trainingPrompt);
+      let shared = 0;
+      for (const shingle of promptShingles) if (trainingSet.has(shingle)) shared++;
+      const containment = promptShingles.size ? shared / promptShingles.size : 0;
+      if (containment > maximumContainment) {
+        maximumContainment = containment;
+        maximumContainmentCase = item.id;
+      }
+    }
+  }
+  assert.equal(maximumContainment, manifest.training_overlap_audit.maximum_containment);
+  assert.equal(maximumContainmentCase, manifest.training_overlap_audit.maximum_containment_case_id);
+  assert.ok(maximumContainment < manifest.training_overlap_audit.near_overlap_threshold);
+});
+
+test('paired runner evaluates the expanded dataset selected by --dataset', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'engineering-benchmark-v2-'));
+  const output = join(temp, 'paired.json');
+  let requests = 0;
+  const server = createServer(async (req, res) => {
+    let text = '';
+    for await (const chunk of req) text += chunk;
+    requests++;
+    const payload = JSON.parse(text);
+    const prompt = payload.messages.at(-1).content;
+    const item = expandedDataset.cases.find(entry => entry.prompt === prompt);
+    assert.ok(item, 'request must use one of the expanded prompts');
+    const body = { choices: [{ message: { content: JSON.stringify({ answer: item.reference.answer, unit: item.reference.unit }) } }], usage: { completion_tokens: 10 } };
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify(body));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const result = await runBenchmark({
+      baseUrl: `http://127.0.0.1:${server.address().port}/v1`,
+      v7Url: `http://127.0.0.1:${server.address().port}/v1`,
+      output,
+      datasetPath: new URL('../data/engineering-independent-eval-dev-v2.json', import.meta.url),
+    });
+    assert.equal(requests, 180);
+    assert.equal(result.counts.cases, 90);
+    assert.equal(result.base.summary.exact_within_tolerance, 90);
+    assert.equal(result.v7.summary.exact_within_tolerance, 90);
+    assert.equal(JSON.parse(await readFile(output, 'utf8')).counts.cases, 90);
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+    await rm(temp, { recursive: true, force: true });
   }
 });
 
@@ -131,6 +231,44 @@ test('fresh single-server paired run records explicit LoRA state, artifact hashe
   assert.equal(artifact.v7.summary.valid_json, artifact.counts.cases);
   assert.equal(artifact.base.cases.length, artifact.counts.cases);
   assert.equal(artifact.v7.cases.length, artifact.counts.cases);
+});
+
+test('fresh 90-case engineering run pins prompts, paired model state, scores, and per-category outcomes', async () => {
+  const artifactBytes = await readFile(new URL('../training/engineering-independent-eval/paired-v3-90case-single-server-cpu.json', import.meta.url));
+  const artifact = JSON.parse(artifactBytes.toString('utf8'));
+  const runtime = artifact.model_pairing.runtime_artifacts;
+  assert.equal(createHash('sha256').update(artifactBytes).digest('hex'), 'a640bc8bc72be04f86c592b60f0cc0ec1efaa66931761ccb66f6255aeb0b2f2f');
+  assert.equal(artifact.dataset_sha256, '3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e');
+  assert.equal(artifact.prompt_sha256, 'f5714e51a726358f1657bc250379bffdeac6122e4d066093b16a16bde6a95d0b');
+  assert.equal(artifact.counts.cases, 90);
+  assert.equal(artifact.counts.categories, 9);
+  assert.equal(artifact.model_pairing.same_prompt_order, true);
+  assert.equal(artifact.model_pairing.same_system_prompt, true);
+  assert.equal(artifact.model_pairing.temperature, 0);
+  assert.equal(artifact.model_pairing.seed, 0);
+  assert.equal(artifact.model_pairing.lora_control.base_scale, 0);
+  assert.equal(artifact.model_pairing.lora_control.v7_scale, 1);
+  assert.equal(artifact.model_pairing.lora_control.applied_before_each_request, true);
+  assert.equal(runtime.base_gguf_sha256, '6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e');
+  assert.equal(runtime.v7_base_gguf_sha256, runtime.base_gguf_sha256);
+  assert.equal(runtime.v7_converted_lora_sha256, '1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4');
+  assert.deepEqual(artifact.base.summary, {
+    exact_within_tolerance: 15, valid_json: 47, unit_correct: 47, total: 90,
+    by_category: Object.fromEntries(Object.entries({
+      circuits: [2, 5], 'power-electronics': [1, 6], 'embedded-firmware': [0, 5],
+      'esp32-arduino': [0, 6], 'robotics-kinematics': [2, 5], 'pid-control': [2, 5],
+      'kicad-project-analysis': [1, 4], 'mechanical-and-units': [3, 7], 'engineering-constraints': [4, 4],
+    }).map(([category, [exact, valid]]) => [category, {
+      exact_within_tolerance: exact, valid_json: valid, unit_correct: valid, total: 10,
+    }])),
+  });
+  assert.equal(artifact.v7.summary.exact_within_tolerance, 17);
+  assert.equal(artifact.v7.summary.valid_json, 64);
+  assert.equal(artifact.v7.summary.unit_correct, 63);
+  assert.equal(artifact.base.cases.length, 90);
+  assert.equal(artifact.v7.cases.length, 90);
+  assert.deepEqual(artifact.base.cases.map(item => item.case_id), expandedDataset.cases.map(item => item.id));
+  assert.deepEqual(artifact.v7.cases.map(item => item.case_id), expandedDataset.cases.map(item => item.id));
 });
 
 test('paired-run LoRA control writes only explicit base and V7 scales and rejects failed updates', async () => {
