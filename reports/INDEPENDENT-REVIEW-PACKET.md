@@ -1,0 +1,43 @@
+# SwordCLI independent review handoff
+
+**Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
+
+**PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
+**Code candidate:** `60b885e` (application code); later PR commits add the package regression and verification documentation.  
+**Reviewer:** To be nominated by the project owner.  
+**Review date and conclusion:** Not yet recorded.
+
+## Review artifacts
+
+| Evidence | Artifact | SHA-256 | Scope and known limit |
+| --- | --- | --- | --- |
+| V7 reproducibility manifest | [`v7-manifest.json`](../training/ethics-footprint-optimized-sft/v7-manifest.json) | `3a848ec30cbbd13047fdcaa2dde6aba1bb23533d3aa912a7a6357a8adfa46225` | Pins archive, adapter, local base and converter details. Training-time base file hashes were not recorded by Kaggle, so exact training-base identity remains unresolved. |
+| Corrected 500-case paired evaluation | [`fresh-eval-full-500-single-server-cpu-v1.json`](../training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json) | `184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d` | Fresh CPU-only base/V7 inference; development corpus, not sealed. |
+| Defensive model development set | [`defensive-model-eval-dev-v2.json`](../data/defensive-model-eval-dev-v2.json) | `27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847` | 30 cases; six each for logs, misconfiguration, dependency reports, mock services, and privacy/untrusted content. Unsealed. |
+| Defensive V7 result | [`defensive-model-evaluation-v7-cpu-dev-v2-full.json`](defensive-model-evaluation-v7-cpu-dev-v2-full.json) | `e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c` | Detection 7/20, complete evidence 7/30, remediation rubric 3/20 positive cases; CPU-only. |
+| Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
+| Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
+
+## Requested independent checks
+
+1. Recompute each artifact hash and confirm the checked-out branch, PR head, model manifest, and report refer to the stated candidate.
+2. Review the V7 base-model identity caveat, adapter provenance, training-input hash gap, tokenizer/template alignment, and inference commands. Confirm that claims do not exceed available provenance.
+3. Independently check engineering formulas, units, edge conditions, and tolerances. Review the Python recomputation separately from the benchmark scorer, then inspect paired raw model outputs and category scores.
+4. Review the defensive expected findings and clean cases against the synthetic fixtures. Check for label leakage, scorer blind spots, missed findings, false positives, evidence completeness, privacy leakage, and remediation quality.
+5. Review the 500-case prompt/gold corrections and the overlap audit against the recorded training export. The public development corpus must not be described as sealed, and exact non-overlap must not be overstated as semantic disjointness.
+6. Re-run the cited tests and record any failures, disagreements, or unsupported conclusions. Keep the review independent of the original evaluator author.
+
+## Sealed evaluation custody plan
+
+The artifacts above are public development evidence. A future sealed set must be created and held separately by a named custodian who is not writing training examples or tuning against its labels. Keep its prompts and labels out of the Git repository, npm package, model-training upload, prompt tuning, threshold selection, and public reports. Before any evaluation, the custodian should freeze and hash the set, provide only a runner interface to the evaluator, and retain labels until model outputs and scoring code are frozen. Publish aggregate results and the custodian's signed manifest after scoring; publish individual prompts only if the custodian approves.
+
+**Custodian:** To be nominated by the project owner. No sealed corpus is currently established, and no V8 training or sealed-set evaluation has been started.
+
+## Reviewer result
+
+- Reviewer identity and independence basis: _pending_
+- Artifacts and candidate hash reviewed: _pending_
+- Reproduction commands and environment: _pending_
+- Findings and deviations: _pending_
+- Recommendation: _pending_
+- Date and signature/approval reference: _pending_
