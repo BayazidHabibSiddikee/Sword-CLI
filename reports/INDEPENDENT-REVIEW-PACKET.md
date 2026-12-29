@@ -3,7 +3,7 @@
 **Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
-**Current code candidate** `1cdb913d160992c6d6cc8fb783d797d394dc75f2`. The handoff summarizes development evidence through this candidate. Individual model evaluation artifacts below record their own inference/runtime provenance.
+**Current PR head** `d57c31ee257299d19bc69712acfec95774b58434`. The most recent runtime-code change is `f431c2e`; subsequent commits update evaluation tooling/data, tests, workflows and documentation. Individual model evaluation artifacts below record their own inference/runtime provenance.
 
 **Reviewer:** To be nominated by the project owner.  
 **Review date and conclusion:** Not yet recorded.
@@ -23,6 +23,15 @@
 | Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `20f3a8923a9afaaed8d66284493b9f2291f14c9b2ca3a998e64612f9190ef29b` | Includes current V7, engineering, defensive, installer, audit, packaging and release-gate evidence. Recommendation is NO-GO. |
+
+## Current branch verification
+
+At PR head `d57c31e`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52556414095) and [Platform Compatibility](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52556414152) passed. Windows, macOS and Ubuntu completed clean install, upgrade, offline launcher/read and uninstall checks; the Windows job took 15m20s. GitGuardian passed. Vercel did not produce a preview because its build limit was reached.
+
+On the same application code, local root tests passed 682 with one skip, Python discovery passed 66, package-content verification passed, and five npm audits reported zero vulnerabilities. Redacted Gitleaks scans returned 47 source matches across 18 files and 18 package matches across 10 files. These are documented and reviewed as test/fixture, checksum and documentation-example matches; the scan is not called clean. OpenSSL rejected both packaged private-key-shaped development fixtures. Independent security review remains pending.
+
+V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation. No V8 training, merge, or release has started. Reviewer nomination and sealed-set custodian selection are still pending.
 
 ## Requested independent checks
 
