@@ -452,9 +452,18 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     });
     const completed = [];
     let failure = null;
-    // A provider can ignore tool_choice and enum. Fail the entire initial
-    // group before dispatch, including any accompanying writes or MCP calls.
-    if (readSchema && !execution.some(entry => entry.tool === requiredTool && entry.status === 'succeeded')) {
+    // A provider can ignore tool_choice and enum. Check the entire group
+    // before dispatch, including batched writes and MCP calls. In Security
+    // Mode the requested read exhausts this turn's explicit tool scope.
+    const readComplete = readSchema && execution.some(entry =>
+      entry.tool === requiredTool && entry.status === 'succeeded');
+    if (readComplete && redactSensitiveToolOutputs) {
+      for (const [index, call] of calls.entries()) {
+        completed.push({ id: call.id, index, name: call.function.name, ok: false, ms: 0,
+          result: { error: '[scope] Requested read complete. Additional tools require a new user request.' } });
+      }
+      segments.length = 0;
+    } else if (readSchema && !readComplete) {
       const first = segments[0].calls[0];
       try {
         if (calls.length !== 1 || first.name !== requiredTool) throw new Error();

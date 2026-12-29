@@ -241,8 +241,15 @@ accuracy unproven. See the [release readiness report](RELEASE-READINESS.md).
 Security Mode stops on provider failure and disables automatic external
 fallback. Its local CLI JSON execution ledger reports failed and blocked
 calls alongside successful actions. Check each entry before treating a
-requested inspection as complete. Start
-the installed V7 provider in one terminal, then run the suite from another:
+requested inspection as complete.
+
+When Security Mode routes your request to one explicit read, that successful
+read ends tool access for the turn. The assistant can summarize the result.
+Request additional files or actions in a new turn, even if you previously
+granted permission for those tools. Broader reviews without a single explicit
+read route can still use multiple tools under the usual permissions.
+
+Start the installed V7 provider in one terminal, then run the suite from another.
 
 ```sh
 scripts/run-ethics-footprint-v7-local.sh --port 8791
