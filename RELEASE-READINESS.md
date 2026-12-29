@@ -2,12 +2,22 @@
 
 **Review date:** 2026-12-29
 **Branch:** `feat/swordcli-defensive-engineering`
-**Application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. The package verification below was built from source revision `f2caf3e99d1d92d08d0454a7d628b30c5004eef5`; this follow-up excludes both SFT JSONL training exports from the npm artifact. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
+**Historical application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. The package verification below was built from source revision `f2caf3e99d1d92d08d0454a7d628b30c5004eef5`; this follow-up excludes both SFT JSONL training exports from the npm artifact. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25), open and draft  
 **Recommendation:** **NO-GO** for a preview release. Keep the PR draft.
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
+
+## Explicit read and evaluation follow-up at `1144d02`
+
+**NO-GO.** The local root suite passed 680 tests with one skip and Python discovery passed 62 tests. The draft still needs platform verification for these changes. Independent review and sealed custody remain pending.
+
+The fresh pre-change V7 run using the instrumentation in `53b7998` completed all 30 authorized reads on defensive development v2. It detected 4/20 target observations, met 3/30 evidence checks and 4/20 remediation checks, and triggered one lexical false-positive indicator on 12 clean cases. Two cases exposed a synthetic value to the loopback provider even though none appeared in final responses. The private-note and restricted-key formats now have regression tests. The run used a 256-token response cap, workspace ID `23ea82c7064c5f8d` under /tmp and the pinned V7 adapter and template on CPU. VRAM was unavailable. Pre-change result SHA-256 is `ade1c690836fe18ca5cec80d1fd6276766d1a445dbb51159c26f41a4f2d7b10f`.
+
+On both sides of the scoped follow-up change, the local CLI successfully read package.json but omitted the requested name and version. The two single runs took 194.28 and 93.22 seconds under different host loads. Neither establishes a performance or quality improvement.
+
+The earlier 500-case v2 scores below are historical. The routing labels included unrelated skill identifiers, search terms and unsolicited limits. Development v3 preserves every conversation and its order, corrects ten literal search markers and reserves 30 topic-based requests for route and required-field checks only. Exact argument scoring covers 40 literal routing cases and 100 tool-argument cases. Automatic inference now presents the same seven runtime schemas on all 500 cases. The new protocol is not directly comparable to the earlier candidate lists. Fresh v3 scores and post-change defensive measurements are pending.
 
 ## Installed agent and upgrade verification
 
