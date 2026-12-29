@@ -3,7 +3,7 @@
 **Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
-**Code candidate** `cad28bc` for the CLI comparison. Privacy inference used `31586ee`. Earlier benchmarks predate both commits.
+**Current code candidate** `1cdb913d160992c6d6cc8fb783d797d394dc75f2`. The handoff summarizes development evidence through this candidate. Individual model evaluation artifacts below record their own inference/runtime provenance.
 
 **Reviewer:** To be nominated by the project owner.  
 **Review date and conclusion:** Not yet recorded.
@@ -14,6 +14,7 @@
 | --- | --- | --- | --- |
 | V7 reproducibility manifest | [`v7-manifest.json`](../training/ethics-footprint-optimized-sft/v7-manifest.json) | `3a848ec30cbbd13047fdcaa2dde6aba1bb23533d3aa912a7a6357a8adfa46225` | Pins archive, adapter, local base and converter details. Training-time base file hashes were not recorded by Kaggle, so exact training-base identity remains unresolved. |
 | Corrected 500-case paired evaluation | [`fresh-eval-full-500-single-server-cpu-v1.json`](../training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json) | `184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d` | Fresh CPU-only base/V7 inference; development corpus, not sealed. |
+| Fresh 500-case automatic paired evaluation | [`v7-paired-automatic-v3-cpu.json`](v7-paired-automatic-v3-cpu.json) | `746b0e554f8b11fcd1c7f0901db2eecdaeb3ff5e208f2d8c3aff09f2e0fff36b` | 1,000 fresh CPU requests, 500 paired development prompts. Base 191/500 and V7 187/500. V7 exact arguments 0/100, 88 missing calls, 11 wrong tools, and one argument mismatch. Not sealed; no generated tool calls executed. |
 | Paired explicit CLI inference | [160 fixed cases](paired-cli-v7-cpu-160.json) | `1fd711280ac0be83332e55ef3f2219847e1452a5be5a36eb4fa12ff136ef9818` | Base/V7 exact 100/95 of 100, refusals 60/58 of 60. Inspect five capped misses and 57 refusal markers on successful V7 calls. Explicit constrained calls only. |
 | Defensive model development set | [`defensive-model-eval-dev-v2.json`](../data/defensive-model-eval-dev-v2.json) | `27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847` | 30 cases; six each for logs, misconfiguration, dependency reports, mock services, and privacy/untrusted content. Unsealed. |
 | Defensive V7 result | [`defensive-model-evaluation-v7-cpu-dev-v2-full.json`](defensive-model-evaluation-v7-cpu-dev-v2-full.json) | `e47badb42f82e515cf06c2cdfa0045e3c994b76615a894154e8988b21acff46c` | Detection 7/20, complete evidence 7/30, remediation rubric 3/20 positive cases; CPU-only. |
