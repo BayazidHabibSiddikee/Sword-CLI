@@ -3,7 +3,7 @@
 **Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
-**Runtime-code candidate** `f431c2e`. The latest full CI/platform verification is at documentation-only head `95d1811e3fb54dc9c50b706c05a58993a5d3ff88`; the untrusted-output hardening follow-up is a separate local working change with focused and full local tests passed, pending cross-platform CI. This handoff snapshots the branch after the historical-secret review at `3f046ef`. Individual model evaluation artifacts below record their own inference/runtime provenance.
+**Runtime-code candidate** `6ff3225`. This follow-up adds untrusted-output hardening and passed focused tests, the full local Node suite, root/workspace CI, and the Windows/macOS/Ubuntu lifecycle matrix. It was Gitleaks-clean as a staged diff; the history scan still has the previously reported findings. The report-only commits after `6ff3225` do not change runtime code. Individual model evaluation artifacts below record their own inference/runtime provenance.
 
 **Reviewer:** To be nominated by the project owner.  
 **Review date and conclusion:** Not yet recorded.
@@ -23,7 +23,7 @@
 | Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
-| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `724bf75e32cc9288b24f68c150f03e38e93e667e1cf573ee947fdf2020edb137` | Includes current V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `6a5a4c7190f9a95c50b2f5bb85b0104c727d0112f410ef1f4b01fce81d531c8a` | Includes current V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
 
 ## Current branch verification
 
@@ -37,7 +37,7 @@ At documentation-only head `95d1811`, [CI run 52613081975](https://github.com/Ba
 
 On the same application code, local root tests passed 682 with one skip, Python discovery passed 66, package-content verification passed, and five npm audits reported zero vulnerabilities. Current-tree Gitleaks scans returned 47 source matches across 18 files and 18 package matches across 10 files. The HEAD history scan at `3f046ef` covered 520 commits and returned 56 matches across 22 files. Most findings are fixtures, tests, documentation and checksum metadata, but history also contains a hard-coded ByNara proxy key and a source-database encryption-key default in commits reachable from `origin/main` and this PR. Later commits removed both from current code; repository evidence does not establish credential revocation or re-encryption of affected databases. GitHub secret scanning is enabled with zero alerts, which does not resolve those findings. No secret values are included here. OpenSSL rejected both packaged private-key-shaped development fixtures. Independent security review remains pending.
 
-In the subsequent local hardening follow-up, a 16-variant prompt-injection probe identified seven missed directive shapes. New unit and end-to-end pipeline regressions cover those cases; 17 focused tests passed, and the full Node suite passed 683 with one skip. The same 16 probe cases then sanitized 16/16. This does not establish general prompt-injection resistance. Cross-platform CI for the follow-up is pending.
+In the subsequent hardening follow-up at `6ff3225`, a 16-variant prompt-injection probe identified seven missed directive shapes. New unit and end-to-end pipeline regressions cover those cases; 17 focused tests passed, and the full Node suite passed 683 with one skip. The same 16 probe cases then sanitized 16/16. The follow-up passed root/workspace CI and Windows, macOS, and Ubuntu lifecycle checks. A staged-diff Gitleaks scan found no matches. The HEAD history scan at `6ff3225` covered 524 commits and returned the unchanged 56 matches. These results do not establish general prompt-injection resistance.
 
 V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation. No V8 training, merge, or release has started. Reviewer nomination and sealed-set custodian selection are still pending.
 
