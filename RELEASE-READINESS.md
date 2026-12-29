@@ -15,9 +15,18 @@ The application code is unchanged from the preceding candidate; this commit only
 
 Local verification at this checkout passed 682 root tests with one skip, 66 Python tests, and the npm package-content regression. `npm audit --audit-level=low` found zero vulnerabilities at the root, root production dependencies, `sword-server`, `swordcli`, and `cli/skills/api-recon/scripts`.
 
-The current tracked source archive had 47 redacted Gitleaks matches across 18 files (39 generic API key, 3 AWS token, 1 Stripe token, 4 private-key rules). The current npm archive had 687 entries, 1,953,709 compressed bytes, 6,410,104 unpacked bytes, and SHA-256 `226b8e4b00a55c63760631bcee9997d2ce74a598594711edf66d1ea2250739a6`; its scan had 18 matches across 10 files (12 generic API key, 3 AWS token, 1 Stripe token, 2 private-key rules). Matches were retained and reviewed as test or fixture material, checksum metadata, and documentation examples. OpenSSL rejected both private-key-shaped strings included in the packaged defensive development fixtures. No live credential was confirmed, but these are nonzero scanner results and still need independent security review; this is not a clean secret-scan claim.
+The current tracked source archive had 47 redacted Gitleaks matches across 18 files (39 generic API key, 3 AWS token, 1 Stripe token, 4 private-key rules). The current npm archive had 687 entries, 1,953,709 compressed bytes, 6,410,104 unpacked bytes, and SHA-256 `226b8e4b00a55c63760631bcee9997d2ce74a598594711edf66d1ea2250739a6`; its scan had 18 matches across 10 files (12 generic API key, 3 AWS token, 1 Stripe token, 2 private-key rules). OpenSSL rejected both private-key-shaped strings included in the packaged defensive development fixtures. These current-tree scans do not cover the exposure history described below.
 
-The PR remains draft and the release recommendation remains NO-GO. The Vercel build limit and pending independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
+## Historical credential findings
+
+`gitleaks detect --source . --log-opts=HEAD --no-banner --redact --report-format json` scanned 517 commits reachable from the PR head and reported 56 matches across 22 files and 21 commits. Most repeat known fixtures, docs, test literals and checksum metadata. Two matches need owner-side rotation/use verification:
+
+- Commit `740f067ec5cb0c06809f8b1563b05bffcb935ade`, reachable from `origin/main` and this PR, added a hard-coded ByNara proxy API key. Commit `71b965e630b77bf03bcc2fbee80feeac23cfef5d` later removed the hard-coded value and switched to environment configuration. No evidence in this repository proves the exposed credential was revoked or rotated.
+- Commit `496f4ba095a537f68fbce0ec6bb20fdf8ad646bb`, also reachable from `origin/main` and this PR, included a 64-hex `srcEncKeyHex` default in the FreeLLMAPI-to-Sword database migration script. The script used it to decrypt stored provider-key rows. Commit `f26c1f14b5a67ca6d7abe0ab85720b1814f79edb` removed the fallback and required one `ENCRYPTION_KEY` in the source `.env`; rotation or re-encryption of any database that used the exposed value is not verified.
+
+GitHub secret scanning is enabled and returned zero alerts at this check. That result does not establish whether either historical value was ever active. Treat both as potentially exposed until the owner verifies revocation and affected database handling. Do not publish values in reports. Keep the release NO-GO; branch cleanup alone cannot remove values from `origin/main` history.
+
+The PR remains draft and the release recommendation remains NO-GO. Historical credential rotation and database handling, the Vercel build limit, independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
 
 ## Fresh automatic routing on the fixed 500 conversations
 

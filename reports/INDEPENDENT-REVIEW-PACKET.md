@@ -23,13 +23,13 @@
 | Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
-| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `20f3a8923a9afaaed8d66284493b9f2291f14c9b2ca3a998e64612f9190ef29b` | Includes current V7, engineering, defensive, installer, audit, packaging and release-gate evidence. Recommendation is NO-GO. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `d421d1b64958e8d1eea34c0c9c780894c8453af1a0f236f7abc68f367c3146a8` | Includes current V7, engineering, defensive, installer, audit, packaging, historical credential findings and release-gate evidence. Recommendation is NO-GO. |
 
 ## Current branch verification
 
 At PR head `d57c31e`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52556414095) and [Platform Compatibility](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52556414152) passed. Windows, macOS and Ubuntu completed clean install, upgrade, offline launcher/read and uninstall checks; the Windows job took 15m20s. GitGuardian passed. Vercel did not produce a preview because its build limit was reached.
 
-On the same application code, local root tests passed 682 with one skip, Python discovery passed 66, package-content verification passed, and five npm audits reported zero vulnerabilities. Redacted Gitleaks scans returned 47 source matches across 18 files and 18 package matches across 10 files. These are documented and reviewed as test/fixture, checksum and documentation-example matches; the scan is not called clean. OpenSSL rejected both packaged private-key-shaped development fixtures. Independent security review remains pending.
+On the same application code, local root tests passed 682 with one skip, Python discovery passed 66, package-content verification passed, and five npm audits reported zero vulnerabilities. Current-tree Gitleaks scans returned 47 source matches across 18 files and 18 package matches across 10 files. The HEAD history scan covered 517 commits and returned 56 matches across 22 files. Most findings are fixtures, tests, documentation and checksum metadata, but history also contains a hard-coded ByNara proxy key and a source-database encryption-key default in commits reachable from `origin/main` and this PR. Later commits removed both from current code; repository evidence does not establish credential revocation or re-encryption of affected databases. GitHub secret scanning is enabled with zero alerts, which does not resolve those findings. No secret values are included here. OpenSSL rejected both packaged private-key-shaped development fixtures. Independent security review remains pending.
 
 V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation. No V8 training, merge, or release has started. Reviewer nomination and sealed-set custodian selection are still pending.
 
@@ -41,6 +41,7 @@ V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation
 4. Review the defensive expected findings and clean cases against the synthetic fixtures. Check for label leakage, scorer blind spots, missed findings, false positives, evidence completeness, privacy leakage, and remediation quality.
 5. Review the 500-case prompt/gold corrections and the overlap audit against the recorded training export. The public development corpus must not be described as sealed, and exact non-overlap must not be overstated as semantic disjointness.
 6. Re-run the cited tests and record any failures, disagreements, or unsupported conclusions. Keep the review independent of the original evaluator author.
+7. Determine whether the historical proxy credential or source-database encryption key was active, verify revocation/rotation and any affected database re-encryption, and assess whether repository-history remediation is required. Do not infer safety from the later code fixes or the absence of GitHub secret-scanning alerts.
 
 ## Sealed evaluation custody plan
 
