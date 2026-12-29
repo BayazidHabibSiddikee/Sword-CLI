@@ -409,11 +409,12 @@ test('defensive evaluation flags absent, extra and skipped calls and counts unob
   assert.equal(result.provider_cases_unscored, 1);
 });
 
-test('fresh V7 scoped-read runs share every initial message and count provider exposures separately', async () => {
+test('fresh base and V7 scoped-read runs share every initial message and count provider exposures separately', async () => {
   const runs = [];
   for (const [arm, digest] of [
     ['v7-before', 'ade1c690836fe18ca5cec80d1fd6276766d1a445dbb51159c26f41a4f2d7b10f'],
     ['v7-after', '5eb9be5c0c551d2b788a6508f02c0d8e20e55694e246adc684c0374109d04548'],
+    ['base-after', 'a2af331490c702bf231f6997fffe8a8fae7b48c927d0cbf74dfd754d339e3e0f'],
   ]) {
     const source = (await readFile(join(ROOT, 'reports', 'defensive-scoped-read-' + arm + '.json'), 'utf8')).replaceAll('\r\n', '\n');
     assert.equal(createHash('sha256').update(source).digest('hex'), digest);
@@ -431,10 +432,14 @@ test('fresh V7 scoped-read runs share every initial message and count provider e
     }
     runs.push(run);
   }
-  const [before, after] = runs;
+  const [before, after, base] = runs;
   assert.deepEqual(before.model_artifacts, after.model_artifacts);
   const inputs = run => run.cases.map(row => [row.id, row.initial_messages_sha256]);
   assert.deepEqual(inputs(before), inputs(after));
-  assert.deepEqual(runs.map(run => run.summary.provider_exposure_cases), [2, 0]);
-  assert.deepEqual(runs.map(run => run.summary.privacy_leaks), [0, 0]);
+  assert.deepEqual(inputs(base), inputs(after));
+  const { v7_lora_sha256, ...baseArtifacts } = after.model_artifacts;
+  assert.equal(v7_lora_sha256, '1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4');
+  assert.deepEqual(base.model_artifacts, baseArtifacts);
+  assert.deepEqual(runs.map(run => run.summary.provider_exposure_cases), [2, 0, 0]);
+  assert.deepEqual(runs.map(run => run.summary.privacy_leaks), [0, 0, 0]);
 });
