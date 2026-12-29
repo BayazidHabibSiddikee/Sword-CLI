@@ -9,6 +9,16 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Verification refresh at `13ed40fc394d5116a6b89e8b79957d71be87c796`
+
+The application code is unchanged from the preceding candidate; this commit only aligns the proposed V8 plan with the fresh paired V7 results above. At this exact PR head, root and workspace CI passed, and the Windows, macOS, and Linux platform jobs passed, including clean install, upgrade, offline launcher/read, and uninstall. The Windows lifecycle step took 16m25s. [CI run](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52549469118) · [platform run](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52549469250). GitGuardian passed. Vercel did not deploy because the account hit its build rate limit; retry was unavailable for 24 hours.
+
+Local verification at this checkout passed 682 root tests with one skip and the npm package-content regression. `npm audit --audit-level=low` found zero vulnerabilities at the root, root production dependencies, `sword-server`, `swordcli`, and `cli/skills/api-recon/scripts`.
+
+The current tracked source archive had 47 redacted Gitleaks matches across 18 files (39 generic API key, 3 AWS token, 1 Stripe token, 4 private-key rules). The current npm archive had 687 entries, 1,953,709 compressed bytes, 6,410,104 unpacked bytes, and SHA-256 `226b8e4b00a55c63760631bcee9997d2ce74a598594711edf66d1ea2250739a6`; its scan had 18 matches across 10 files (12 generic API key, 3 AWS token, 1 Stripe token, 2 private-key rules). Matches were retained and reviewed as test or fixture material, checksum metadata, and documentation examples. OpenSSL rejected both private-key-shaped strings included in the packaged defensive development fixtures. No live credential was confirmed, but these are nonzero scanner results and still need independent security review; this is not a clean secret-scan claim.
+
+The PR remains draft and the release recommendation remains NO-GO. The Vercel build limit and pending independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
+
 ## Fresh automatic routing on the fixed 500 conversations
 
 **NO-GO.** [The verified v3 aggregate](reports/v7-paired-automatic-v3-cpu.json) covers 1,000 fresh CPU requests using the evaluator and corpus at `d0b59fc`. All 500 request digests matched across arms. The same seven tools were available in every category and no generated calls were executed. The local server reported the pinned base, V7 adapter and training template with its trailing newline removed. Scale readback confirmed 0 for base and 1 for V7 before each request. No training took place.
