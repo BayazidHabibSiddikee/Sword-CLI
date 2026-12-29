@@ -3,7 +3,7 @@
 **Purpose:** Give an independent reviewer a reproducible, bounded review of the current development evidence. This packet is not a review result and does not approve a release.
 
 **PR:** [#25](https://github.com/BayazidHabibSiddikee/Sword-CLI/pull/25)  
-**Runtime-code candidate** `8522ad9`. The untrusted-output hardening passed focused tests, the full local Node suite, root/workspace CI, and the Windows/macOS/Ubuntu lifecycle matrix. The code/test/report staged diff was Gitleaks-clean; the history scan still has the previously reported findings. Individual model evaluation artifacts below record their own inference/runtime provenance.
+**Runtime-code candidate** `13f47b5`. The untrusted-output hardening and follow-up read-only permission test passed focused tests, the full local Node suite, root/workspace CI, and the Windows/macOS/Ubuntu lifecycle matrix. Staged code/test/report diffs were Gitleaks-clean; the history scan still has the previously reported findings. Individual model evaluation artifacts below record their own inference/runtime provenance.
 
 **Reviewer:** To be nominated by the project owner.  
 **Review date and conclusion:** Not yet recorded.
@@ -23,7 +23,7 @@
 | Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
-| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `88625e4070546f82161d1b8fdcd57f154919320b171e1dc07fd06f607a72873e` | Includes current V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `3fa31d89cf77cb77f5da51d4fd8e0fa3069bb83b923de3620b6bc2aacfd9302a` | Includes current V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
 
 ## Current branch verification
 
@@ -39,7 +39,7 @@ On the same application code, local root tests passed 682 with one skip, Python 
 
 In the subsequent hardening follow-up at `6ff3225`, a 16-variant prompt-injection probe identified seven missed directive shapes. New unit and end-to-end pipeline regressions cover those cases; 17 focused tests passed, and the full Node suite passed 683 with one skip. The same 16 probe cases then sanitized 16/16. The follow-up passed root/workspace CI and Windows, macOS, and Ubuntu lifecycle checks. A staged-diff Gitleaks scan found no matches. The HEAD history scan at `6ff3225` covered 524 commits and returned the unchanged 56 matches. These results do not establish general prompt-injection resistance.
 
-A second probe found 13 misses in 20 additional phrasings. The regression now contains 35 directive variants and all pass; representative variants are exercised through the real defensive file-tool pipeline. A separate end-to-end permission test has the model attempt a file write after reading untrusted evidence with read-only grants; the runtime blocks the write and creates no file. Focused tests pass 18/18 and full Node passes 684 with one skip. The 35-case filter at `8522ad9` passed root/workspace CI and Windows, macOS, and Ubuntu lifecycle checks. The new permission-layer test is a local follow-up awaiting its own CI and platform run. Vercel remains rate-limited; no deployment for the current follow-up is verified.
+A second probe found 13 misses in 20 additional phrasings. The regression now contains 35 directive variants and all pass; representative variants are exercised through the real defensive file-tool pipeline. A separate end-to-end permission test has the model attempt a file write after reading untrusted evidence with read-only grants; the runtime blocks the write and creates no file. Focused tests pass 18/18 and full Node passes 684 with one skip. The complete follow-up at `13f47b5` passed root/workspace CI and Windows, macOS, and Ubuntu lifecycle checks. Vercel remains rate-limited; no deployment for the current follow-up is verified.
 
 V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation. No V8 training, merge, or release has started. Reviewer nomination and sealed-set custodian selection are still pending.
 

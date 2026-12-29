@@ -58,7 +58,7 @@ A second probe of 20 additional phrasings found 13 more survivors, including bar
 
 The second follow-up was pushed as `8522ad9`. [Root/workspace CI run 52624819737](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52624819737), [Platform Compatibility run 52624819885](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52624819885), and GitGuardian passed. Windows, macOS and Ubuntu passed the install, upgrade, offline-launch and uninstall lifecycle; Windows took 14m51s. The Vercel check remains rate-limited and no deployment for this head was verified.
 
-The additional permission-layer regression is a new local follow-up after `8522ad9`; its focused and full Node tests pass, but it requires its own PR CI and platform run before it is verified across platforms.
+The additional permission-layer regression was pushed as `13f47b5`. [Root/workspace CI run 52630749279](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52630749279), [Platform Compatibility run 52630749128](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52630749128), and GitGuardian passed. Windows, macOS, and Ubuntu passed the lifecycle matrix; Windows took 15m43s. The Vercel check is rate-limited and no deployment for this head was verified.
 
 ## Fresh automatic routing on the fixed 500 conversations
 
