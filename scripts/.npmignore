@@ -8,3 +8,4 @@ test-installer-lifecycle.mjs
 installer-loopback-only.cjs
 build-ethics-footprint-independent-eval.py
 evaluate-ethics-footprint-fresh-inference.py
+summarize-ethics-footprint-pair.py

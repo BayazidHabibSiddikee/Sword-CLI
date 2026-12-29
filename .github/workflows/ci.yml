@@ -34,6 +34,12 @@ jobs:
         run: npm ci --prefix sword-server
       - name: Root tests
         run: npm test
+      - name: Check model verifier and evaluation scoring without inference
+        run: python3 -m unittest discover -s test -p 'test*.py'
+      - name: Rebuild the public development corpus and check its provenance
+        run: |
+          python3 scripts/build-ethics-footprint-independent-eval.py
+          git diff --exit-code -- data/ethics-footprint-independent-eval-v3.json data/ethics-footprint-independent-eval-v3.manifest.json
       - name: Root coverage
         run: npm run test:coverage
       - name: CI smoke (pack dry-run + coverage gate)

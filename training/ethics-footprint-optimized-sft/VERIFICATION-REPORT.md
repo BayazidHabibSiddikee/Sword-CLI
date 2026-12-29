@@ -31,6 +31,20 @@ python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
   --tool-choice auto --output /tmp/sword-v3-pair.json
 ```
 
+For a full automatic run with the default token caps, verify the private
+file and generate a shareable aggregate with the following command.
+
+```sh
+python3 scripts/summarize-ethics-footprint-pair.py /tmp/sword-v3-pair.json /tmp/sword-v3-summary.json
+```
+
+The summary recomputes scores, reconstructs request hashes, and checks
+the pinned inputs. It omits model prose, raw arguments and local file paths.
+It cannot independently attest the origin of a submitted file. Keep the
+private result for local inspection. The two rates for single calls with the
+expected tool name and valid schema use all cases for that tool as the
+denominator. Exact argument rates exclude route-only cases.
+
 The runner checks the reported model and adapter paths, pinned local
 hashes, template and scale readback. It compares request digests for
 each pair. Use the same alias, token caps and decoding in both arms.
