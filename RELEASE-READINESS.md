@@ -19,7 +19,7 @@ The current tracked source archive had 47 redacted Gitleaks matches across 18 fi
 
 ## Historical credential findings
 
-`gitleaks detect --source . --log-opts=HEAD --no-banner --redact --report-format json` scanned 517 commits reachable from the PR head and reported 56 matches across 22 files and 21 commits. Most repeat known fixtures, docs, test literals and checksum metadata. Two matches need owner-side rotation/use verification:
+At PR commit `914a0c1`, `gitleaks detect --source . --log-opts=HEAD --no-banner --redact --report-format json` scanned 518 reachable commits and reported 56 matches across 22 files and 21 commits. Most repeat known fixtures, docs, test literals and checksum metadata. Two matches need owner-side rotation/use verification:
 
 - Commit `740f067ec5cb0c06809f8b1563b05bffcb935ade`, reachable from `origin/main` and this PR, added a hard-coded ByNara proxy API key. Commit `71b965e630b77bf03bcc2fbee80feeac23cfef5d` later removed the hard-coded value and switched to environment configuration. No evidence in this repository proves the exposed credential was revoked or rotated.
 - Commit `496f4ba095a537f68fbce0ec6bb20fdf8ad646bb`, also reachable from `origin/main` and this PR, included a 64-hex `srcEncKeyHex` default in the FreeLLMAPI-to-Sword database migration script. The script used it to decrypt stored provider-key rows. Commit `f26c1f14b5a67ca6d7abe0ab85720b1814f79edb` removed the fallback and required one `ENCRYPTION_KEY` in the source `.env`; rotation or re-encryption of any database that used the exposed value is not verified.
