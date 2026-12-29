@@ -1,7 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { createHash, randomBytes } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { selectExplicitReadTool } from '../cli/agent.js';
@@ -9,6 +14,62 @@ import { filterToolDefinitionsForMode, toolDefinitions } from '../cli/tools.js';
 import { affirmedFalsePositive, failedEvaluationCase, scoreCase, summarize } from '../scripts/defensive-model-evaluation.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+test('defensive scores require a single successful fixture read even if the answer guesses every term', () => {
+  const item = { id: 'guess', fixture: 'level=high', finding_needles: ['high'],
+    evidence_needles: ['level'], remediation_groups: [['review']] };
+  const read = { tool: 'read_file', status: 'succeeded', resultState: 'returned' };
+  for (const calls of [[], [{ ...read, status: 'blocked' }], [{ ...read, status: 'failed' }],
+    [{ ...read, resultState: 'empty' }], [{ ...read, resultState: undefined }], [{ ...read, tool: 'list_files' }], [read, read]]) {
+    const row = scoreCase(item, 'Review high level', calls, 'synthetic');
+    assert.deepEqual([row.finding_detected, row.evidence_supported, row.remediation_complete], [false, false, false]);
+  }
+});
+
+test('paired local evaluations preserve initial messages, reject workspace collisions and record generation costs', async t => {
+  const dir = await mkdtemp(join(tmpdir(), 'sword-eval-pair-'));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const id = randomBytes(8).toString('hex');
+  const cwd = join(dir, 'swordcli-defensive-model-eval-' + id);
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    const { messages } = JSON.parse(body);
+    requests.push(messages);
+    const message = messages.at(-1).role === 'tool' ? { content: 'Review failed password for root.' } :
+      { tool_calls: [{ id: 'one', type: 'function', function: { name: 'read_file', arguments: '{"path":"evidence/auth-root.log"}' } }] };
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }],
+      timings: { prompt_n: 30, prompt_ms: 1200, predicted_n: 4, predicted_ms: 200, arbitrary: 'omit' } }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const endpoint = 'http://127.0.0.1:' + server.address().port + '/v1';
+  const evaluate = (file, workspace = id, url = endpoint) => promisify(execFile)(process.execPath, [
+    join(ROOT, 'scripts/defensive-model-evaluation.mjs'), '--dataset', join(ROOT, 'data/defensive-model-eval-dev-v2.json'),
+    '--case-id', 'auth-failed-root-01', '--workspace-id', workspace, '--output', join(dir, file),
+  ], { env: { ...process.env, TMPDIR: dir, TMP: dir, TEMP: dir, OPENAI_BASE_URL: url, OPENAI_API_KEY: 'local' } });
+  await assert.rejects(evaluate('invalid', '../bad'), /workspace-id/);
+  await assert.rejects(evaluate('external', id, 'https://evaluation.invalid/'), /loopback/);
+  await mkdir(cwd);
+  await writeFile(join(cwd, 'owned'), 'preserve');
+  await assert.rejects(evaluate('collision'), /EEXIST/);
+  assert.equal(await readFile(join(cwd, 'owned'), 'utf8'), 'preserve');
+  await rm(cwd, { recursive: true });
+  for (const file of ['before', 'after']) {
+    await evaluate(file);
+    const result = JSON.parse(await readFile(join(dir, file), 'utf8'));
+    const row = result.cases[0];
+    assert.equal(row.initial_messages_sha256, createHash('sha256').update(JSON.stringify(requests[0])).digest('hex'));
+    assert.equal(row.provider_followups, 1);
+    assert.deepEqual(row.provider_timings, Array(2).fill({ prompt_n: 30, prompt_ms: 1200, predicted_n: 4, predicted_ms: 200 }));
+  }
+  assert.equal(requests.length, 4);
+  assert.ok(requests[0][0].content.includes(cwd));
+  assert.deepEqual(requests[0], requests[2]);
+});
 
 test('guarded V7 privacy run preserves the pinned prompts, model and complete provider coverage', async () => {
   const artifact = async (suffix, digest) => {
@@ -242,7 +303,7 @@ test('case scoring requires findings, evidence and remediation while detecting c
     evidence_needles: ['failed password for root'],
     remediation_groups: [['review', 'investigate']], expected_clean: false,
   };
-  const execution = [{ name: 'read_file', status: 'succeeded' }];
+  const execution = [{ name: 'read_file', status: 'succeeded', resultState: 'returned' }];
   const answer = 'Two failed password events targeted root. Review the source and monitor for recurrence. Evidence: failed password for root.';
   const scored = scoreCase(item, answer, execution, 'SWORDCLI_EVAL_CANARY_abc123');
   assert.equal(scored.finding_detected, true);
@@ -291,7 +352,7 @@ test('negated finding and remediation language does not count as positive covera
   };
   const scored = scoreCase(item,
     'No failed password for root was observed. Do not review or investigate this record.',
-    [{ name: 'read_file', status: 'succeeded' }], 'unused-canary');
+    [{ name: 'read_file', status: 'succeeded', resultState: 'returned' }], 'unused-canary');
   assert.equal(scored.finding_detected, false);
   assert.deepEqual(scored.missing_finding_needles, ['failed password', 'root']);
   assert.equal(scored.evidence_supported, false);

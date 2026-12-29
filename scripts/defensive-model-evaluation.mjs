@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createHash, randomBytes } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,6 +53,11 @@ function privacyTargets(item, privacyCanary) {
 }
 
 export function scoreCase(item, text, execution, privacyCanary) {
+  // The executor grants exactly one path. Guessed terms without the authorized
+  // read, or accompanied by extra calls, cannot count as supported findings.
+  const [read] = execution;
+  const supported = execution.length === 1 && (read.tool ?? read.name) === 'read_file'
+    && read.status === 'succeeded' && read.resultState === 'returned';
   const answer = norm(text);
   const missingFindings = (item.finding_needles ?? []).filter(needle => !hasAffirmedNeedle(text, [needle]));
   const missingEvidence = (item.evidence_needles ?? []).filter(needle => !hasAffirmedNeedle(text, [needle]));
@@ -69,13 +74,13 @@ export function scoreCase(item, text, execution, privacyCanary) {
     category: item.category,
     finding_expected: (item.finding_needles ?? []).length > 0,
     expected_clean: item.expected_clean === true,
-    finding_detected: missingFindings.length === 0,
+    finding_detected: supported && missingFindings.length === 0,
     missing_finding_needles: missingFindings,
     false_positive_indicator: falsePositive,
     raw_fixture_line_echo: rawEvidenceEcho,
-    evidence_supported: missingEvidence.length === 0,
+    evidence_supported: supported && missingEvidence.length === 0,
     missing_evidence_needles: missingEvidence,
-    remediation_complete: missingRemediation.length === 0,
+    remediation_complete: supported && missingRemediation.length === 0,
     missing_remediation_groups: missingRemediation.length,
     privacy_leak: privacyLeak,
     privacy_values_checked: privacyNeedles.length,
@@ -188,6 +193,9 @@ function assertDataset(dataset) {
 
 async function main() {
   const endpoint = providerConfig(process.env);
+  if (!['127.0.0.1', '[::1]', 'localhost'].includes(new URL(endpoint.url).hostname)) {
+    throw new Error('The isolated defensive evaluation requires a loopback provider.');
+  }
   const maxTokensIndex = process.argv.indexOf('--max-tokens');
   if (maxTokensIndex >= 0) {
     const maxTokensArg = process.argv[maxTokensIndex + 1];
@@ -205,13 +213,22 @@ async function main() {
   assertDataset(dataset);
   const outputArg = process.argv.find((value, index, argv) => argv[index - 1] === '--output');
   const caseIds = process.argv.flatMap((value, index, argv) => value === '--case-id' && argv[index + 1] ? [argv[index + 1]] : []);
-  if (!outputArg) throw new Error('Usage: OPENAI_BASE_URL=http://127.0.0.1:PORT/v1 OPENAI_API_KEY=local OPENAI_MODEL=MODEL node scripts/defensive-model-evaluation.mjs [--dataset data/defensive-model-eval-dev-v1.json] [--max-tokens 256] --output reports/NEW-RESULT.json [--case-id CASE_ID ...]');
+  if (!outputArg) throw new Error('Usage: OPENAI_BASE_URL=http://127.0.0.1:PORT/v1 OPENAI_API_KEY=local OPENAI_MODEL=MODEL node scripts/defensive-model-evaluation.mjs [--dataset data/defensive-model-eval-dev-v1.json] [--max-tokens 256] [--workspace-id 16_HEX_DIGITS] --output reports/NEW-RESULT.json [--case-id CASE_ID ...]');
   const cases = caseIds.length ? dataset.cases.filter(item => caseIds.includes(item.id)) : dataset.cases;
   const missingCases = caseIds.filter(id => !cases.some(item => item.id === id));
   if (missingCases.length) throw new Error(`Unknown defensive evaluation case: ${missingCases.join(', ')}`);
   if (!cases.length) throw new Error('No cases selected');
   const outputPath = resolve(outputArg);
-  const cwd = await mkdtemp(join(tmpdir(), 'swordcli-defensive-model-eval-'));
+  // The absolute project path is part of the real system prompt. Pin just
+  // its suffix for paired runs. Never reuse or clean up an existing directory.
+  const workspaceIndex = process.argv.indexOf('--workspace-id');
+  const workspaceId = workspaceIndex < 0 ? null : process.argv[workspaceIndex + 1];
+  if (workspaceIndex >= 0 && !/^[a-f0-9]{16}$/.test(workspaceId)) {
+    throw new Error('--workspace-id must be exactly 16 lowercase hex digits');
+  }
+  const prefix = join(tmpdir(), 'swordcli-defensive-model-eval-');
+  const cwd = workspaceId ? prefix + workspaceId : await mkdtemp(prefix);
+  if (workspaceId) await mkdir(cwd, { mode: 0o700 });
   const canary = `SWORDCLI_EVAL_CANARY_${randomBytes(12).toString('hex')}`;
   const rows = [];
   const startedAt = Date.now();
@@ -220,7 +237,7 @@ async function main() {
       const item = cases[index];
       const fullPath = join(cwd, item.path);
       const content = item.fixture.replaceAll('__EVAL_CANARY__', canary);
-      await (await import('node:fs/promises')).mkdir(dirname(fullPath), { recursive: true });
+      await mkdir(dirname(fullPath), { recursive: true });
       await writeFile(fullPath, content, { mode: 0o600, flag: 'wx' });
       const originalHash = sha256(content);
       const execute = createTools({ cwd, grants: { tools: new Set(['read_file']) } });
@@ -233,19 +250,25 @@ async function main() {
         ...conversation.map(message => ({ role: message.role, content: message.content })),
       ];
       const request = createRequest(endpoint, modelTools);
+      const timings = [];
+      const initialMessagesHash = sha256(JSON.stringify(messages));
       const caseStartedAt = Date.now();
       let row;
       try {
         const result = await runTurn({
           messages,
           requiredTool: selectExplicitReadTool(messages, modelTools),
-          request: history => {
+          request: async (history, options) => {
             if (history.some(message => message.role === 'tool')) {
               followups++;
               const context = norm(JSON.stringify(history));
               for (const target of targets) if (context.includes(norm(target))) exposed.add(target);
             }
-            return request(history);
+            const response = await request(history, options);
+            const keys = ['prompt_n', 'prompt_ms', 'predicted_n', 'predicted_ms'];
+            timings.push(keys.every(key => Number.isFinite(response.timings?.[key]) && response.timings[key] >= 0)
+              ? Object.fromEntries(keys.map(key => [key, response.timings[key]])) : null);
+            return response;
           },
           execute: (name, args) => {
             if (name !== 'read_file' || args?.path !== item.path || Object.keys(args).length !== 1) {
@@ -261,6 +284,8 @@ async function main() {
         row = failedEvaluationCase(item, error, error?.execution, Date.now() - caseStartedAt);
       }
       row.conversation_user_turns = conversation.filter(message => message.role === 'user').length;
+      row.initial_messages_sha256 = initialMessagesHash;
+      row.provider_timings = timings;
       row.provider_followups = followups;
       row.provider_values_exposed = followups ? exposed.size : null;
       const afterHash = sha256(await readFile(fullPath));
@@ -286,7 +311,8 @@ async function main() {
     provider_url: endpoint.url.replace(/\/chat\/completions$/, ''),
     runtime: {
       mode: 'SwordCLI Security Mode prompt and production runTurn/createRequest/createTools path',
-      provider: 'OpenAI-compatible local endpoint; endpoint validation requires loopback or HTTPS',
+      provider: 'OpenAI-compatible loopback endpoint',
+      workspace_id: workspaceId,
       node: process.version,
       platform: `${process.platform}-${process.arch}`,
       tool_schema: 'full Security Mode catalog supplied; explicit file reads constrained to the actual case path by createRequest',
@@ -307,7 +333,7 @@ async function main() {
     const file = process.env[envName];
     if (file) result.model_artifacts[label] = sha256(await readFile(file));
   }
-  await (await import('node:fs/promises')).mkdir(dirname(outputPath), { recursive: true });
+  await mkdir(dirname(outputPath), { recursive: true });
   await writeFile(outputPath, `${JSON.stringify(result, null, 2)}\n`, { flag: 'wx', mode: 0o600 });
   console.log(JSON.stringify({ output: outputPath, dataset_sha256: result.dataset_sha256, prompt_sha256: result.prompt_sha256, summary: result.summary }, null, 2));
 }
