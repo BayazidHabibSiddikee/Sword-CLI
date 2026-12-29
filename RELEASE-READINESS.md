@@ -1,6 +1,6 @@
 # SwordCLI preview release readiness
 
-**Review date:** 2026-12-29
+**Review date:** 2026-12-30
 **Branch:** `feat/swordcli-defensive-engineering`
 **Historical application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. The package verification below was built from source revision `f2caf3e99d1d92d08d0454a7d628b30c5004eef5`; this follow-up excludes both SFT JSONL training exports from the npm artifact. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
 
@@ -26,7 +26,13 @@ At PR commit `914a0c1`, `gitleaks detect --source . --log-opts=HEAD --no-banner 
 
 GitHub secret scanning is enabled and returned zero alerts at this check. That result does not establish whether either historical value was ever active. Treat both as potentially exposed until the owner verifies revocation and affected database handling. Do not publish values in reports. Keep the release NO-GO; branch cleanup alone cannot remove values from `origin/main` history.
 
-The PR remains draft and the release recommendation remains NO-GO. Historical credential rotation and database handling, the Vercel build limit, independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
+The PR remains draft and the release recommendation remains NO-GO. Historical credential rotation and database handling, independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
+
+## Current PR-head validation at `34b0ed4`
+
+[CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52598672786) and [Platform Compatibility](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52598672843) passed. Windows, Ubuntu and macOS completed clean install, upgrade, offline launcher/read and uninstall checks. The Windows job took 16m51s. GitGuardian passed. Vercel reports that the [PR preview deployment completed](https://swordcli-git-feat-swordcli-defensive-21cdc0-2208053mteruet-8609.vercel.app); an unauthenticated request redirected to Vercel SSO, so public browser access was not verified. This is a preview deployment only. No production release, merge or V8 training occurred.
+
+The prior Vercel build-rate limit has cleared. The release remains NO-GO because the historical proxy credential and source-database encryption key have no verified rotation/re-encryption evidence, and independent review and sealed-set custody remain pending.
 
 ## Fresh automatic routing on the fixed 500 conversations
 
