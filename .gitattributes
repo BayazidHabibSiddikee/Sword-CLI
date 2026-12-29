@@ -2,3 +2,5 @@
 # across Windows checkouts instead of applying CRLF conversion.
 data/ethics-footprint-skill-sft.jsonl -text
 data/defensive-privacy-eval-dev-v1.json -text
+
+data/ethics-footprint-independent-eval-v3*.json -text

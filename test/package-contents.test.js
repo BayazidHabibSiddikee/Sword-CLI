@@ -31,7 +31,7 @@ test('npm package excludes local runtime data and nested installed dependencies'
     const unwanted = paths.filter(path => /(?:^|\/)node_modules\/|\.db(?:-|$)|\.key$|\.pem$|\.log$|(?:^|\/)\.env(?:\.|$)/.test(path));
     assert.deepEqual(unwanted, []);
     const developmentEvaluationFiles = paths.filter(path =>
-      /^package\/data\/(?:defensive-model-eval-dev-|defensive-privacy-eval-dev-|engineering-independent-eval-dev-)/.test(path)
+      /^package\/data\/(?:ethics-footprint-independent-eval-v|defensive-model-eval-dev-|defensive-privacy-eval-dev-|engineering-independent-eval-dev-)/.test(path)
       || /^package\/scripts\/(?:defensive-model-evaluation\.mjs|engineering-independent-benchmark\.mjs|verify-engineering-independent-references\.py)$/.test(path));
     assert.deepEqual(developmentEvaluationFiles, [], 'development evaluation corpora and evaluators must not ship in the npm package');
     execFileSync('tar', ['-xzf', join(destination, result.filename), '-C', destination]);

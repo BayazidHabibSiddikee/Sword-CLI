@@ -6,3 +6,5 @@ engineering-independent-benchmark.mjs
 verify-engineering-independent-references.py
 test-installer-lifecycle.mjs
 installer-loopback-only.cjs
+build-ethics-footprint-independent-eval.py
+evaluate-ethics-footprint-fresh-inference.py
