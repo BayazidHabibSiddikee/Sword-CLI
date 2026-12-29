@@ -66,6 +66,12 @@ python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-
 
 ## Evaluation
 
+The 500-case scores below belong to the earlier v2 protocol. Forty
+defensive-routing labels contained mismatched or unsupported arguments.
+The [v3 protocol](VERIFICATION-REPORT.md#development-protocol-v3) preserves
+the prompts and separates literal values from topic requests. It also removes
+the answer-dependent tool ordering. Compare models within one protocol.
+
 The original result is a training-run holdout, not an independent broad
 benchmark. `data/ethics-footprint-independent-eval-v2.json` contains a separate
 500-case suite of distinct prompt conversations covering defensive routing,

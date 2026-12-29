@@ -2,6 +2,40 @@
 
 **Status:** verification completed on CPU; results do not support a production-readiness claim. No training run was started.
 
+## Development protocol v3
+
+The public v3 corpus keeps the v2 conversation SHA-256
+`9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`.
+Ten search targets now use the requested literal. Thirty topic requests
+have no unique skill or query value. Their route-only score requires one
+correctly named call with nonempty required fields and no optional fields.
+It cannot establish semantic correctness. Exactness covers the remaining
+40 routing cases and 100 tool-argument cases. V2 overall and routing totals
+below are historical. Automatic mode now supplies a fixed seven-tool
+catalog from the runtime on every case. No generated calls are executed.
+
+From a source checkout with Node dependencies installed, start the V7
+provider as described in [local inference](LOCAL-INFERENCE.md). Use a
+dedicated server with exactly one V7 adapter, its saved training template
+and no concurrent clients. Set `endpoint` to its loopback origin, `model`
+to the installed model root and `pid` to the server PID. Use a new private
+output path for each run because the file includes raw responses.
+
+```sh
+umask 077
+python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
+  --base-url "$endpoint/v1" --v7-url "$endpoint/v1" \
+  --base-pid "$pid" --v7-pid "$pid" --lora-control-url "$endpoint" --lora-id 0 \
+  --base-gguf "$model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf" \
+  --adapter-gguf "$model/adapter/ethics-footprint-v7-lora.gguf" \
+  --tool-choice auto --output /tmp/sword-v3-pair.json
+```
+
+The runner checks the reported model and adapter paths, pinned local
+hashes, template and scale readback. It compares request digests for
+each pair. Use the same alias, token caps and decoding in both arms.
+The shared-server peak RSS is cumulative. CPU-only runs leave VRAM unknown.
+
 ## Artifact and model identity
 
 The V7 archive was recovered from the recorded Kaggle kernel output with

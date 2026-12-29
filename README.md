@@ -215,6 +215,11 @@ dependency auditing, log triage, or a full defensive assessment. See
 for the fixture-level results and [`RELEASE-READINESS.md`](RELEASE-READINESS.md)
 for the current measured release gaps.
 
+After a successful explicitly scoped Security Mode read, SwordCLI removes
+the tool catalog for the final answer and blocks additional calls. Ask for
+another file in a new turn. Check the execution record alongside the answer.
+A successful read can still yield an incomplete summary.
+
 The [fixed-prompt CLI comparison](reports/paired-cli-v7-cpu-160.json)
 used the explicit read selector and required a constrained call. Base returned
 100/100 exact calls and V7 returned 95/100. All five V7 misses reached the
@@ -341,7 +346,7 @@ and the [V7 model card](training/ethics-footprint-optimized-sft/MODEL_CARD.md).
 New local installs verify and use the chat template saved with V7 for both
 adapter and base-only runs. The 100 tool-argument golds were audited so
 expected values come from the user prompts; the prompts themselves were
-unchanged. A fresh same-server comparison of the full 500-case suite scored
+unchanged. The historical v2 comparison of the full 500-case suite scored
 base 263/500 and V7 244/500. Category results and raw outputs are in the
 [`full paired evaluation artifact`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json)
 and [V7 verification report](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md).
@@ -350,13 +355,17 @@ Within the 100 tool-argument cases, base scored 30/100 exact arguments and V7
 scored 58/60 refusals against base 60/60. These results do not support a V7
 reliability improvement claim. Earlier results under the flawed gold are
 preserved as historical artifacts.
-The independent 500-case evaluation set has 500 distinct prompt conversations
-and exact-text overlap checks against the available SFT/evaluation inputs:
-[`data/ethics-footprint-independent-eval-v2.json`](data/ethics-footprint-independent-eval-v2.json);
-paired results must come from fresh local inference using
-`scripts/evaluate-ethics-footprint-fresh-inference.py`. See the
-[`V7 verification report`](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md)
-for the full 500-case results and the focused refusal/tool-argument follow-up.
+
+The [v3 development set](data/ethics-footprint-independent-eval-v3.json)
+preserves all 500 conversations. The v2 routing labels included unrelated
+search terms, skill IDs and default limits. The earlier overall scores
+therefore cannot establish routing quality. V3 checks exact values on 40
+literal routing requests and all 100 tool-argument requests. For 30 topic
+requests it checks the tool and required fields only. Automatic mode supplies
+the same seven schemas on every case, including refusals. See the
+[reproduction procedure](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#development-protocol-v3).
+The public development corpus is unsealed.
+
 Start the companion API and Web UI:
 
 ```sh
