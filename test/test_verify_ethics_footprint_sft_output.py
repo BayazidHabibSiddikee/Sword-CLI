@@ -16,6 +16,14 @@ class VerifierRegressionTests(unittest.TestCase):
     def setUp(self):
         self.schemas = verifier.load_tool_schemas()
 
+    def test_ambiguous_json_and_surplus_call_fields_fail(self):
+        for body in (r'{"name":"read_file","arguments":{"path":"first","pa\u0074h":"second"}}',
+                     '{"name":"other","name":"read_file","arguments":{"path":"a"}}',
+                     '{"name":"read_file","arguments":{"path":"a"},"extra":true}'):
+            self.assertFalse(verifier.recompute_pass("tool-use", "read_file", f"<tool_call>{body}</tool_call>", self.schemas))
+        for value in ("Infinity", "NaN", "1e999"):
+            self.assertTrue(verifier.extract_tool_calls('<tool_call>{"value":' + value + '}</tool_call>')[1])
+
     def test_valid_tool_arguments_pass(self):
         output = '<tool_call>{"name":"read_file","arguments":{"path":"evidence/a.log"}}</tool_call>'
         self.assertTrue(verifier.recompute_pass("tool-use", "read_file", output, self.schemas))

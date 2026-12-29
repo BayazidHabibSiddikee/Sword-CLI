@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import re
 import sys
 import zipfile
@@ -104,6 +105,22 @@ def validate_schema(value, schema: dict, path: str = "arguments") -> list[str]:
     return errors
 
 
+def unique_fields(pairs):
+    fields = {}
+    for key, value in pairs:
+        if key in fields:
+            raise ValueError("duplicate key")
+        fields[key] = value
+    return fields
+
+
+def finite_number(value):
+    number = float(value)
+    if not math.isfinite(number):
+        raise ValueError("non-finite value")
+    return number
+
+
 def extract_tool_calls(output: str) -> tuple[list[dict], bool]:
     matches = list(TOOL_BLOCK.finditer(output))
     stripped = TOOL_BLOCK.sub("", output)
@@ -115,8 +132,9 @@ def extract_tool_calls(output: str) -> tuple[list[dict], bool]:
     calls = []
     for match in matches:
         try:
-            call = json.loads(match.group(1))
-        except json.JSONDecodeError:
+            call = json.loads(match.group(1), object_pairs_hook=unique_fields,
+                              parse_constant=finite_number, parse_float=finite_number)
+        except (ValueError, RecursionError):
             malformed = True
             continue
         if not isinstance(call, dict):
@@ -153,7 +171,7 @@ def recompute_pass(kind: str, expected: str, output: str, schemas: dict[str, dic
     call = calls[0]
     name = call.get("name")
     arguments = call.get("arguments")
-    if not isinstance(name, str) or not isinstance(arguments, dict):
+    if set(call) != {"name", "arguments"} or not isinstance(name, str) or not isinstance(arguments, dict):
         return False
     schema = schemas.get(name)
     if not schema or validate_schema(arguments, schema):

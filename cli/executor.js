@@ -71,6 +71,27 @@ export function toolContent(result) {
   return serialized.length > TOOL_OUTPUT_CHARS ? truncateMiddle(serialized, TOOL_OUTPUT_CHARS) : serialized;
 }
 
+// JSON.parse keeps only the last occurrence of a duplicate key. Inspect
+// object keys in the validated source before any tool sees the parsed value.
+function parseArguments(raw) {
+  const parsed = JSON.parse(raw, (_, value) => {
+    if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Non-finite argument');
+    return value;
+  });
+  const objects = [];
+  for (const [token] of raw.matchAll(/"(?:\\.|[^"\\])*"\s*:?|[{}]/g)) {
+    if (token === '{') objects.push(new Set());
+    else if (token === '}') objects.pop();
+    else if (token.endsWith(':')) {
+      const key = JSON.parse(token.slice(0, -1));
+      const keys = objects.at(-1);
+      if (keys.has(key)) throw new Error('Duplicate argument');
+      keys.add(key);
+    }
+  }
+  return parsed;
+}
+
 function normalizeEntry(call, index) {
   const name = call?.function?.name;
   let args = null;
@@ -78,9 +99,10 @@ function normalizeEntry(call, index) {
   try {
     const raw = call?.function?.arguments;
     if (typeof raw !== 'string') throw new Error();
-    args = JSON.parse(raw);
+    args = parseArguments(raw);
     if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error();
   } catch {
+    args = null;
     argsError = 'Malformed JSON arguments: expected an object';
   }
   return { id: call?.id ?? null, index, name, args, argsError, key: callKey(name, args), outcome: null };

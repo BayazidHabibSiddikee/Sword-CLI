@@ -325,3 +325,25 @@ test('runTurn keeps deny-overrides-allow and no checkpoint on a denied mixed tur
     await rm(cwd, { recursive: true, force: true });
   }
 });
+
+test('tool arguments reject duplicate decoded fields and overflowing numbers before dispatch', async () => {
+  const raw = args => ({ id: 'one', function: { name: 'read_file', arguments: args } });
+  const bad = [
+    '{"path":"outside","path":"inside"}',
+    String.raw`{"path":"outside","pa\u0074h":"inside"}`,
+    '{"options":[{"limit":3,"limit":1}]}',
+    '{"nested":{"value":1e999}}',
+  ];
+  let invoked = 0;
+  for (const text of bad) {
+    const calls = [raw(text)];
+    const [entry] = partitionCalls(calls)[0].calls;
+    assert.ok(entry.argsError);
+    assert.equal(entry.args, null);
+    const [outcome] = await runReadonly(calls, { run: async () => { invoked++; return {}; } });
+    assert.equal(outcome.ok, false);
+  }
+  assert.equal(invoked, 0);
+  const good = { a: [{ key: 'a "quoted": {key}' }, { key: 'two' }], key: 'three' };
+  assert.deepEqual(partitionCalls([raw(JSON.stringify(good))])[0].calls[0].args, good);
+});
