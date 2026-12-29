@@ -207,16 +207,16 @@ export function explicitReadRequest(messages, tools) {
 }
 
 export function createRequest(config, tools, signal, onToken) {
-  return async messages => {
+  return async (messages, { answerOnly = false } = {}) => {
     if (JSON.stringify(messages).length > 500000) throw new Error('Context limit reached; start a new session with /clear');
     const stream = typeof onToken === 'function';
     const timeout = providerRequestTimeoutMs(config, { stream });
-    const body = { model: config.model, messages, tools, stream };
+    const body = { model: config.model, messages, stream };
     if (config.maxTokens !== undefined) {
       if (!Number.isSafeInteger(config.maxTokens) || config.maxTokens < 1) throw new Error('Provider maxTokens must be a positive safe integer');
       body.max_tokens = config.maxTokens;
     }
-    Object.assign(body, explicitReadRequest(messages, tools));
+    if (!answerOnly) Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
       headers: {
@@ -417,7 +417,16 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
   };
   for (let step = 0; step < maxSteps; step++) {
     signal?.throwIfAborted();
-    const data = await request(history);
+    const readComplete = readSchema && execution.some(entry =>
+      entry.tool === requiredTool && entry.status === 'succeeded');
+    const answerOnly = Boolean(readComplete && redactSensitiveToolOutputs);
+    // Once the scoped read succeeds, only the answer is in scope. Keep the
+    // typed calls and sanitized evidence, but omit speculative preambles
+    // from this request. The redacted checkpoint remains intact.
+    const input = answerOnly ? history.map((message, index) =>
+      index >= messages.length && message.role === 'assistant' && message.tool_calls?.length
+        ? { ...message, content: null } : message) : history;
+    const data = await request(input, { answerOnly });
     const msg = data?.choices?.[0]?.message;
     if (!msg || msg.role !== 'assistant') throw new Error('Invalid provider response');
     const calls = msg.tool_calls || [];
@@ -455,9 +464,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     // A provider can ignore tool_choice and enum. Check the entire group
     // before dispatch, including batched writes and MCP calls. In Security
     // Mode the requested read exhausts this turn's explicit tool scope.
-    const readComplete = readSchema && execution.some(entry =>
-      entry.tool === requiredTool && entry.status === 'succeeded');
-    if (readComplete && redactSensitiveToolOutputs) {
+    if (answerOnly) {
       for (const [index, call] of calls.entries()) {
         completed.push({ id: call.id, index, name: call.function.name, ok: false, ms: 0,
           result: { error: '[scope] Requested read complete. Additional tools require a new user request.' } });

@@ -95,7 +95,10 @@ async function checkOffline(launcher, phase) {
     ], { ...options, env: { ...offlineEnv, OPENAI_MODEL: 'fixture', OPENAI_API_KEY: 'local',
       OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1` } });
     assert.equal(requests.length, 2);
-    const evidence = JSON.parse(requests[1]).messages.find(m => m.role === 'tool');
+    const followup = JSON.parse(requests[1]);
+    assert.equal('tools' in followup, false);
+    assert.equal('tool_choice' in followup, false);
+    const evidence = followup.messages.find(m => m.role === 'tool');
     assert.equal(evidence?.tool_call_id, 'fixture');
     assert.ok(evidence.content.includes(marker));
     assert.ok(![stdout, stderr, ...requests].some(text => text.includes('INSTALLER_PRIVATE_CANARY')));

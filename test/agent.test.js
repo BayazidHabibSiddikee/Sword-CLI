@@ -421,6 +421,55 @@ test('provider forwards schema-backed explicit read choice but does not force a 
   await assert.rejects(() => invalidRequest([{ role: 'user', content: 'Hello.' }]), /maxTokens must be a positive safe integer/);
 });
 
+test('only completed, explicitly scoped Security Mode reads stop advertising tools', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    let body = '';
+    for await (const part of req) body += part;
+    requests.push(JSON.parse(body));
+    const message = requests.length === 1 ? {
+      content: 'I cannot inspect this file.',
+      tool_calls: [{ id: 'read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } }],
+    } : { content: 'There were 17 events.' };
+    res.setHeader('content-type', 'application/json');
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const tools = filterToolDefinitionsForMode(toolDefinitions, 'security');
+  const request = createRequest({ url: 'http://127.0.0.1:' + server.address().port, model: 'fixture' }, tools);
+  for (const [security, explicit, success] of [[true, true, true], [false, true, true], [true, false, true], [true, true, false]]) {
+    requests.length = 0;
+    const messages = [{ role: 'system', content: 'Preserve this system instruction.' },
+      { role: 'user', content: explicit ? 'Read report.txt and report the event count.' : 'Review our local incident evidence.' }];
+    const result = await runTurn({
+      messages, request, requiredTool: selectExplicitReadTool(messages, tools),
+      redactSensitiveToolOutputs: security,
+      execute: async () => success ? { content: 'event_count=17\npassword=HIDDEN_SAMPLE_VALUE' } : { error: 'missing file' },
+    });
+    assert.equal(requests.length, 2);
+    assert.equal(requests[0].tools.length, explicit ? 1 : tools.length);
+    assert.equal(requests[0].tool_choice, explicit ? 'required' : undefined);
+    const followup = requests[1];
+    assert.deepEqual(followup.messages.slice(0, 2), messages);
+    assert.equal(followup.messages.at(-1).tool_call_id, 'read');
+    assert.equal(followup.messages.at(-2).tool_calls[0].id, 'read');
+    assert.equal('tool_choice' in followup, false);
+    if (security && explicit && success) {
+      assert.equal('tools' in followup, false);
+      assert.equal(followup.messages.at(-2).content, null);
+      assert.match(followup.messages.at(-1).content, /event_count=17/);
+      assert.doesNotMatch(JSON.stringify(followup), /HIDDEN_SAMPLE_VALUE/);
+      assert.equal(result.messages[2].content, 'I cannot inspect this file.', 'preserve the original redacted checkpoint');
+      assert.equal(result.text, 'There were 17 events.');
+    } else {
+      assert.equal(followup.tools.length, tools.length);
+      assert.equal(followup.messages.at(-2).content, 'I cannot inspect this file.');
+    }
+  }
+});
+
 test('explicit read-only tool schemas constrain supplied values and omit unrequested optional arguments', async t => {
   const requests = [];
   const server = createServer(async (req, res) => {

@@ -214,6 +214,11 @@ test('Security Mode stops on provider failure and reports the completed read wit
   });
   assert.equal(result.code, 1, result.stderr);
   assert.equal(requests.length, 2);
+  assert.equal(requests[0].tool_choice, 'required');
+  assert.deepEqual(requests[0].tools.map(tool => tool.function.name), ['read_file']);
+  assert.equal('tools' in requests[1], false);
+  assert.equal('tool_choice' in requests[1], false);
+  assert.equal(requests[1].messages.at(-1).tool_call_id, 'local');
   const output = JSON.parse(result.stdout);
   assert.equal(output.degraded, true);
   assert.equal(output.toolsRan, 1);

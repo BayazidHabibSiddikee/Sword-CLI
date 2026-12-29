@@ -1024,11 +1024,11 @@ async function main() {
   // retried. Retry happens at the REQUEST level only — runTurn already folded the
   // previous tool round into history — so a retried step cannot double-execute tools.
   function resilient(rawRequest) {
-    return messages => withRetry(
+    return (messages, options) => withRetry(
       async () => {
         if (!providerHealth.allow()) throw circuitOpenError();
         try {
-          const response = await rawRequest(messages);
+          const response = await rawRequest(messages, options);
           providerHealth.onSuccess();
           return response;
         } catch (error) {
@@ -1053,13 +1053,14 @@ async function main() {
   // session keep every message; only what travels on the wire is trimmed.
   function budgeted(rawRequest, { report = true } = {}) {
     const request = resilient(rawRequest);
-    return async messages => {
-      const projected = projectRequest({ messages, tools: toolDefs });
-      if (projected.tokens <= contextBudgetTokens) return request(messages);
+    return async (messages, options) => {
+      const tools = options?.answerOnly ? [] : toolDefs;
+      const projected = projectRequest({ messages, tools });
+      if (projected.tokens <= contextBudgetTokens) return request(messages, options);
       // Over budget: degrade in the documented order. This throws only when
       // system + tools + current input alone exceed the budget — the genuinely
       // irreducible case — and that error surfaces instead of a silent over-send.
-      const outcome = degrade({ messages, tools: toolDefs, budgetTokens: contextBudgetTokens });
+      const outcome = degrade({ messages, tools, budgetTokens: contextBudgetTokens });
       // Observable `context_budget` event on stderr (JSON line): budget pressure
       // is a first-class session signal, alongside the human-readable notice.
       const budgetEvent = contextBudgetEvent({ projectedTokens: projected.tokens, budgetTokens: contextBudgetTokens, events: outcome.events });
@@ -1075,7 +1076,7 @@ async function main() {
       // degrade() pinned the system prompt and the current input, so neither is
       // touched here; the notice itself is deliberately not persisted to history.
       const notice = archivedCount > 0 ? `${CONTEXT_NOTICE}${archiveHint(archivedCount)}` : CONTEXT_NOTICE;
-      return request([{ role: 'system', content: notice }, ...outcome.messages]);
+      return request([{ role: 'system', content: notice }, ...outcome.messages], options);
     };
   }
   // G4: a read-only sub-agent spawned by the `task` tool. It shares cwd/grants/
