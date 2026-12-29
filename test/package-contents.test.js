@@ -17,6 +17,8 @@ test('npm package excludes local runtime data and nested installed dependencies'
     const paths = execFileSync('tar', ['-tzf', join(destination, result.filename)], { encoding: 'utf8' })
       .trim().split(/\r?\n/).map(path => path.replaceAll('\\', '/'));
     assert.ok(paths.includes('package/cli/flow.js'));
+    assert.ok(!paths.includes('package/scripts/installer-loopback-only.cjs'));
+    assert.ok(!paths.includes('package/scripts/test-installer-lifecycle.mjs'));
     assert.ok(paths.includes('package/cli/skills/mechatronics-robotics-engineering-suite/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/kali-defensive-toolkit/SKILL.md'));
     assert.ok(paths.includes('package/cli/skills/ethics-footprint/SKILL.md'));

@@ -4,3 +4,5 @@ __pycache__/
 defensive-model-evaluation.mjs
 engineering-independent-benchmark.mjs
 verify-engineering-independent-references.py
+test-installer-lifecycle.mjs
+installer-loopback-only.cjs

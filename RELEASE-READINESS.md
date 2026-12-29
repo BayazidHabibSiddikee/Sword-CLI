@@ -9,6 +9,12 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Installed agent and upgrade verification
+
+Earlier installer runs exercised launcher help and reinstalled the same Git revision. The revised lifecycle test uses a disposable upstream and checks that a fast-forward brings in a new tracked file. The update is synthetic and does not exercise migrations from older releases. Both installs must print launcher usage and run the installed `cli/flow.js` from a separate project. A loopback fixture requests a real Security Mode read and checks the returned event count, suppression of a synthetic password, the execution ledger and the final answer. A Node preload restricts agent TCP connections to the fixture. It is not OS-level isolation. The test does not measure V7 inference or the background service stack. Installation itself requires dependencies.
+
+On Linux, `TMPDIR=/var/tmp npm_config_audit=false node scripts/test-installer-lifecycle.mjs` passed against application revision `0864e27`, including both reads, key and data preservation and uninstall. A separate connection to a different port exited with guard status 79. Local `npm test` passed 669 tests with one skip. The package regression excludes the lifecycle harness and its socket guard. The resulting archive contains 690 files, 1,975,581 compressed bytes and 6,651,937 unpacked bytes with SHA-256 `809a5168403497ee71059c85240909ee3edd94c39f63a72c1273e2de728d144e`. The extracted archive scan returned 18 Gitleaks matches across 10 files.
+
 ## Security Mode follow-up after `b178cc8`
 
 A scripted provider requested another project file after reading the requested incident log. The real executor had existing grants and returned the second file before the fix. Security Mode now blocks all further tool groups for that turn once an explicitly routed read succeeds. This includes mixed batches. A fresh user turn can select another file. This restriction also affects compound requests that match the explicit read selector. Broader reviews without that route still rely on normal permissions and document filtering.

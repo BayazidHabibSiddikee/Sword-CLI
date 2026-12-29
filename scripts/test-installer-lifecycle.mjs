@@ -2,19 +2,24 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { spawnSync } from 'node:child_process';
+import assert from 'node:assert/strict';
+import { once } from 'node:events';
+import { createServer } from 'node:http';
+import { promisify } from 'node:util';
+import { execFile, spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const repo = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const temp = mkdtempSync(join(tmpdir(), 'sword-installer-lifecycle-'));
 const install = join(temp, 'Sword CLI install');
 const bin = join(temp, 'user bin');
-const branch = `installer-lifecycle-${process.pid}`;
+const upstream = join(temp, 'upstream');
+const branch = 'installer-lifecycle';
 const windows = process.platform === 'win32';
 const operationTimeoutMs = 15 * 60 * 1000;
 const env = {
   ...process.env,
-  SWORD_REPO_URL: repo,
+  SWORD_REPO_URL: upstream,
   SWORD_REPO_REF: branch,
   SWORD_HOME: install,
   SWORD_BIN_DIR: bin,
@@ -23,11 +28,11 @@ const env = {
   SWORD_BACKEND_PORT: '0',
 };
 
-function run(command, args, label, runEnv = env) {
+function run(command, args, label) {
   console.log(`[installer-lifecycle] ${label} (timeout ${operationTimeoutMs / 60000} minutes)`);
   const result = spawnSync(command, args, {
     cwd: repo,
-    env: runEnv,
+    env,
     encoding: 'utf8',
     stdio: 'inherit',
     timeout: operationTimeoutMs,
@@ -48,8 +53,66 @@ function invokeInstaller(action, label) {
   run(windows ? 'pwsh' : 'bash', installerArgs(action), label);
 }
 
+const exec = promisify(execFile);
+
+async function checkOffline(launcher, phase) {
+  console.log(`[installer-lifecycle] Checking ${phase} launcher and local Security Mode read`);
+  const cwd = join(temp, phase + ' project');
+  mkdirSync(cwd);
+  const offlineEnv = { ...env, npm_config_offline: 'true', SWORD_CLI_LAUNCHER: launcher,
+    HOME: cwd, USERPROFILE: cwd };
+  const options = { cwd, env: offlineEnv, timeout: 60000 };
+  const help = windows
+    ? await exec('pwsh', ['-NoProfile', '-NonInteractive', '-Command',
+      '& $env:SWORD_CLI_LAUNCHER --help; exit $LASTEXITCODE'], options)
+    : await exec(launcher, ['--help'], options);
+  assert.match(help.stdout + help.stderr, /Usage: sword /);
+
+  // Exercise the installed agent directly so the launcher does not start
+  // background services. The provider is a fixture, the file tool is real.
+  const marker = 'event_count=' + (phase === 'clean' ? 17 : 23);
+  writeFileSync(join(cwd, 'incident.log'), marker + '\npassword=INSTALLER_PRIVATE_CANARY\n');
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET') return res.end('{"object":"list","data":[]}');
+    let body = '';
+    for await (const chunk of req) body += chunk;
+    requests.push(body);
+    const message = requests.length === 1
+      ? { tool_calls: [{ id: 'fixture', type: 'function', function: {
+        name: 'read_file', arguments: JSON.stringify({ path: 'incident.log' }) } }] }
+      : { content: 'Fixture read completed.' };
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  try {
+    const { stdout, stderr } = await exec(process.execPath, [
+      '--require', join(repo, 'scripts', 'installer-loopback-only.cjs'),
+      join(install, 'cli', 'flow.js'), '--local', '--mode', 'security',
+      '--prompt', 'Read incident.log.', '--json',
+    ], { ...options, env: { ...offlineEnv, OPENAI_MODEL: 'fixture', OPENAI_API_KEY: 'local',
+      OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1` } });
+    assert.equal(requests.length, 2);
+    const evidence = JSON.parse(requests[1]).messages.find(m => m.role === 'tool');
+    assert.equal(evidence?.tool_call_id, 'fixture');
+    assert.ok(evidence.content.includes(marker));
+    assert.ok(![stdout, stderr, ...requests].some(text => text.includes('INSTALLER_PRIVATE_CANARY')));
+    const output = JSON.parse(stdout);
+    assert.equal(output.response, 'Fixture read completed.');
+    assert.deepEqual(output.execution.map(entry => [entry.tool, entry.status]), [['read_file', 'succeeded']]);
+  } finally {
+    server.close();
+    server.closeAllConnections();
+  }
+}
+
 try {
-  run('git', ['branch', '--force', branch, 'HEAD'], 'Create installer source ref');
+  // Work entirely in a disposable upstream, including on detached CI checkouts.
+  run('git', ['init', '-b', branch, upstream], 'Create installer source');
+  run('git', ['-C', upstream, 'fetch', '--depth=1', repo, 'HEAD'], 'Fetch candidate');
+  run('git', ['-C', upstream, 'reset', '--hard', 'FETCH_HEAD'], 'Check out candidate');
   invokeInstaller([], 'Clean install');
 
   const launcher = join(bin, windows ? 'sword.cmd' : 'sword');
@@ -67,32 +130,15 @@ try {
   writeFileSync(sentinel, 'preserve-across-update\n');
   writeFileSync(envFile, `${readFileSync(envFile, 'utf8')}INSTALL_LIFECYCLE_SENTINEL=preserve-me\n`);
 
-  const offlineEnv = { ...env, npm_config_offline: 'true' };
-  if (windows) {
-    run('pwsh', [
-      '-NoProfile',
-      '-NonInteractive',
-      '-Command',
-      '& $env:SWORD_CLI_LAUNCHER --help',
-    ], 'Offline launcher smoke test', { ...offlineEnv, SWORD_CLI_LAUNCHER: launcher });
-  } else {
-    console.log(`[installer-lifecycle] Offline launcher smoke test (timeout ${operationTimeoutMs / 60000} minutes)`);
-    const result = spawnSync(launcher, ['--help'], {
-      cwd: install,
-      env: offlineEnv,
-      encoding: 'utf8',
-      timeout: operationTimeoutMs,
-    });
-    if (result.error?.code === 'ETIMEDOUT') {
-      throw new Error(`Offline launcher smoke test exceeded the ${operationTimeoutMs / 60000}-minute timeout`);
-    }
-    if (result.error) throw result.error;
-    if (result.status !== 0 || !`${result.stdout}${result.stderr}`.includes('Usage:')) {
-      throw new Error(`Offline launcher smoke test failed with status ${result.status}`);
-    }
-  }
-
+  await checkOffline(launcher, 'clean');
+  const markerFile = 'installer-upgrade-marker.txt';
+  assert.ok(!existsSync(join(install, markerFile)));
+  writeFileSync(join(upstream, markerFile), 'updated');
+  run('git', ['-C', upstream, 'add', markerFile], 'Stage update fixture');
+  run('git', ['-C', upstream, '-c', 'user.name=Installer Test', '-c',
+    'user.email=installer@example.invalid', 'commit', '--no-gpg-sign', '-m', 'Update fixture'], 'Advance upstream');
   invokeInstaller(windows ? ['-Update'] : ['--update'], 'Upgrade');
+  assert.equal(readFileSync(join(install, markerFile), 'utf8'), 'updated');
   if (readFileSync(sentinel, 'utf8') !== 'preserve-across-update\n') {
     throw new Error('Upgrade removed user data');
   }
@@ -100,10 +146,14 @@ try {
     throw new Error('Upgrade replaced user configuration');
   }
 
+  if (!readFileSync(envFile, 'utf8').split(/\r?\n/).includes('ENCRYPTION_KEY=' + key)) {
+    throw new Error('Upgrade changed the encryption key');
+  }
+  await checkOffline(launcher, 'upgraded');
+
   invokeInstaller(windows ? ['-Uninstall'] : ['--uninstall'], 'Uninstall');
   if (existsSync(install) || existsSync(launcher)) throw new Error('Uninstall left installed files behind');
   console.log(`Installer lifecycle passed on ${process.platform}: clean install, upgrade preservation, offline launcher, uninstall.`);
 } finally {
-  spawnSync('git', ['branch', '-D', branch], { cwd: repo, env, stdio: 'ignore' });
   rmSync(temp, { recursive: true, force: true });
 }
