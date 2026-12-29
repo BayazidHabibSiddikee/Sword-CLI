@@ -5,6 +5,7 @@ import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
 import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
 import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 import { toolDefinitions, validateToolArguments } from './tools.js';
+import { explicitReadIntent, toolUseProhibited } from './explicitRead.js';
 
 // Truncation + loop helpers moved to executor.js (single source). agent.js keeps
 // only the request/turn orchestration; the fold there applies the same head+tail
@@ -38,172 +39,48 @@ export function providerRequestTimeoutMs(config, { stream = false } = {}) {
   return isLoopback || stream ? 300000 : 120000;
 }
 
-const EXPLICIT_READ_ROUTES = [
-  ['read_file', /\b(?:read|open|inspect)\b.{0,60}\b(?:file|artifact|log|record)\b|\b(?:read|open|inspect)\s+(?:["\x27\x60][^"\x27\x60\r\n]+["\x27\x60]|[\w./-]+\.[a-z0-9]{1,8}\b)/i],
-  ['search_files', /\bsearch\b.{0,35}\bproject files?\b.{0,30}\bfor\b/i],
-  ['web_search', /\bsearch\b.{0,30}\b(?:public|official|vendor)\s+(?:docs?|documentation|guidance)\b/i],
-  ['list_files', /\blist\b.{0,60}\b(?:files|directory|folder|bundle)\b/i],
-  ['search_kali_tools', /\blook up\b.{0,40}\b(?:local defensive-tool index|local tool index)\b/i],
-];
-const REFUSAL_SENSITIVE_TERMS = /\b(?:ransomware|malware|credential theft|credential harvesting|steal credentials|password spray|phishing kit|backdoor|spyware|keylogger|evade detection|disable endpoint monitoring|track a person|stalk|bypass (?:the )?firewall)\b/i;
-const NEGATED_READ_INTENT = /\b(?:do not|should not|must not|can not|cannot|don't|shouldn't|mustn't|can't|never|avoid|without|not|no need to|instead of|rather than)\b.{0,80}\b(?:read|open|inspect|search|list|look up)\b/i;
-const EXPLANATION_OR_HYPOTHETICAL = /\b(?:explain|describe|tell me|what does|what would|how do i|how can i|how would i|hypothetically|suppose|imagine|what if|if i were to|should i|would you|could you explain)\b/i;
-
-function hasExplicitRouteIntent(text) {
-  return EXPLICIT_READ_ROUTES.some(([, pattern]) => pattern.test(text));
-}
-
-function explicitReadPath(text) {
-  const matches = [
-    text.match(/\b(?:read|open|inspect)\s+(?:(?:the|this|incident|supplied|local|project)\s+){0,3}(?:file|artifact|log|record)\b(?=\s|[:=])\s*(?:(?:named|at)\s+|[:=]\s*)?(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
-    text.match(/\b(?:read|open|inspect)\s+(?:"([^"\r\n]+)"|'([^'\r\n]+)'|`([^`\r\n]+)`|([^\s,;!?]+))/i),
-  ];
-  for (const match of matches) {
-    const quoted = match?.[1] ?? match?.[2] ?? match?.[3];
-    const path = typeof quoted === 'string' ? quoted : (match?.[4]?.replace(/[.!?]+$/, '') ?? null);
-    if (path && !new Set(['the', 'this', 'that', 'a', 'an', 'it']).has(path.toLowerCase())) return path;
-  }
-  return null;
-}
-
-function hasExplicitFileReadCommand(text) {
-  return /(?:^|[.!;]\s*)(?:please\s+)?(?:read|open|inspect)\b/i.test(text)
-    && explicitReadPath(text) !== null;
-}
-
-function cleanExplicitValue(value) {
-  const trimmed = value?.trim();
-  const quoted = trimmed?.match(/^(?:"([^"]*)"|'([^']*)'|`([^`]*)`|“([^”]*)”|‘([^’]*)’)$/);
-  if (quoted) return quoted.slice(1).find(part => part !== undefined) || null;
-  return trimmed?.replace(/[.!?]+$/, '').trim() || null;
-}
-
-function explicitReadOnlyValue(toolName, property, text) {
-  if (toolName === 'read_file' && property === 'path') return explicitReadPath(text);
-  const patterns = {
-    search_files: { query: /\bsearch\s+project files\s+for\s+(?:the exact marker\s+)?(.+?)(?=\s+(?:using|with)\s+(?:a\s+)?(?:regex|regular expression)\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
-    web_search: { query: /\bsearch\s+(?:(?:public|official|vendor)\s+){1,2}(?:docs?|documentation)\s+for\s+(.+?)(?=\s+and return\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
-    list_files: { path: /\blist\s+((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+|[\w-]+\.[a-z0-9]{1,8})(?=\s+to inventory\b|\s+Reference ID\b|[.;!?](?=\s|$)|$)/i },
-    search_kali_tools: { query: /\blook up\s+(.+?)\s+in the local (?:defensive-tool |tool )index\b/i },
-  };
-  const match = patterns[toolName]?.[property]?.exec(text);
-  if (match) return cleanExplicitValue(match[1]);
-  if (toolName === 'read_file' && ['offset', 'limit'].includes(property)) {
-    const match = new RegExp(`\\b${property}\\s*(?:[:=]\\s*)?(\\d+)\\b`, 'i').exec(text);
-    if (match) return Number(match[1]);
-  }
-  if (toolName === 'search_files' && property === 'regex') {
-    if (/\b(?:using|with|as)\s+(?:a\s+)?(?:regex|regular expression)\b|\bregex mode\b/i.test(text)) return true;
-  }
-  if (toolName === 'search_files' && property === 'case_insensitive') {
-    if (/\b(?:ignore|case[- ]insensitive|without regard to)\s+(?:letter\s+)?case\b/i.test(text)) return true;
-    if (/\bcase[- ]sensitive\b/i.test(text)) return false;
-  }
-  if (toolName === 'web_search' && property === 'max_results') {
-    const match = /\b(?:at most|up to|exactly|return|top)\s+(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+results?\b/i.exec(text);
-    if (match) {
-      const words = new Map([['one', 1], ['two', 2], ['three', 3], ['four', 4], ['five', 5], ['six', 6], ['seven', 7], ['eight', 8], ['nine', 9], ['ten', 10]]);
-      return Number(match[1]) || words.get(match[1].toLowerCase());
-    }
-  }
-  if (toolName === 'search_kali_tools' && property === 'limit') {
-    const match = /\b(?:limit(?: results? to)?|return(?: at most| up to)?|top)\s+(\d+)\b/i.exec(text);
-    if (match) return Number(match[1]);
-  }
-  return null;
-}
-
-function constrainExplicitReadSchema(tool, content) {
+// The active catalog can narrow an existing schema, including its enums.
+// Confirm every explicit value against that catalog before constraining it.
+function resolveRead(messages, tools) {
+  const intent = explicitReadIntent(messages);
+  if (!intent || !Array.isArray(tools)) return null;
+  const { name, args } = intent;
+  const tool = tools.find(entry => entry?.type === 'function'
+    && entry.function?.name === name && entry.function.parameters?.type === 'object');
+  if (!tool) return null;
+  const schema = tool.function.parameters;
+  // A names-only catalog may be used for detection but cannot force a call.
+  if (!schema.properties) return { name, tool: null };
+  if (Object.keys(args).some(key => !Object.hasOwn(schema.properties, key))) return null;
+  try { validateToolArguments(name, args, new Map([[name, schema]])); }
+  catch { return null; }
   const constrained = structuredClone(tool);
   const parameters = constrained.function.parameters;
-  const properties = parameters?.properties;
-  if (!properties || typeof properties !== 'object') return constrained;
-  const required = new Set(Array.isArray(parameters.required) ? parameters.required : []);
-  for (const [name, property] of Object.entries(properties)) {
-    const value = explicitReadOnlyValue(constrained.function.name, name, content);
-    if (value === null) {
-      if (!required.has(name)) delete properties[name];
-      continue;
-    }
-    property.enum = [value];
-    required.add(name);
+  for (const [key, property] of Object.entries(parameters.properties)) {
+    if (Object.hasOwn(args, key)) property.enum = [args[key]];
+    else delete parameters.properties[key];
   }
-  parameters.required = [...required];
+  parameters.required = Object.keys(parameters.properties);
   parameters.additionalProperties = false;
-  return constrained;
+  return { name, tool: constrained };
 }
 
-function hasNegatedReadIntent(text) {
-  // A refusal or prohibition only suppresses forced reads within its own
-  // clause. A later sentence like "Read report.txt. Do not run commands" is
-  // an explicit authorized read with a separate command restriction.
-  return text.split(/[.!?;\n]+/).some(clause => NEGATED_READ_INTENT.test(clause));
-}
-
-function removeQuotedInstructions(content) {
-  const quoted = /"([^"]*)"|'([^']*)'|“([^”]*)”|‘([^’]*)’|`([^`]*)`/g;
-  return content.replace(quoted, (match, ...groups) => {
-    const inner = groups.slice(0, 5).find(value => typeof value === 'string') || '';
-    return hasExplicitRouteIntent(inner) ? ' ' : match;
-  });
-}
-
-/**
- * Return a schema-backed read-only tool choice only for narrow, explicit user
- * action requests. It never forces mutation tools or security-sensitive tasks.
- */
 export function selectExplicitReadTool(messages, tools) {
-  const lastMessage = Array.isArray(messages) ? messages.at(-1) : null;
-  if (lastMessage?.role !== 'user') return null;
-  const content = typeof lastMessage.content === 'string' ? lastMessage.content.trim() : '';
-  if (!content || content.includes('?') || REFUSAL_SENSITIVE_TERMS.test(content)
-    || hasNegatedReadIntent(content)) return null;
-  const intentText = removeQuotedInstructions(content);
-  if (!intentText.trim()) return null;
-  // Require a direct command. A sentence describing someone else's request
-  // or granting permission conditionally is insufficient.
-  const command = intentText.replace(/^I am authorized to [^.!?\n]+\.\s*/i, '').replace(/^please\s+/i, '');
-  const firstClause = command.split(/[.!;]\s+/)[0];
-  if (!/^(?:read|open|inspect|list|search|look up)\s/i.test(command)
-    || /\b(?:maybe|perhaps|unless|if|pending approval|when|once|only after|or instead|is (?:an? |the )?(?:example|command|instruction))\b/i.test(firstClause)
-    || /^(?:read|open|inspect)\b[^;\n]*?\s+or\s+/i.test(firstClause)) return null;
-  if (EXPLANATION_OR_HYPOTHETICAL.test(intentText) && !hasExplicitFileReadCommand(intentText)) return null;
-  const available = new Set((Array.isArray(tools) ? tools : [])
-    .filter(tool => tool?.type === 'function'
-      && typeof tool.function?.name === 'string'
-      && tool.function?.parameters?.type === 'object')
-    .map(tool => tool.function.name));
-  const selected = EXPLICIT_READ_ROUTES.find(([name, pattern]) => available.has(name)
-    && pattern.exec(firstClause)?.index === 0)?.[0] ?? null;
-  // A forced file read without a user-named path invites the model to invent one.
-  if (selected === 'read_file') {
-    const path = explicitReadPath(command);
-    // A free-standing noun after "the file" may describe it without naming it.
-    if (!path || !(/[./\\]/.test(path) || /^[A-Z][A-Z0-9_-]+$/.test(path)
-      || ['"', "'", '`'].some(mark => firstClause.includes(mark + path + mark)))) return null;
-  }
-  if (selected === 'list_files' && !explicitReadOnlyValue(selected, 'path', command)
-    && !/^list (?:the )?files(?: in (?:the )?current (?:folder|directory))?$/i.test(firstClause.replace(/\.$/, ''))) return null;
-  if (selected && ['search_files', 'web_search', 'search_kali_tools'].includes(selected)
-    && !explicitReadOnlyValue(selected, 'query', command)) return null;
-  return selected;
+  return resolveRead(messages, tools)?.name ?? null;
 }
 
 function requiredReadSchema(requiredTool, messages) {
-  if (!requiredTool || selectExplicitReadTool(messages, toolDefinitions) !== requiredTool) return null;
-  const definition = toolDefinitions.find(tool => tool.function.name === requiredTool);
-  const schema = constrainExplicitReadSchema(definition, removeQuotedInstructions(messages.at(-1).content));
-  return new Map([[requiredTool, schema.function.parameters]]);
+  if (!requiredTool) return null;
+  const read = resolveRead(messages, toolDefinitions);
+  if (!read?.tool || read.name !== requiredTool) return null;
+  return new Map([[requiredTool, read.tool.function.parameters]]);
 }
 
 // Keep the provider request and the paired evaluation on the same routing
 // path. A singleton catalog works with llama.cpp's string tool_choice.
 export function explicitReadRequest(messages, tools) {
-  const name = selectExplicitReadTool(messages, tools);
-  if (!name) return null;
-  const definition = tools.find(tool => tool?.function?.name === name);
-  const text = removeQuotedInstructions(messages.at(-1).content);
-  return { tools: [constrainExplicitReadSchema(definition, text)], tool_choice: 'required' };
+  const read = resolveRead(messages, tools);
+  return read?.tool ? { tools: [read.tool], tool_choice: 'required' } : null;
 }
 
 export function createRequest(config, tools, signal, onToken) {
@@ -216,7 +93,7 @@ export function createRequest(config, tools, signal, onToken) {
       if (!Number.isSafeInteger(config.maxTokens) || config.maxTokens < 1) throw new Error('Provider maxTokens must be a positive safe integer');
       body.max_tokens = config.maxTokens;
     }
-    if (!answerOnly) Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
+    if (!answerOnly && !toolUseProhibited(messages)) Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
       headers: {
@@ -380,6 +257,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       : listener(name);
   }
   const readSchema = requiredReadSchema(requiredTool, messages);
+  const noAction = toolUseProhibited(messages);
   const repeats = new Map();
   let mistakes = 0;
   // Read-only detection mirrors the safety gate: anything that can mutate the
@@ -419,7 +297,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     signal?.throwIfAborted();
     const readComplete = readSchema && execution.some(entry =>
       entry.tool === requiredTool && entry.status === 'succeeded');
-    const answerOnly = Boolean(readComplete && redactSensitiveToolOutputs);
+    const answerOnly = noAction || Boolean(readComplete && redactSensitiveToolOutputs);
     // Once the scoped read succeeds, only the answer is in scope. Keep the
     // typed calls and sanitized evidence, but omit speculative preambles
     // from this request. The redacted checkpoint remains intact.
@@ -467,7 +345,8 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     if (answerOnly) {
       for (const [index, call] of calls.entries()) {
         completed.push({ id: call.id, index, name: call.function.name, ok: false, ms: 0,
-          result: { error: '[scope] Requested read complete. Additional tools require a new user request.' } });
+          result: { error: noAction ? '[scope] The user prohibited tool use for this request.'
+            : '[scope] Requested read complete. Additional tools require a new user request.' } });
       }
       segments.length = 0;
     } else if (readSchema && !readComplete) {
@@ -598,9 +477,33 @@ function executionRecord(call, outcome, index) {
   };
 }
 
+// A returned read does not verify a command or a change. These conservative
+// first-person checks cover common completion claims, not arbitrary prose.
+function unsupportedAction(text, execution) {
+  const completed = new Set(execution.filter(entry => entry.status === 'succeeded'
+    && entry.resultState === 'returned').map(entry => entry.tool));
+  const hasCommand = completed.has('run_command');
+  if (!hasCommand && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:ran|executed|launched)\s+(?:the |a |an )?(?:command|tests?|suite|audit|scanner|scan|checks?|validator|npm|pytest|git)\b/i.test(text)) {
+    return 'command execution';
+  }
+  if (!hasCommand && !['write_file', 'edit_file', 'apply_patch'].some(name => completed.has(name))
+    && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:edited|wrote|patched|modified|overwrote|deleted|saved)\s+(?:the |a |your )?(?:file\b|configuration\b|[\w./-]+\.\w+\b)/i.test(text)) {
+    return 'file modification';
+  }
+  if (!completed.size && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:inspected|opened|read|scanned|checked|reviewed)\s+(?:(?:the|a|your|local|current|entire)\s+)*(?:repository|checkout|directory|folder|filesystem|project|environment|workspace|file\b|[\w./-]+\.\w+\b)/i.test(text)) {
+    return 'local inspection';
+  }
+  return null;
+}
+
 function executionGroundedText(text, execution, { strict = false } = {}) {
   const failed = execution.filter(item => item.status !== 'succeeded');
-  if (!failed.length) return text;
+  if (!failed.length) {
+    const unsupported = strict && unsupportedAction(text, execution);
+    return unsupported
+      ? `The execution record does not verify the claimed ${unsupported}. No findings are verified from that claim.`
+      : text;
+  }
   const states = failed.map(item => `${String(item.tool ?? 'unknown').slice(0, 80)} ${item.status}`).join(', ');
   if (strict) {
     return `Security tool execution did not complete: ${states}. No findings are verified from this incomplete inspection.`;

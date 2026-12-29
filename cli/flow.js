@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { join, resolve, dirname, basename } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import chalk from 'chalk';
-import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool, countExecutedToolCalls } from './agent.js';
+import { providerConfig, createRequest, runTurn, loadSession, saveSession, stripThinking, selectExplicitReadTool, explicitReadRequest, countExecutedToolCalls } from './agent.js';
 import { attemptFallback, fallbackNotice } from './providerFallback.js';
 import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 import { createTools, toolDefinitions, filterToolDefinitionsForMode } from './tools.js';
@@ -1054,7 +1054,7 @@ async function main() {
   function budgeted(rawRequest, { report = true } = {}) {
     const request = resilient(rawRequest);
     return async (messages, options) => {
-      const tools = options?.answerOnly ? [] : toolDefs;
+      const tools = options?.answerOnly ? [] : (explicitReadRequest(messages, toolDefs)?.tools ?? toolDefs);
       const projected = projectRequest({ messages, tools });
       if (projected.tokens <= contextBudgetTokens) return request(messages, options);
       // Over budget: degrade in the documented order. This throws only when

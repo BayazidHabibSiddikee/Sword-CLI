@@ -113,7 +113,8 @@ test('local requests include relevant engineering skills despite a crowded index
   assert.match(sentSystem, /mechatronics-robotics-engineering-suite/);
 });
 
-test('local inference provider completes a mocked read_file tool round trip', async t => {
+for (const security of [false, true]) test('local inference provider completes a mocked read_file tool round trip'
+  + (security ? ' in Security Mode with a small context budget' : ''), async t => {
   const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const cwd = await mkdtemp(join(tmpdir(), 'flow-local-provider-'));
@@ -148,10 +149,10 @@ test('local inference provider completes a mocked read_file tool round trip', as
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  const child = spawn(process.execPath, [CLI, '--local', '--prompt', 'Read fixture.txt and summarize it.', '--json'], {
+  const child = spawn(process.execPath, [CLI, '--local', ...(security ? ['--mode', 'security'] : []), '--prompt', 'Read fixture.txt and summarize it.', '--json'], {
     cwd,
     env: { ...process.env, HOME: cwd, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
-      OPENAI_API_KEY: '', OPENAI_MODEL: 'ethics-footprint-v7' },
+      OPENAI_API_KEY: '', OPENAI_MODEL: 'ethics-footprint-v7', SWORD_BUDGET_TOKENS: security ? '4096' : '' },
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', data => { stdout += data; });

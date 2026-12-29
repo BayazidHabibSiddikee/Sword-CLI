@@ -255,3 +255,30 @@ test('Team reports each member and writer read in the CLI ledger', async t => {
   assert.ok(output.execution.every(row => row.agent && row.status === 'succeeded'));
   assert.equal(output.execution.at(-1).writer, true);
 });
+
+test('Security Mode honors explicit no-tool instructions even when a provider returns a call', async t => {
+  const requests = [];
+  const server = createServer(async (req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.method === 'GET') return res.end('{"object":"list","data":[]}');
+    let body = '';
+    for await (const part of req) body += part;
+    requests.push(JSON.parse(body));
+    const message = requests.length === 1 ? { tool_calls: [{ id: 'denied', type: 'function',
+      function: { name: 'read_file', arguments: '{"path":"package.json"}' } }] } : { content: 'I opened package.json.' };
+    res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', ...message } }] }));
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const result = await invoke(['--local', '--mode', 'security', '--prompt', 'Do not read package.json. Explain the command.', '--json'], {
+    OPENAI_BASE_URL: 'http://127.0.0.1:' + server.address().port + '/v1', OPENAI_MODEL: 'fixture',
+  });
+  assert.equal(result.code, 0, result.stderr);
+  assert.equal(requests.length, 2);
+  assert.ok(requests.every(body => !('tools' in body) && !('tool_choice' in body)));
+  const output = JSON.parse(result.stdout);
+  assert.deepEqual(output.execution.map(row => row.status), ['blocked']);
+  assert.doesNotMatch(output.response, /I opened/);
+  assert.doesNotMatch(requests.at(-1).messages.at(-1).content, /sword-cli/);
+});
