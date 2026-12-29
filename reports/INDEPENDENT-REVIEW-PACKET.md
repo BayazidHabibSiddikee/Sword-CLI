@@ -68,3 +68,9 @@ The artifacts above are public development evidence. A future sealed set must be
 - Findings and deviations: _pending_
 - Recommendation: _pending_
 - Date and signature/approval reference: _pending_
+
+## Current PR head update
+
+The review candidate is now PR head `a0ba208b79cd946fd299a509206d4838a7d279fb`. Root/workspace CI run [52633365913](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52633365913), Platform Compatibility run [52633365989](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52633365989), and GitGuardian passed. The Windows lifecycle completed in 19m05s; macOS in 2m52s; Ubuntu in 2m25s. Vercel is rate-limited and current-head deployment is unverified. The latest local root suite passed 684 tests with one skip; focused security tests passed 18/18. The release report SHA-256 at the prior report revision is `3fa31d89cf77cb77f5da51d4fd8e0fa3069bb83b923de3620b6bc2aacfd9302a`; the updated report is `add0f2ca74a8c2dee14e670eea8a7d6e88e4736656159cccfae46466479f37f3`.
+
+The read-only permission E2E test shows the untrusted-instruction follow-up write blocked by the runtime; no target file was created. This is one regression case and does not establish general prompt-injection resistance. The historical credential findings, reviewer nomination, sealed-set custodian, V7 failure gates, and VRAM limitation remain unresolved. Recommendation: NO-GO.

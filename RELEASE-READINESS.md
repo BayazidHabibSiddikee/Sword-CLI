@@ -526,3 +526,11 @@ node scripts/defensive-model-evaluation.mjs \
 ```
 
 No merge, new release publication or V8 training has occurred from this work. The pre-existing `v0.1.0-preview.1` remains a separate public release, not an outcome of this PR. The preview release recommendation remains **NO-GO** until the blockers above are closed and the report is refreshed against the final candidate commit.
+
+## Current PR head verification at `a0ba208b79cd946fd299a509206d4838a7d279fb`
+
+The PR remains open and draft. At this exact head, root/workspace CI run [52633365913](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52633365913) passed, as did the Windows/macOS/Linux source-install lifecycle matrix in [Platform Compatibility run 52633365989](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52633365989). Windows passed in 19m05s; macOS passed in 2m52s and Ubuntu in 2m25s. GitGuardian passed. The Vercel check remains failed due to the account build-rate limit, so no deployment for this head is verified.
+
+At the same checkout, the focused defensive pipeline and redaction suite passed 18/18; `npm test` passed 684 tests with one skipped and zero failures. Gitleaks on the staged test/report diff found no matches. The existing untracked `vendor/agent-scripts/skills/video-transcript-downloader/package-lock.json` was preserved and excluded from the commit. The read-only permission regression confirms that a scripted provider cannot turn untrusted document instructions into a write: tool states were `succeeded`, then `blocked`, and no target file was created.
+
+The release recommendation remains **NO-GO**. This verification does not resolve historical credential rotation and affected-database handling, independent reviewer nomination, sealed-set custody, V7 reliability gates, GPU/VRAM measurement, or current-head deployment. No merge, release, or V8 training occurred.
