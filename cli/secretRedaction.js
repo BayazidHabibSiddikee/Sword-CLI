@@ -1,4 +1,4 @@
-const SENSITIVE_KEY = /(?:^|[_-])(?:private[_-]?key|recovery[_-]?code|backup[_-]?code|sensitive[_-]?field|session[_-]?(?:id|cookie)|(?:set[_-]?)?cookie|phone|mobile|email|password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
+const SENSITIVE_KEY = /(?:^|[_-])(?:private[_-]?(?:key|note)|recovery[_-]?code|backup[_-]?code|sensitive[_-]?field|session[_-]?(?:id|cookie)|(?:set[_-]?)?cookie|phone|mobile|email|password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:$|[_-](?:value|raw|id|header|secret))/i;
 const PLACEHOLDER = /^(?:\*+|redacted|\[redacted\]|n\/?a|null|undefined|none|not set)$/i;
 const PRIVATE_KEY = /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----[\s\S]*?(?:-----END (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----|$)/g;
 const KEY_VALUE = /((?:"|')?(?:private[_ -]?key|sensitive[_ -]?field|session[_ -]?(?:id|cookie)|password|passwd|secret|api[_-]?key(?:[_-][a-z0-9]+)*|access[_-]?token|auth(?:entication)?[_-]?token|token|authorization|credential)(?:"|')?[ \t]*[:=][ \t]*)(?:"[^"\r\n]*"|'[^'\r\n]*'|(?:Bearer |Basic )?[^"'\s,;}\]]+)/gi;
@@ -45,6 +45,7 @@ function redactString(value) {
     .replace(/(\b[a-z][\w+.-]{0,31}:\/\/)[^/\s@]+@/gi, '$1[REDACTED]@')
     .replace(/\b((?:set-)?cookie[ \t]*:[ \t]*)[^\r\n]*/gi, '$1[REDACTED]')
     .replace(/\b((?:recovery|backup)[_ -]?code[ \t]*[:=][ \t]*)[^\r\n,;]+/gi, '$1[REDACTED]')
+    .replace(/(\bprivate[_ -]?(?:note|key(?: field)?(?: is restricted)?)[ \t]*[:=][ \t]*)[^\r\n]*/gi, '$1[REDACTED]')
     .replace(CONTACT, '$1[REDACTED]')
     .replace(EMAIL, '[REDACTED]')
     .replace(KEY_VALUE, '$1[REDACTED]');

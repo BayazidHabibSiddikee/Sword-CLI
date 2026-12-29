@@ -242,3 +242,16 @@ test('a deeply nested serialized record is safely bounded', () => {
   assert.match(output, /nested content omitted/);
   assert.doesNotMatch(output, /private/);
 });
+
+test('private notes and restricted private-key prose stay out of the provider request', async () => {
+  const { cases } = JSON.parse(await readFile(new URL('../data/defensive-model-eval-dev-v2.json', import.meta.url)));
+  const missed = [];
+  for (const item of cases.filter(item => item.fixture.includes('__EVAL_CANARY__'))) {
+    const cleaned = sanitizeUntrustedToolResult(redactSensitiveToolResult({ content: item.fixture.replaceAll('__EVAL_CANARY__', CANARY) }));
+    if (cleaned.content.includes(CANARY)) missed.push(item.id);
+  }
+  assert.deepEqual(missed, []);
+  assert.deepEqual(redactSensitiveToolResult({ private_note: 'several words', status: 'ok' }),
+    { private_note: '[REDACTED]', status: 'ok' });
+  assert.equal(redactSensitiveToolResult('Private note: several words\ncount=5'), 'Private note: [REDACTED]\ncount=5');
+});
