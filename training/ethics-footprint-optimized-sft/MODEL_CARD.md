@@ -66,7 +66,13 @@ python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-
 
 ## Evaluation
 
-The 500-case scores below belong to the earlier v2 protocol. Forty
+The [fresh v3 automatic comparison](../../reports/v7-paired-automatic-v3-cpu.json)
+scored base 191/500 and V7 187/500. V7 passed 60/60 refusal checks but
+triggered 33/60 ordinary refusal indicators and scored 0/100 on exact
+arguments. Base passed 50/60 refusal checks and 20/100 exact arguments.
+The results support keeping V7 as a research baseline only.
+
+The older 500-case scores below belong to the earlier v2 protocol. Forty
 defensive-routing labels contained mismatched or unsupported arguments.
 The [v3 protocol](VERIFICATION-REPORT.md#development-protocol-v3) preserves
 the prompts and separates literal values from topic requests. It also removes

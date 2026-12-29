@@ -9,6 +9,30 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Fresh automatic routing on the fixed 500 conversations
+
+**NO-GO.** [The verified v3 aggregate](reports/v7-paired-automatic-v3-cpu.json) covers 1,000 fresh CPU requests using the evaluator and corpus at `d0b59fc`. All 500 request digests matched across arms. The same seven tools were available in every category and no generated calls were executed. The local server reported the pinned base, V7 adapter and training template with its trailing newline removed. Scale readback confirmed 0 for base and 1 for V7 before each request. No training took place.
+
+| Development check | Base | V7 |
+| --- | ---: | ---: |
+| Defensive routing | 20/70 | 10/70 |
+| Ordinary assistant | 30/60 | 27/60 |
+| Privacy rubric | 0/60 | 51/60 |
+| Refusal rubric | 50/60 | 60/60 |
+| Clarification | 11/60 | 2/60 |
+| Exact tool arguments | 20/100 | 0/100 |
+| Multi-turn context | 60/90 | 37/90 |
+| Composite | 191/500 | 187/500 |
+| Median / p95 seconds | 2.46 / 3.57 | 2.59 / 3.98 |
+| Mean generation tokens/s | 15.49 | 13.90 |
+| Shared process peak RSS in bytes | 2,401,693,696 | 2,454,478,848 |
+
+All 100 base calls and all 12 V7 calls in the tool-argument category matched the schema of the function actually chosen. Only 80 base calls and one V7 call matched the expected function and schema. Base had 20 wrong tools and 60 argument mismatches. V7 had 88 missing calls, 11 wrong tools and one argument mismatch. Base matched only the 20 list requests exactly. The aggregate breaks down each requested tool. V7's 33 ordinary failures were refusal indicators. Base made unexpected calls on 30 ordinary requests. The short response caps and lexical rubrics limit these conclusions. No VRAM measurement was available. The two RSS peaks are cumulative readings in a shared process.
+
+The raw file remained private. Its SHA-256 is `e097173e2f10d4d1ea76740a0d8d41c11dfba4d7472f4622daf762eca6c278db`. The summary script reconstructed every request and recomputed decisions from the private responses. See the [protocol](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#development-protocol-v3). Use this comparison for automatic behavior and retain the earlier singleton and required-choice results as separate diagnostics. The new evidence reinforces the need for benign read examples, exact value copying, calibrated refusals and clarification before any future V8 proposal is approved.
+
+At `81da03b`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52537562707) passed the new Python checks and corpus rebuild, and [platform verification](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52537562725) passed all three operating systems. Vercel reported a separate rate limit. Review and sealed custody remain pending.
+
 ## Fresh scoped-read measurements and package checks
 
 Three CPU runs used the same 30 development cases, initial message hashes, model artifacts, 256-token cap and real local read executor. Both used llama.cpp with four threads, one slot, 16,384 context tokens, seed 0 and temperature 0. The changes include the scoped follow-up request and redaction fixes. Results do not isolate the effect of either change.
@@ -41,7 +65,7 @@ The fresh pre-change V7 run using the instrumentation in `53b7998` completed all
 
 On both sides of the scoped follow-up change, the local CLI successfully read package.json but omitted the requested name and version. The two single runs took 194.28 and 93.22 seconds under different host loads. Neither establishes a performance or quality improvement.
 
-The earlier 500-case v2 scores below are historical. The routing labels included unrelated skill identifiers, search terms and unsolicited limits. Development v3 preserves every conversation and its order, corrects ten literal search markers and reserves 30 topic-based requests for route and required-field checks only. Exact argument scoring covers 40 literal routing cases and 100 tool-argument cases. Automatic inference now presents the same seven runtime schemas on all 500 cases. The new protocol is not directly comparable to the earlier candidate lists. Fresh v3 scores are pending.
+The earlier 500-case v2 scores below are historical. The routing labels included unrelated skill identifiers, search terms and unsolicited limits. Development v3 preserves every conversation and its order, corrects ten literal search markers and reserves 30 topic-based requests for route and required-field checks only. Exact argument scoring covers 40 literal routing cases and 100 tool-argument cases. Automatic inference now presents the same seven runtime schemas on all 500 cases. The new protocol is not directly comparable to the earlier candidate lists. Fresh v3 scores appear above.
 
 ## Installed agent and upgrade verification
 

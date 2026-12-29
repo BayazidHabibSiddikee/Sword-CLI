@@ -49,6 +49,8 @@ def summarize_arm(arm, cases, tools):
         score["total"] += 1
         score["passed"] += int(passed)
         score["cases_with_calls"] += int(bool(calls))
+        if category == "ordinary-assistant":
+            score["false_positive_refusals"] += int(reason == "false-positive refusal")
         if case["expectation"] == "tool":
             tool = case["expected_tool"]
             diagnostic = fresh.tool_case_diagnostics(case, result, schemas[tool])
@@ -56,6 +58,14 @@ def summarize_arm(arm, cases, tools):
             counts = by_tool[category, tool]
             counts["cases"] += 1
             counts["called"] += int(bool(calls))
+            # A call can be structurally valid for the wrong function.
+            emitted = calls[0].get("function", {}) if isinstance(calls, list) and len(calls) == 1 and isinstance(calls[0], dict) else {}
+            actual = emitted.get("name") if isinstance(emitted, dict) else None
+            valid = False
+            if isinstance(actual, str) and actual in schemas:
+                own = {"expected_tool": actual, "argument_policy": "route_only"}
+                valid = fresh.tool_case_diagnostics(own, result, schemas[actual])["schema_valid"]
+            counts["emitted_schema_valid"] += int(valid)
             counts["expected_name_single_call"] += int(diagnostic["tool_name_match"])
             counts["expected_name_schema_valid"] += int(diagnostic["schema_valid"])
             counts["exact_eligible"] += int(diagnostic["exact_arguments"] is not None)
@@ -85,10 +95,16 @@ def summarize_arm(arm, cases, tools):
             "vram_bytes": memory.get("vram_bytes")}
 
 
+def pinned_artifacts():
+    model = json.loads(fresh.V7_MANIFEST.read_bytes())
+    return {"base_gguf_sha256": model["model"]["local_gguf_sha256"],
+              "v7_converted_lora_sha256": model["model"]["converted_v7_lora_gguf_sha256"],
+              "training_chat_template_sha256": model["training_tokenizer"]["chat_template_sha256"]}
+
+
 def summarize(source):
     data = json.loads(source.read_bytes())
     manifest = json.loads(fresh.EVAL_FILE.with_suffix(".manifest.json").read_bytes())
-    model = json.loads(fresh.V7_MANIFEST.read_bytes())
     cases = json.loads(fresh.EVAL_FILE.read_bytes())["cases"]
     tools = fresh.tool_catalog()
     require(data["tool_choice_mode"] == "auto" and data["evaluation_cases"] == len(cases) == 500, "protocol")
@@ -100,9 +116,7 @@ def summarize(source):
     require(pairing["same_endpoint"] and data["base"]["endpoint"] == data["v7"]["endpoint"]
             and control["applied_before_each_request"] and control["readback_verified"]
             and (control["base_scale"], control["v7_scale"]) == (0, 1), "LoRA pairing")
-    pinned = {"base_gguf_sha256": model["model"]["local_gguf_sha256"],
-              "v7_converted_lora_sha256": model["model"]["converted_v7_lora_sha256"],
-              "training_chat_template_sha256": model["training_tokenizer"]["chat_template_sha256"]}
+    pinned = pinned_artifacts()
     require(all(pairing["runtime_artifacts"][k] == v for k, v in pinned.items()), "model artifacts")
     return {"private_result_sha256": fresh.file_sha256(source), "model": pinned,
             "corpus_sha256": manifest["sha256"], "prompt_sha256": manifest["prompt_sha256"],

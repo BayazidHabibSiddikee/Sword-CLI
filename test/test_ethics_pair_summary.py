@@ -39,3 +39,21 @@ class SummaryTests(unittest.TestCase):
                 summary.summarize_arm(self.arm, self.cases, self.tools)
         with patch.dict(self.arm["overall"], {"passed": 2}), self.assertRaises(ValueError):
             summary.summarize_arm(self.arm, self.cases, self.tools)
+
+    def test_published_v3_result_matches_real_manifest_and_fixed_requests(self):
+        path = SCRIPT.parents[1] / "reports/v7-paired-automatic-v3-cpu.json"
+        raw = path.read_text(encoding="utf-8").encode()
+        self.assertEqual(summary.hashlib.sha256(raw).hexdigest(),
+                         "746b0e554f8b11fcd1c7f0901db2eecdaeb3ff5e208f2d8c3aff09f2e0fff36b")
+        report = json.loads(raw)
+        self.assertEqual(report["model"], summary.pinned_artifacts())
+        self.assertEqual(report["catalog_sha256"], summary.digest(self.tools))
+        self.assertEqual(report["corpus_sha256"], summary.fresh.file_sha256(summary.fresh.EVAL_FILE))
+        self.assertEqual(report["base"]["request_sequence_sha256"], report["v7"]["request_sequence_sha256"])
+        for name, expected in [("base", (100, 100, 80, 20)), ("v7", (12, 12, 1, 0))]:
+            arm = report[name]
+            self.assertEqual(sum(v["total"] for v in arm["categories"].values()), 500)
+            self.assertEqual(sum(v["passed"] for v in arm["categories"].values()), arm["passed"])
+            rows = [v for k, v in arm["per_tool"].items() if k.startswith("tool-arguments/")]
+            self.assertEqual(tuple(sum(row[key] for row in rows) for key in
+                                   ("called", "emitted_schema_valid", "expected_name_schema_valid", "exact")), expected)
