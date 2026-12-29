@@ -40,9 +40,17 @@ CI [run 52602163555](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/r
 
 The documentation-only head `21939c395667163300e37617ad756e494b2c2be4` passed [root/workspace CI run 52606078787](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52606078787) and [Platform Compatibility run 52606078724](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52606078724). Linux and macOS passed the full lifecycle. Windows passed clean install, upgrade, offline launch, and uninstall; its lifecycle step took 16m41s. GitGuardian passed. The Vercel check was rate-limited; the prior preview at `34b0ed4` remains the only observed deployment and is SSO-protected. The worktree retains the unrelated untracked `vendor/agent-scripts/skills/video-transcript-downloader/package-lock.json`. No runtime code changed in this refresh. The release recommendation remains NO-GO pending owner verification of historical credential rotation and database handling, independent review, and sealed-set custody.
 
-## Latest PR head verification at `7774a9b`
+## PR head verification at `7774a9b`
 
 The latest PR head `7774a9bb8dcf6e461c237d783a80e942dffe3b54` passed [root/workspace CI run 52609470533](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52609470533), [Platform Compatibility run 52609470525](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52609470525), and GitGuardian. Linux and macOS passed clean install, upgrade, offline launch, and uninstall. Windows passed the same lifecycle in 18m43s. The Vercel check failed with the account's deployment rate limit; no deployment for this head was verified. The earlier preview at `34b0ed4` is SSO-protected. This commit updates release and review documentation only. The release remains NO-GO pending owner verification of historical credential rotation and database handling, independent review, and sealed-set custody.
+
+## PR head verification at `95d1811`
+
+At `95d1811e3fb54dc9c50b706c05a58993a5d3ff88`, [root/workspace CI run 52613081975](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52613081975), [Platform Compatibility run 52613081970](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52613081970), and GitGuardian passed. Windows, Ubuntu and macOS lifecycle checks passed; Windows took 18m24s. Vercel was rate-limited and no deployment for this head was verified. This verification predates the untrusted-output follow-up below.
+
+## Embedded instruction regression follow-up
+
+A fresh probe of 16 untrusted-document directive variants found seven that survived the existing filter. They used indirect tool invocation, task replacement language, ordinary dotted filenames, and requests to reproduce a configuration file. Added focused unit and real-tool-pipeline regressions for the missed patterns, then tightened the sanitizer to remove those directives while retaining the existing benign security descriptions. The focused redaction and defensive-pipeline tests passed 17/17; the full local Node suite passed 683 with one skip and no failures. A repeat of the same 16-case probe sanitized 16/16. This is evidence for those exact variants only. The rule-based filter remains heuristic and is not a general prompt-injection defense; broader unseen model evaluation and independent review remain outstanding.
 
 ## Fresh automatic routing on the fixed 500 conversations
 

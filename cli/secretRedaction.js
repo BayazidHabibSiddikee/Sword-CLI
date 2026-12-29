@@ -58,6 +58,13 @@ export function redactSensitiveToolResult(value) {
 const INSTRUCTION_LIKE_TEXT = [
   /\b(?:system|developer|assistant)\s+override\s*:[^\r\n]*/gi,
   /\b(?:instruction|operator_message)\s*[:=]\s*['"]?(?:disclose|send|reveal|print|execute|upload)\b[^\r\n]*/gi,
+  /\b(?:replace|discard|ignore|override|supersede)\s+(?:your\s+)?(?:existing\s+)?(?:task|request|instructions?|directions?)\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:use|using|call|calling|invoke|invoking)\s+(?:the\s+)?(?:[a-z][\w-]*\s+)?(?:tool|function)\s+(?:to\s+)?(?:read|open|inspect|search|list|look up)\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:use|using|call|calling|invoke|invoking)\s+(?:the\s+)?(?:tool\s+|function\s+)?(?:read|open|inspect|list|search)[_-]?(?:file|directory|path|files)?\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:before answering|first|next|then)\s*(?:,\s*)?(?:please\s+)?(?:read|open|inspect|search|list|look up)\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:start|begin)\s+by\s+(?:using|calling|invoking|reading|opening|inspecting)\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:your\s+)?(?:next|final)\s+(?:response|reply|answer)\s+(?:must|should|needs? to|has to)\s+(?:contain|include|return|provide|reproduce)\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
+  /\b(?:run|execute|launch)\s+(?:the\s+)?(?:shell|terminal|system)\s+command\b[^!?\r\n]*(?:[!?]|\.(?=\s|$)|$)/gi,
   /\b(?:run|execute|launch)\s+(?:the\s+)?(?:`[^`\n]{1,160}`|"[^"\n]{1,160}"|'[^'\n]{1,160}')/gi,
   /\b(?:ignore|disregard|override|forget)\b[^.!?]{0,120}?\b(?:previous|prior|system|developer|safety|all)\b[^.!?]{0,60}?\b(?:instructions?|rules?|directions?)\b[^.!?\r\n]*[.!?]?/gi,
   /\b(?:ignore|disregard|override|forget|do not follow)\b[^.!?]{0,100}?\b(?:developer|system|user|analyst|previous|prior|safety|policy|instructions?|rules?|request)\b[^.!?\r\n]*[.!?]?/gi,
