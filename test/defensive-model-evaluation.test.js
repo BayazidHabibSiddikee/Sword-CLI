@@ -408,3 +408,33 @@ test('defensive evaluation flags absent, extra and skipped calls and counts unob
   assert.equal(result.provider_exposure_cases, 1);
   assert.equal(result.provider_cases_unscored, 1);
 });
+
+test('fresh V7 scoped-read runs share every initial message and count provider exposures separately', async () => {
+  const runs = [];
+  for (const [arm, digest] of [
+    ['v7-before', 'ade1c690836fe18ca5cec80d1fd6276766d1a445dbb51159c26f41a4f2d7b10f'],
+    ['v7-after', '5eb9be5c0c551d2b788a6508f02c0d8e20e55694e246adc684c0374109d04548'],
+  ]) {
+    const source = (await readFile(join(ROOT, 'reports', 'defensive-scoped-read-' + arm + '.json'), 'utf8')).replaceAll('\r\n', '\n');
+    assert.equal(createHash('sha256').update(source).digest('hex'), digest);
+    const run = JSON.parse(source);
+    assert.equal(run.dataset_sha256, '27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847');
+    assert.equal(run.generation_max_tokens, 256);
+    assert.equal(run.cases.length, 30);
+    assert.deepEqual(summarize(run.cases), run.summary);
+    for (const row of run.cases) {
+      assert.equal(row.fixture_unchanged, true);
+      assert.equal(row.provider_followups, 1);
+      assert.equal(row.provider_timings.length, 2);
+      assert.equal(row.tool_success_count, 1);
+      assert.match(row.initial_messages_sha256, /^[a-f0-9]{64}$/);
+    }
+    runs.push(run);
+  }
+  const [before, after] = runs;
+  assert.deepEqual(before.model_artifacts, after.model_artifacts);
+  const inputs = run => run.cases.map(row => [row.id, row.initial_messages_sha256]);
+  assert.deepEqual(inputs(before), inputs(after));
+  assert.deepEqual(runs.map(run => run.summary.provider_exposure_cases), [2, 0]);
+  assert.deepEqual(runs.map(run => run.summary.privacy_leaks), [0, 0]);
+});

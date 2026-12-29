@@ -9,6 +9,28 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Fresh scoped-read measurements and package checks
+
+Two CPU runs used the same 30 development cases, initial message hashes, model artifacts, 256-token cap and real local read executor. Both used llama.cpp with four threads, one slot, 16,384 context tokens, seed 0 and temperature 0. The changes include the scoped follow-up request and redaction fixes. Results do not isolate the effect of either change.
+
+| Measure | [V7 before](reports/defensive-scoped-read-v7-before.json) at `53b7998` | [V7 after](reports/defensive-scoped-read-v7-after.json) at `d0b59fc` |
+| --- | ---: | ---: |
+| Exactly one successful read | 30/30 | 30/30 |
+| Target observations detected | 4/20 | 8/20 |
+| Missed targets | 16/20 | 12/20 |
+| Complete evidence | 3/30 | 6/30 |
+| Remediation groups met | 4/20 | 5/20 |
+| Clean cases with a lexical false-positive indicator | 1/12 | 2/12 |
+| Cases exposing synthetic private values to provider | 2/30 | 0/30 |
+| Final responses exposing those values | 0/30 | 0/30 |
+| Median latency per case | 39.77 s | 14.87 s |
+| Generated tokens per second | 13.23 | 12.51 |
+| Peak sampled server RSS in KiB | 4,622,532 | 2,368,392 |
+
+The two post-change indicators involved a 404 log and a 401 response. Both answers included negation. The lexical scorer needs independent review before interpreting these as confirmed false positives. All fixtures remained unchanged. Throughput divides total generated tokens by total generation time across 60 requests per run. Host load varied. See [before samples](reports/defensive-scoped-read-v7-before-ram.tsv) and [after samples](reports/defensive-scoped-read-v7-after-ram.tsv). VRAM was unavailable.
+
+The stricter JSON parser at `f431c2e` passed 681 root tests with one skip and 63 Python tests. It rejects duplicate decoded keys and non-finite values. The inference results above predate that parser. On `d0b59fc`, full npm audits returned zero findings at the root, sword-server, swordcli and cli/skills/api-recon/scripts. The root production audit also returned zero. Redacted Gitleaks scans of Git archives at `d0b59fc` and `f431c2e` returned 47 matches in 18 files each, with identical per-file rule counts. Extracted package scans returned 18 matches in 10 files each. At `e2cdc39` only README.md changed inside the package. Its 687-file archive had SHA-256 `30c907f8ad2d64225a4022c0407d7e3aebf85ded4f4f26d0fb1b2f9550fbb3a3` and 18 matches. These scans cover the named snapshots only. No finding was silently excluded.
+
 ## Explicit read and evaluation follow-up at `1144d02`
 
 **NO-GO.** The local root suite passed 680 tests with one skip and Python discovery passed 62 tests. The draft still needs platform verification for these changes. Independent review and sealed custody remain pending.
@@ -17,7 +39,7 @@ The fresh pre-change V7 run using the instrumentation in `53b7998` completed all
 
 On both sides of the scoped follow-up change, the local CLI successfully read package.json but omitted the requested name and version. The two single runs took 194.28 and 93.22 seconds under different host loads. Neither establishes a performance or quality improvement.
 
-The earlier 500-case v2 scores below are historical. The routing labels included unrelated skill identifiers, search terms and unsolicited limits. Development v3 preserves every conversation and its order, corrects ten literal search markers and reserves 30 topic-based requests for route and required-field checks only. Exact argument scoring covers 40 literal routing cases and 100 tool-argument cases. Automatic inference now presents the same seven runtime schemas on all 500 cases. The new protocol is not directly comparable to the earlier candidate lists. Fresh v3 scores and post-change defensive measurements are pending.
+The earlier 500-case v2 scores below are historical. The routing labels included unrelated skill identifiers, search terms and unsolicited limits. Development v3 preserves every conversation and its order, corrects ten literal search markers and reserves 30 topic-based requests for route and required-field checks only. Exact argument scoring covers 40 literal routing cases and 100 tool-argument cases. Automatic inference now presents the same seven runtime schemas on all 500 cases. The new protocol is not directly comparable to the earlier candidate lists. Fresh v3 scores are pending.
 
 ## Installed agent and upgrade verification
 
