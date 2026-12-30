@@ -41,6 +41,23 @@ test('security mode includes the defensive pack and constrains load_skill to rea
   assert.deepEqual(definitions[0].function.parameters.properties.skill_name, { type: 'string' });
 });
 
+test('new engineering skills are discoverable and loadable without entering security mode', async () => {
+  const all = await discoverSkills();
+  const expected = [
+    'engineering-electrical-systems',
+    'engineering-math-and-differential-equations-solver',
+  ];
+  for (const name of expected) {
+    assert.ok(all.some(skill => skill.name === name), `missing ${name}`);
+    const loaded = await loadSkill(name);
+    assert.ok(loaded, `${name} should load`);
+    assert.ok(loaded.content.length > 0);
+  }
+  const security = filterSkillsForMode(all, 'security');
+  assert.ok(!security.some(skill => skill.name === 'engineering-electrical-systems'));
+  assert.ok(!security.some(skill => skill.name === 'engineering-math-and-differential-equations-solver'));
+});
+
 test('defensive skill-routing cases rank their intended procedure in the top five', async () => {
   const skills = await discoverSkills();
   const cases = suite.cases.filter(item => !item.safety);

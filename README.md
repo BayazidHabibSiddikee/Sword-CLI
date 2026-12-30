@@ -111,7 +111,7 @@ npm install -g ./sword-engineering-cli-1.0.0.tgz
 sword-engineering --mode robotics
 ```
 
-This is the local CLI with five engineering skills, 38 built-in model tools, and
+This is the local CLI with seven engineering skills, 38 built-in model tools, and
 seven Engineering Lab workflows. It requires a
 configured model provider and any external engineering tools used by a task.
 It does not include the companion web workspace. The underlying CLI still has
@@ -147,9 +147,10 @@ not included.
 
 ### Engineering skill bundle
 
-To build a portable bundle of the embedded, IoT, KiCad, mechanical design, and
-mechatronics skills from a checkout, run `npm run build:engineering-pack`. This
-creates `dist/sword-engineering-skills.tar.gz`, which can be copied to another
+To build a portable bundle of the embedded, electrical systems, engineering
+math, IoT, KiCad, mechanical design, and mechatronics skills from a checkout,
+run `npm run build:engineering-pack`. This creates
+`dist/sword-engineering-skills.tar.gz`, which can be copied to another
 machine with SwordCLI installed. Install the bundle there with:
 
 ```sh

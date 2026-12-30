@@ -171,3 +171,9 @@ data. A matching-count SFT export is present in this repository, but the
 training-time hash was not captured and source-library rights must be reviewed
 independently. The adapter hashes identify the V7 files; they do not grant
 rights to any source data.
+
+Runtime skill guidance is versioned separately from the V7 adapter. The
+electrical-systems and engineering-math skills in the engineering package were
+added after V7 and are not part of its SFT corpus. They can change the prompt
+context when selected, so future model comparisons must pin the skill files and
+runtime template as well as the adapter. No training was run for these additions.
