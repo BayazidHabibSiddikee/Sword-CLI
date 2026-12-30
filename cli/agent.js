@@ -500,6 +500,11 @@ function executionRecord(call, outcome, index) {
 function unsupportedAction(text, execution) {
   const completed = new Set(execution.filter(entry => entry.status === 'succeeded'
     && entry.resultState === 'returned').map(entry => entry.tool));
+  const wholeProjectScope = /\b(?:entire|whole|full|complete)\s+(?:repository|repo|checkout|project|workspace|directory|folder|filesystem|codebase)\b|\b(?:repository|repo|checkout|project|workspace|directory|folder|filesystem|codebase)\b.{0,32}\b(?:entire|whole|full)\b/i.test(text);
+  const affirmativeInspectionClaim = /\b(?:i|we)\s+(?:(?:have|has)\s+)?(?:(?:successfully|completely|fully)\s+)?(?:inspected|reviewed|scanned|checked|audited|verified|completed|covered)\b/i.test(text);
+  const deniesInspectionClaim = /\b(?:i|we)\s+(?:do\s+not|don't|did\s+not|didn't|have\s+not|haven't|has\s+not|hasn't|cannot|can't|could\s+not|couldn't|never)\b.{0,80}\b(?:inspect|review|scan|check|audit|verify|complete|cover|claim|confirm|say|state)\w*\b/i.test(text);
+  const claimsWholeProjectInspection = wholeProjectScope && affirmativeInspectionClaim && !deniesInspectionClaim;
+  if (claimsWholeProjectInspection) return 'repository-wide inspection';
   const hasCommand = completed.has('run_command');
   if (!hasCommand && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:ran|executed|launched)\s+(?:the |a |an )?(?:command|tests?|suite|audit|scanner|scan|checks?|validator|npm|pytest|git)\b/i.test(text)) {
     return 'command execution';
@@ -508,7 +513,7 @@ function unsupportedAction(text, execution) {
     && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:edited|wrote|patched|modified|overwrote|deleted|saved)\s+(?:the |a |your )?(?:file\b|configuration\b|[\w./-]+\.\w+\b)/i.test(text)) {
     return 'file modification';
   }
-  if (!completed.size && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:inspected|opened|read|scanned|checked|reviewed)\s+(?:(?:the|a|your|local|current|entire)\s+)*(?:repository|checkout|directory|folder|filesystem|project|environment|workspace|file\b|[\w./-]+\.\w+\b)/i.test(text)) {
+  if (!completed.size && !deniesInspectionClaim && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:inspected|opened|read|scanned|checked|reviewed)\s+(?:(?:the|a|your|local|current|entire)\s+)*(?:repository|checkout|directory|folder|filesystem|project|environment|workspace|file\b|[\w./-]+\.\w+\b)/i.test(text)) {
     return 'local inspection';
   }
   return null;

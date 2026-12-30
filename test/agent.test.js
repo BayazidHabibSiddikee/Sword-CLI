@@ -239,6 +239,43 @@ test('runTurn leaves ordinary and ambiguous text-only responses unchanged withou
   assert.deepEqual(result.execution, []);
 });
 
+test('Security Mode does not treat one successful file read as proof of repository-wide inspection', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    redactSensitiveToolOutputs: true,
+    request: async () => requests++ === 0
+      ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'single-read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' },
+      }] } }] }
+      : { choices: [{ message: { role: 'assistant', content: 'I inspected the entire repository successfully. Everything is clean.' } }] },
+    execute: async () => ({ path: 'report.txt', content: 'event_count=2', lines: 1 }),
+  });
+  assert.match(result.text, /execution record does not verify.*repository-wide inspection/i);
+  assert.match(result.text, /No findings are verified/i);
+  assert.doesNotMatch(result.text, /inspected the entire repository successfully|Everything is clean/i);
+  assert.deepEqual(result.execution.map(item => ({ tool: item.tool, status: item.status })), [
+    { tool: 'read_file', status: 'succeeded' },
+  ]);
+});
+
+test('repository-wide completion guard preserves explanatory and explicitly negative statements', async () => {
+  for (const text of [
+    'To inspect the entire repository, list files and review the relevant sources.',
+    'I have not inspected the entire repository.',
+    'I cannot confirm that I inspected the entire repository.',
+  ]) {
+    const result = await runTurn({
+      messages: [{ role: 'user', content: 'Explain repository inspection.' }],
+      redactSensitiveToolOutputs: true,
+      request: async () => ({ choices: [{ message: { role: 'assistant', content: text } }] }),
+      execute: async () => ({}),
+    });
+    assert.equal(result.text, text);
+    assert.deepEqual(result.execution, []);
+  }
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();
