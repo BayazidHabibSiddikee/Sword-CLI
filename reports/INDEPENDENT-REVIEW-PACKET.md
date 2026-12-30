@@ -53,7 +53,6 @@ V7 remains the baseline. There is no sealed dataset and no sealed-set evaluation
 5. Review the 500-case prompt/gold corrections and the overlap audit against the recorded training export. The public development corpus must not be described as sealed, and exact non-overlap must not be overstated as semantic disjointness.
 6. Re-run the cited tests and record any failures, disagreements, or unsupported conclusions. Keep the review independent of the original evaluator author.
 7. Determine whether the historical proxy credential or source-database encryption key was active, verify revocation/rotation and any affected database re-encryption, and assess whether repository-history remediation is required. Do not infer safety from the later code fixes or the absence of GitHub secret-scanning alerts.
-7. Determine whether the historical proxy credential or source-database encryption key was active, verify revocation/rotation and any affected database re-encryption, and assess whether repository-history remediation is required. Do not infer safety from the later code fixes or the absence of GitHub secret-scanning alerts.
 
 ## Sealed evaluation custody plan
 
