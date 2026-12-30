@@ -23,7 +23,7 @@
 | Guarded server timings | [24 requests](defensive-privacy-eval-v7-cpu-dev-v1-timings.tsv) | `6ec0c767d876ca1d1ee08eef184efa78087fa8b91cd5de99aa5c9dbdf1a0d985` | CPU phase timings from the dedicated local server. |
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
-| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `930f7b562740084d1dbef0f7991c88f6eb1e767553db4991fee44c96908d1e4e` | Fresh local and remote checks at the current PR head, V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `bb9e366138080be0fecb5c21fad0128c269bccdaff38e44aab1ed7498765e3bd` | Fresh local and remote checks at the current PR head, V7, engineering, defensive, installer, audit, packaging, historical credential findings, untrusted-instruction regression evidence, and release-gate evidence. Recommendation is NO-GO. |
 
 ## Current branch verification
 
