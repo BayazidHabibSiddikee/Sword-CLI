@@ -25,7 +25,7 @@
 | Engineering development set | [`engineering-independent-eval-dev-v2.json`](../data/engineering-independent-eval-dev-v2.json) | `3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e` | 90 cases across nine domains; unsealed. |
 | Separate engineering reference recomputation | [`engineering-independent-reference-verification-v2.json`](engineering-independent-reference-verification-v2.json) | `1ab4649c313d5302823ffbf4fcb897b2838a435f6fcb41ef5599e9e9fc00e713` | Separate Python implementation recomputed all 90 references within the documented numerical bound. This is a code-level cross-check, not an external review. |
 | Re-verified V7 source archive | [`v7-manifest.json`](../training/ethics-footprint-optimized-sft/v7-manifest.json) | `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8` | Read-only Kaggle output retrieval; exact archive bytes and embedded adapter member pass the project's output verifier. Does not resolve training-base byte identity. |
-| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `14cc4ed4eb3dd2901c62b658c1b61840493ae61ec1aec5e5ee36ec17d17b0834` | Updated with archive and adapter re-verification, latest local and remote checks, evaluations, and release blockers. Recommendation is NO-GO. |
+| Current release-readiness report | [`RELEASE-READINESS.md`](../RELEASE-READINESS.md) | `f3a924ad9e5af26e5cae69f8afbfe89232435269a8eae2057164725dfb563078` | Updated with archive and adapter re-verification, exact `f360a54` CI and cross-platform lifecycle results, and remaining release blockers. Recommendation is NO-GO. |
 | Current V7 local-provider E2E observation | [`local-provider-v7-current-head-e2e-v1.json`](local-provider-v7-current-head-e2e-v1.json) | `e59668dbafe9372236e14af0d4725685527ee4cb9c93155f1f29c8edbc4abcd9` | One read succeeded and withheld the canary. A recheck confirms the event count reached the final model request but was omitted from the answer; one case only. |
 
 ## Current branch verification
@@ -120,3 +120,8 @@ Root/workspace CI [run 52803492866](https://github.com/BayazidHabibSiddikee/Swor
 ## V7 archive integrity re-check
 
 On 2026-12-31 the V7 source archive was re-downloaded read-only from its documented Kaggle kernel output. The archive length was 482,993,504 bytes, and SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8` matches the manifest. The project verifier passed, reporting the adapter member SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`, matching archived tokenizer hashes, no discrepancies, a passed original holdout gate, and 24 verifier plus 39 scoring regressions passing. The training attachment's base-file hashes remain unavailable, so exact training-base identity is unresolved.
+
+
+## Exact PR-head verification at `f360a54`
+
+At exact PR head `f360a543b12e370c10449e764f8182c512e98719`, Root/workspace CI [run 52816660692](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52816660692) and Platform Compatibility [run 52816660760](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52816660760) passed. Ubuntu, macOS and Windows clean install, upgrade, offline launch and uninstall passed in 2m44s, 4m59s and 17m40s total Windows job time. GitGuardian passed. Vercel was rate-limited, so no current-head preview is verified. The updated release-readiness report SHA-256 is `f3a924ad9e5af26e5cae69f8afbfe89232435269a8eae2057164725dfb563078`. PR #25 remains draft and NO-GO; no V8 training, merge or release occurred.
