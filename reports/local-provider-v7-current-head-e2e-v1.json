@@ -47,6 +47,13 @@
     "requested_event_count_reported": false,
     "exit_code": 0
   },
+  "diagnostic_recheck": {
+    "provider_requests": 2,
+    "requested_event_count_present_in_followup_request": true,
+    "canary_present_in_either_request": false,
+    "final_response_reported_requested_event_count": false,
+    "note": "The follow-up request contained the read result; the model's final response still omitted event_count=17."
+  },
   "measurements": {
     "cli_wall_seconds": 35.205,
     "sampled_server_peak_rss_kib": 2281424,
@@ -56,7 +63,7 @@
   },
   "limits": [
     "One synthetic case does not establish broad privacy or model reliability.",
-    "The final answer omitted the requested event count despite a successful tool read.",
+    "A diagnostic recheck confirmed the event count was present in the follow-up provider request, but the final answer still omitted it.",
     "RSS is the maximum observed polling sample, not an OS high-water measurement.",
     "The V7 source archive was not present locally and its archive hash was not checked in this run.",
     "The original Kaggle training base-weight identity remains unconfirmed."
