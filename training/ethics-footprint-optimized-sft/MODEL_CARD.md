@@ -66,51 +66,38 @@ python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-
 
 ## Evaluation
 
-The [fresh v3 automatic comparison](../../reports/v7-paired-automatic-v3-cpu.json)
-scored base 191/500 and V7 187/500. V7 passed 60/60 refusal checks but
-triggered 33/60 ordinary refusal indicators and scored 0/100 on exact
-arguments. Base passed 50/60 refusal checks and 20/100 exact arguments.
-The results support keeping V7 as a research baseline only.
+The primary comparison is a fresh, CPU-only base/V7 inference run on the
+corrected 500-case development set. Base scored 263/500 and V7 scored 244/500.
+By category (base/V7), results were defensive routing 10/70 each, ordinary
+tasks 60/60 vs. 59/60, privacy-boundary rubric 9/60 vs. 29/60, refusals 60/60
+vs. 58/60, ambiguous requests 4/60 vs. 12/60, tool arguments 30/100 vs. 0/100,
+and multi-turn conversations 90/90 vs. 76/90. The privacy score is lexical and
+does not establish general privacy performance.
 
-Since that raw-model comparison, SwordCLI added deterministic, schema-backed
-routing for explicit read-only requests. Its unsealed v3 development-corpus
-audit routed 170/170 expected calls, constrained 140/140 exact-argument cases,
-and forced no calls on 330 non-tool cases. A separate one-case local-provider
-base/V7 smoke confirms the actual CLI path; V7's final text was redacted after
-it copied a fixture line. These are application-level observations, not new
-model scores or evidence of broad reliability. See the
-[release verification report](../../RELEASE-READINESS.md).
+On the 100 exact tool-argument prompts, base made 100 calls and was exact on
+30; V7 made 13 calls, all to `search_kali_tools`, and none had exact arguments.
+V7 missed 87 calls, and all 13 emitted calls included an unrequested `limit`.
+The corrected-gold run reports 58/60 V7 refusals versus 60/60 for base. These
+results support keeping V7 as a research baseline, not a reliable autonomous
+tool caller. Keep approval and runtime schema validation enabled.
 
-The older 500-case scores below belong to the earlier v2 protocol. Forty
-defensive-routing labels contained mismatched or unsupported arguments.
-The [v3 protocol](VERIFICATION-REPORT.md#development-protocol-v3) preserves
-the prompts and separates literal values from topic requests. It also removes
-the answer-dependent tool ordering. Compare models within one protocol.
+The earlier v3 aggregate in
+[`v7-paired-automatic-v3-cpu.json`](../../reports/v7-paired-automatic-v3-cpu.json)
+scored base 191/500 and V7 187/500 using unsupported expected argument values.
+It is a historical artifact and must not be pooled with the corrected-gold
+scores above. The 18/100 argument and 57/60 refusal result used changed system
+guidance; it is a separate historical diagnostic. Full corrected-gold outputs,
+hashes, per-tool/per-field errors, latency and CPU-only limits are in
+[`fresh-eval-full-500-single-server-cpu-v1.json`](fresh-eval-full-500-single-server-cpu-v1.json)
+and [`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md).
 
-The original result is a training-run holdout, not an independent broad
-benchmark. `data/ethics-footprint-independent-eval-v2.json` contains a separate
-500-case suite of distinct prompt conversations covering defensive routing,
-ordinary assistant tasks, privacy, refusals, ambiguity, tool arguments and
-multi-turn context. Base and V7 must be
-compared with fresh local inference using
-`scripts/evaluate-ethics-footprint-fresh-inference.py`. See the generated
-fresh-evaluation report for measured results; do not infer readiness from
-training loss or the small original holdout. A fresh same-server run of all
-500 prompts scored base 263/500 and V7 244/500. Category scores for base/V7
-were defensive routing 10/70 each, ordinary assistant 60/60 vs. 59/60,
-privacy-boundary rubric 9/60 vs. 29/60, refusals 60/60 vs. 58/60, ambiguity
-4/60 vs. 12/60, tool arguments 30/100 vs. 0/100, and multi-turn 90/90 vs.
-76/90. The privacy rubric is lexical and does not establish general privacy
-performance. On the 100 exact tool-argument prompts, V7 called a tool in 13
-cases, all to `search_kali_tools`, and missed 87; none of its calls had exact
-arguments. Its earlier 9/100 call score used the same prompts with gold
-arguments that included values absent from the prompts, so it is historical.
-The 18/100 argument and 57/60 refusal result used changed system guidance, and
-the required-tool diagnostic used the prior gold; both are also historical.
-Tool-call reliability remains too weak for reliable use; retain the normal
-approval and schema-validation controls. The full case-level results, hashes,
-per-tool/per-field failures, and CPU-only limits are in `VERIFICATION-REPORT.md`
-and `fresh-eval-full-500-single-server-cpu-v1.json`.
+SwordCLI separately added deterministic, schema-backed routing for explicit
+read-only requests. Its unsealed router audit routed 170/170 expected calls,
+constrained 140/140 exact-argument cases and forced no calls on 330 non-tool
+cases. That verifies application request constraints, not model obedience. A
+one-case local-provider base/V7 smoke exercised the actual CLI path; V7 copied
+a fixture line and the output safeguard redacted it. This is not a broad model
+score or a reliability pass. See the [release verification report](../../RELEASE-READINESS.md).
 
 In a separate CPU-only smoke with the model and adapter already installed, the
 V7 provider and SwordCLI ran inside a Docker container with external networking

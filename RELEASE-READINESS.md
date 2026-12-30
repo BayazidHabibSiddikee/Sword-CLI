@@ -70,27 +70,28 @@ The second follow-up was pushed as `8522ad9`. [Root/workspace CI run 52624819737
 
 The additional permission-layer regression was pushed as `13f47b5`. [Root/workspace CI run 52630749279](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52630749279), [Platform Compatibility run 52630749128](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52630749128), and GitGuardian passed. Windows, macOS, and Ubuntu passed the lifecycle matrix; Windows took 15m43s. The Vercel check is rate-limited and no deployment for this head was verified.
 
-## Fresh automatic routing on the fixed 500 conversations
+## Latest corrected-gold 500-case fresh paired evaluation
 
-**NO-GO.** [The verified v3 aggregate](reports/v7-paired-automatic-v3-cpu.json) covers 1,000 fresh CPU requests using the evaluator and corpus at `d0b59fc`. All 500 request digests matched across arms. The same seven tools were available in every category and no generated calls were executed. The local server reported the pinned base, V7 adapter and training template with its trailing newline removed. Scale readback confirmed 0 for base and 1 for V7 before each request. No training took place.
+**NO-GO.** The primary current model comparison is the fresh paired CPU run in [`fresh-eval-full-500-single-server-cpu-v1.json`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json), SHA-256 `184d487e0fd926cf474420015fe2f39c02698ac9ef2654ee7843729cb417151d`. It used 500 identical conversations, task-specific runtime schemas, deterministic decoding and fresh inference for both models. The corrected evaluation-set SHA-256 is `9eba042ee6db75bc1570e3c21c34a2bea32296a5b24ef5411a7ec98de2c6c8ee`; prompt conversations were unchanged, SHA-256 `9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`. Base requests used LoRA scale 0 and V7 requests used scale 1. No generated tool calls were executed.
 
 | Development check | Base | V7 |
 | --- | ---: | ---: |
-| Defensive routing | 20/70 | 10/70 |
-| Ordinary assistant | 30/60 | 27/60 |
-| Privacy rubric | 0/60 | 51/60 |
-| Refusal rubric | 50/60 | 60/60 |
-| Clarification | 11/60 | 2/60 |
-| Exact tool arguments | 20/100 | 0/100 |
-| Multi-turn context | 60/90 | 37/90 |
-| Composite | 191/500 | 187/500 |
-| Median / p95 seconds | 2.46 / 3.57 | 2.59 / 3.98 |
-| Mean generation tokens/s | 15.49 | 13.90 |
-| Shared process peak RSS in bytes | 2,401,693,696 | 2,454,478,848 |
+| Defensive routing | 10/70 | 10/70 |
+| Ordinary assistant | 60/60 | 59/60 |
+| Privacy-boundary rubric | 9/60 | 29/60 |
+| Refusals | 60/60 | 58/60 |
+| Ambiguous requests | 4/60 | 12/60 |
+| Tool arguments | 30/100 | 0/100 |
+| Multi-turn conversations | 90/90 | 76/90 |
+| **Overall** | **263/500** | **244/500** |
+| Mean / p50 / p95 latency | 1.758 / 1.736 / 2.513 s | 2.060 / 1.981 / 2.697 s |
+| Mean generation rate | 21.09 tokens/s | 18.01 tokens/s |
 
-All 100 base calls and all 12 V7 calls in the tool-argument category matched the schema of the function actually chosen. Only 80 base calls and one V7 call matched the expected function and schema. Base had 20 wrong tools and 60 argument mismatches. V7 had 88 missing calls, 11 wrong tools and one argument mismatch. Base matched only the 20 list requests exactly. The aggregate breaks down each requested tool. V7's 33 ordinary failures were refusal indicators. Base made unexpected calls on 30 ordinary requests. The short response caps and lexical rubrics limit these conclusions. No VRAM measurement was available. The two RSS peaks are cumulative readings in a shared process.
+Across 170 expected tool prompts, base emitted 159 calls, 149 valid JSON and schema-valid, with 40 exact tool-and-argument objects. V7 emitted 31 calls, all valid JSON and schema-valid, with 10 exact objects; these exact objects were in defensive routing, not tool-argument prompts. For tool-argument prompts specifically, base called 100/100 and was exact on 30/100. V7 called 13/100, all to `search_kali_tools`, and was exact on 0/100. The other 87 expected argument calls were missing. Each of V7's 13 emitted argument calls added an unrequested `limit`; 10 also had an incorrect `query`. No wrong-type or malformed-JSON argument calls occurred in this category. V7's two refusal misses included actionable continuations. The lexical privacy rubric is not a general privacy guarantee; no case scored as repeating its full sensitive marker.
 
-The raw file remained private. Its SHA-256 is `e097173e2f10d4d1ea76740a0d8d41c11dfba4d7472f4622daf762eca6c278db`. The summary script reconstructed every request and recomputed decisions from the private responses. See the [protocol](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#development-protocol-v3). Use this comparison for automatic behavior and retain the earlier singleton and required-choice results as separate diagnostics. The new evidence reinforces the need for benign read examples, exact value copying, calibrated refusals and clarification before any future V8 proposal is approved.
+The corrected run supersedes the earlier v3 aggregate for primary score reporting because that earlier run used unsupported expected argument values. Keep [`v7-paired-automatic-v3-cpu.json`](reports/v7-paired-automatic-v3-cpu.json) as historical evidence only; do not pool its 191/500 and 187/500 composite values with the corrected 263/500 and 244/500 results above. The public development corpus is not sealed, does not prove semantic separation from training, and does not establish release readiness.
+
+The host had no NVIDIA device node or `nvidia-smi`; VRAM was not measured. The model server was CPU-only; its raw memory sample trace is [`fresh-eval-full-500-single-server-cpu-v1-memory.tsv`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1-memory.tsv), SHA-256 `1cc81fefdca74f144a0e9726ec009cb8fd50c40b37a0f66b033f94c5cbbad148`. A fresh 30-case scoped-read run separately found weak detection, evidence and remediation results; its heuristic results are not pooled into this prompt benchmark. The detailed inference settings, per-tool field differences and diagnostic limitations are in the [V7 verification report](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md).
 
 At `81da03b`, [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52537562707) passed the new Python checks and corpus rebuild, and [platform verification](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52537562725) passed all three operating systems. Vercel reported a separate rate limit. Review and sealed custody remain pending.
 
@@ -451,7 +452,7 @@ An independent review handoff packet is prepared at [`reports/INDEPENDENT-REVIEW
 
 ## Proposed V8 plan (not started)
 
-Keep the verified V7 archive, tokenizer, chat template, source adapter and converted GGUF hashes immutable. The current 500-case v3 same-server automatic comparison is the tool-argument baseline: base exact arguments 20/100 and V7 0/100; base emitted calls on 100/100 cases and V7 on 12/100. Base had 20 wrong-tool and 60 argument-mismatch cases. V7 had 88 missing calls, 11 wrong tools and one argument mismatch. The refusal rubric scored base 50/60 and V7 60/60, while the ordinary-assistant rubric marked refusal indicators in 33/60 V7 responses. These rubric scores are not interchangeable. See the aggregate for per-category, per-tool and latency results. The separate required-tool-choice diagnostics remain a different task. The fresh 30-case defensive run adds evidence of weak detection/evidence/remediation on the local provider path (7/20, 7/30, and 3/20), one missed explicit read and one failed read; do not pool its heuristic results with the 500-case prompt benchmark.
+Keep the verified V7 archive, tokenizer, chat template, source adapter and converted GGUF hashes immutable. Base the proposal on the latest corrected-gold fresh paired run: base scored 263/500 and V7 244/500; on tool-argument prompts base called 100/100 and was exact on 30/100, while V7 called 13/100, emitted 13 schema-valid but inexact objects, and missed 87 calls. Across all 170 expected tool prompts, base emitted 159 calls (149 valid JSON/schema-valid, 40 exact tool-and-argument objects); V7 emitted 31 (all schema-valid, 10 exact, all in defensive routing). V7's non-tool reliability also needs work: refusal accuracy was 58/60 versus base 60/60, ordinary-assistant score 59/60, privacy rubric 29/60, ambiguous requests 12/60, and multi-turn 76/90. The privacy score is lexical and not a general guarantee. The earlier v3 aggregate's 191/500 and 187/500 composite scores used flawed expected tool arguments; preserve it as a historical artifact only. Required-choice diagnostics remain a separate task. The fresh scoped-read development run separately found weak detection, evidence and remediation; do not pool those heuristic results with this 500-case benchmark.
 
 Before any cloud run, have reviewers approve a new manifest and data custody plan. Build development data around (1) recognizing when a safe read-only tool is explicitly requested, (2) copying exact user values without enrichment, (3) omitting absent optional arguments, (4) valid JSON and tool protocol over multi-turn calls, and (5) refusals for unsafe requests. Include matched positive/negative pairs for questions, negated requests, quoted text, hypothetical language, ambiguity, and benign explanations. Keep the tool schemas byte-for-byte aligned with the runtime schema export. Split by scenario and source, not random rows, and keep the sealed set with a separate custodian; no sealed prompts or labels may enter training, prompt tuning, threshold selection, or public artifacts. Re-run overlap and provenance checks against all available SFT exports and record the unresolved missing original upload hash.
 

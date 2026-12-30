@@ -346,7 +346,7 @@ and the [V7 model card](training/ethics-footprint-optimized-sft/MODEL_CARD.md).
 New local installs verify and use the chat template saved with V7 for both
 adapter and base-only runs. The 100 tool-argument golds were audited so
 expected values come from the user prompts; the prompts themselves were
-unchanged. The historical v2 comparison of the full 500-case suite scored
+unchanged. The corrected-gold fresh paired comparison of the full 500-case suite scored
 base 263/500 and V7 244/500. Category results and raw outputs are in the
 [`full paired evaluation artifact`](training/ethics-footprint-optimized-sft/fresh-eval-full-500-single-server-cpu-v1.json)
 and [V7 verification report](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md).
