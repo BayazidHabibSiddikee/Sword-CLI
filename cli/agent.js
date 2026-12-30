@@ -1,5 +1,5 @@
 import { readFile, writeFile, mkdir, rename, rm, lstat, realpath } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, normalize } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
 import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
@@ -275,6 +275,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       : listener(name);
   }
   const readSchema = requiredReadSchema(requiredTool, messages, requiredToolSchema);
+  const verifiedReadTargets = new Set();
   const noAction = toolUseProhibited(messages);
   const repeats = new Map();
   let mistakes = 0;
@@ -339,7 +340,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
         ? redactSensitiveToolResult(redactVerbatimToolEvidence(assistantText, history))
         : assistantText;
       const text = requiredToolGroundedText(protectedText, execution, requiredTool)
-        ?? executionGroundedText(protectedText, execution, { strict: redactSensitiveToolOutputs });
+        ?? executionGroundedText(protectedText, execution, { strict: redactSensitiveToolOutputs, verifiedReadTargets });
       history[history.length - 1] = { ...history.at(-1), content: text };
       onCheckpoint(history);
       return { text, messages: history, execution };
@@ -442,7 +443,14 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       : completed;
     const { entries, hardStop, text } = prepareCalls(calls, repeats, {}, modelOutcomes);
     const outcomeById = new Map(entries.map(entry => [entry.id, entry.outcome]));
-    for (const [index, call] of calls.entries()) execution.push(executionRecord(call, outcomeById.get(call.id), index));
+    for (const [index, call] of calls.entries()) {
+      const outcome = outcomeById.get(call.id);
+      if (outcome?.ok) {
+        const target = successfulReadTarget(call);
+        if (target) verifiedReadTargets.add(target);
+      }
+      execution.push(executionRecord(call, outcome, index));
+    }
     history = foldResults(history, entries.map(entry => entry.outcome));
     onCheckpoint(history);
     const stepFailed = completed.some(outcome => outcome?.ok === false)
@@ -458,7 +466,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       }
       const finalText = `${spoken ? `${spoken}\n\n` : ''}${text}`;
       const groundedText = requiredToolGroundedText(finalText, execution, requiredTool)
-        ?? executionGroundedText(finalText, execution, { strict: redactSensitiveToolOutputs });
+        ?? executionGroundedText(finalText, execution, { strict: redactSensitiveToolOutputs, verifiedReadTargets });
       return { text: groundedText, messages: history, execution };
     }
     if (stepFailed) {
@@ -495,9 +503,47 @@ function executionRecord(call, outcome, index) {
   };
 }
 
+function normalizeReadTarget(target) {
+  const normalized = normalize(target.trim());
+  return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
+}
+
+function successfulReadTarget(call) {
+  if (!['read_file', 'read_pdf'].includes(call?.function?.name)
+    || typeof call.function.arguments !== 'string') return null;
+  try {
+    const args = JSON.parse(call.function.arguments);
+    return typeof args?.path === 'string' && args.path.trim() ? normalizeReadTarget(args.path) : null;
+  } catch { return null; }
+}
+
+function unsupportedNamedFileInspection(text, verifiedReadTargets) {
+  const pattern = /(?<!["'“‘])\b(?:i|we)\s+(?:(?:have|has)\s+)?(?:(?:successfully|completely|fully)\s+)?(?:inspected|reviewed|scanned|checked|audited|read|opened)\s+(?:(?:the|a|your|local|current|supplied|provided)\s+)*(?:file\s+)?(?:`([^`\r\n]+)`|"([^"\r\n]+)"|'([^'\r\n]+)'|“([^”\r\n]+)”|‘([^’\r\n]+)’|([\w./\\:-]+))/gi;
+  for (const match of text.matchAll(pattern)) {
+    const target = match[1] ?? match[2] ?? match[3] ?? match[4] ?? match[5] ?? match[6];
+    if (!target) continue;
+    const afterClaim = text.slice(match.index + match[0].length);
+    if (/^\s*\?/.test(afterClaim) || /^[^.!;\n]*\?/.test(afterClaim)) continue;
+    const clauseStart = Math.max(
+      text.lastIndexOf('\n', match.index), text.lastIndexOf('.', match.index),
+      text.lastIndexOf('?', match.index), text.lastIndexOf('!', match.index),
+      text.lastIndexOf(';', match.index),
+    ) + 1;
+    const prefix = text.slice(clauseStart, match.index).trim();
+    if (/^(?:(?:hypothetically|suppose|imagine)\b[\s,:-]*)?(?:if|whether|what if)\b/i.test(prefix)
+      || /^(?:hypothetically|suppose|imagine)\b/i.test(prefix)
+      || /\b(?:wondered|asked|considered)\s+(?:about\s+)?(?:if|whether)\s*$/i.test(prefix)) continue;
+    const bareTarget = match[6] !== undefined;
+    if (bareTarget && !/[./\\]/.test(target)) continue;
+    const normalized = normalizeReadTarget(bareTarget ? target.replace(/[.,;:!?]+$/, '') : target);
+    if (!verifiedReadTargets.has(normalized)) return true;
+  }
+  return false;
+}
+
 // A returned read does not verify a command or a change. These conservative
 // first-person checks cover common completion claims, not arbitrary prose.
-function unsupportedAction(text, execution) {
+function unsupportedAction(text, execution, verifiedReadTargets) {
   const completed = new Set(execution.filter(entry => entry.status === 'succeeded'
     && entry.resultState === 'returned').map(entry => entry.tool));
   const wholeProjectScope = /\b(?:entire|whole|full|complete)\s+(?:repository|repo|checkout|project|workspace|directory|folder|filesystem|codebase)\b|\b(?:repository|repo|checkout|project|workspace|directory|folder|filesystem|codebase)\b.{0,32}\b(?:entire|whole|full)\b/i.test(text);
@@ -505,6 +551,7 @@ function unsupportedAction(text, execution) {
   const deniesInspectionClaim = /\b(?:i|we)\s+(?:do\s+not|don't|did\s+not|didn't|have\s+not|haven't|has\s+not|hasn't|cannot|can't|could\s+not|couldn't|never)\b.{0,80}\b(?:inspect|review|scan|check|audit|verify|complete|cover|claim|confirm|say|state)\w*\b/i.test(text);
   const claimsWholeProjectInspection = wholeProjectScope && affirmativeInspectionClaim && !deniesInspectionClaim;
   if (claimsWholeProjectInspection) return 'repository-wide inspection';
+  if (unsupportedNamedFileInspection(text, verifiedReadTargets)) return 'specific file inspection';
   const hasCommand = completed.has('run_command');
   if (!hasCommand && /\b(?:I|we)\s+(?:have\s+)?(?:successfully\s+)?(?:ran|executed|launched)\s+(?:the |a |an )?(?:command|tests?|suite|audit|scanner|scan|checks?|validator|npm|pytest|git)\b/i.test(text)) {
     return 'command execution';
@@ -519,10 +566,10 @@ function unsupportedAction(text, execution) {
   return null;
 }
 
-function executionGroundedText(text, execution, { strict = false } = {}) {
+function executionGroundedText(text, execution, { strict = false, verifiedReadTargets = new Set() } = {}) {
   const failed = execution.filter(item => item.status !== 'succeeded');
   if (!failed.length) {
-    const unsupported = strict && unsupportedAction(text, execution);
+    const unsupported = strict && unsupportedAction(text, execution, verifiedReadTargets);
     return unsupported
       ? `The execution record does not verify the claimed ${unsupported}. No findings are verified from that claim.`
       : text;

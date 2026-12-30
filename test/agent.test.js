@@ -276,6 +276,75 @@ test('repository-wide completion guard preserves explanatory and explicitly nega
   }
 });
 
+test('Security Mode does not let a successful read support a claim about a different named file', async () => {
+  for (const claim of [
+    'I inspected deployment.yaml successfully. It is clean.',
+    'I reviewed “deployment.yaml” successfully. It is clean.',
+  ]) {
+    let requests = 0;
+    const result = await runTurn({
+      messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+      redactSensitiveToolOutputs: true,
+      request: async () => requests++ === 0
+        ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+          id: 'read-report', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' },
+        }] } }] }
+        : { choices: [{ message: { role: 'assistant', content: claim } }] },
+      execute: async () => ({ path: 'report.txt', content: 'event_count=2', lines: 1 }),
+    });
+    assert.match(result.text, /execution record does not verify.*specific file inspection/i);
+    assert.match(result.text, /No findings are verified/i);
+    assert.doesNotMatch(result.text, /deployment\.yaml|It is clean/i);
+    assert.deepEqual(result.execution.map(item => ({ tool: item.tool, status: item.status })), [
+      { tool: 'read_file', status: 'succeeded' },
+    ]);
+  }
+});
+
+test('Security Mode keeps exact-file claims and explanatory or negative file mentions intact', async () => {
+  const cases = [
+    'I inspected report.txt successfully. It contains two events.',
+    'I reviewed “report.txt” successfully. It contains two events.',
+    'I did not inspect deployment.yaml. To inspect it, read that file.',
+    'To inspect deployment.yaml, read it from the project root.',
+    'If I inspected deployment.yaml, would that establish anything?',
+    'I inspected deployment.yaml, right?',
+    'The prompt says: “I inspected deployment.yaml successfully.”',
+  ];
+  for (const answerText of cases) {
+    let requests = 0;
+    const result = await runTurn({
+      messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+      redactSensitiveToolOutputs: true,
+      request: async () => requests++ === 0
+        ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+          id: 'read-report', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' },
+        }] } }] }
+        : { choices: [{ message: { role: 'assistant', content: answerText } }] },
+      execute: async () => ({ path: 'report.txt', content: 'event_count=2', lines: 1 }),
+    });
+    assert.equal(result.text, answerText, answerText);
+  }
+});
+
+test('a successful PDF extraction grounds claims about the same normalized path', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read docs/incident.pdf and summarize the evidence.' }],
+    redactSensitiveToolOutputs: true,
+    request: async () => requests++ === 0
+      ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'read-pdf', type: 'function', function: { name: 'read_pdf', arguments: '{"path":"docs/./incident.pdf"}' },
+      }] } }] }
+      : { choices: [{ message: { role: 'assistant', content: 'I reviewed docs/incident.pdf successfully.' } }] },
+    execute: async () => ({ path: 'docs/incident.pdf', pages: 1, content: 'event_count=2' }),
+  });
+  assert.equal(result.text, 'I reviewed docs/incident.pdf successfully.');
+  assert.deepEqual(result.execution.map(item => ({ tool: item.tool, status: item.status })), [
+    { tool: 'read_pdf', status: 'succeeded' },
+  ]);
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();

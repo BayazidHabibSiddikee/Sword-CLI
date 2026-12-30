@@ -253,6 +253,53 @@ test('local Security Mode rejects a repository-wide completion claim after a sin
   ]);
 });
 
+test('local Security Mode rejects a claim about a different file than the one read', async t => {
+  const { mkdtemp, writeFile, rm } = await import('node:fs/promises');
+  const { tmpdir } = await import('node:os');
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-local-provider-wrong-file-claim-'));
+  await writeFile(join(cwd, 'fixture.txt'), 'event_count=2');
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  let requests = 0;
+  const server = createServer(async (req, res) => {
+    if (req.method === 'GET' && req.url?.endsWith('/models')) {
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ object: 'list', data: [{ id: 'ethics-footprint-v7' }] }));
+      return;
+    }
+    for await (const _chunk of req) { /* consume the request body */ }
+    res.setHeader('Content-Type', 'application/json');
+    requests++;
+    if (requests === 1) {
+      res.end(JSON.stringify({ choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'single-fixture-read', type: 'function', function: { name: 'read_file', arguments: JSON.stringify({ path: 'fixture.txt' }) },
+      }] } }] }));
+    } else {
+      res.end(JSON.stringify(answer('I inspected deployment.yaml successfully. It is clean.')));
+    }
+  });
+  server.listen(0, '127.0.0.1');
+  await once(server, 'listening');
+  t.after(() => server.close());
+  const child = spawn(process.execPath, [CLI, '--local', '--mode', 'security', '--prompt', 'Read fixture.txt and summarize it.', '--json'], {
+    cwd,
+    env: { ...process.env, HOME: cwd, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`,
+      OPENAI_API_KEY: '', OPENAI_MODEL: 'ethics-footprint-v7', SWORD_BUDGET_TOKENS: '4096' },
+  });
+  let stdout = '', stderr = '';
+  child.stdout.on('data', data => { stdout += data; });
+  child.stderr.on('data', data => { stderr += data; });
+  const [code] = await once(child, 'close');
+  assert.equal(code, 0, stderr);
+  assert.equal(requests, 2);
+  const output = JSON.parse(stdout);
+  assert.match(output.response, /execution record does not verify.*specific file inspection/i);
+  assert.match(output.response, /No findings are verified/i);
+  assert.doesNotMatch(output.response, /deployment\.yaml|It is clean/i);
+  assert.deepEqual(output.execution.map(({ tool, status, resultState }) => ({ tool, status, resultState })), [
+    { tool: 'read_file', status: 'succeeded', resultState: 'returned' },
+  ]);
+});
+
 test('team mode cannot claim an explicit inspection when its agents and writer skip required reads', async t => {
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
