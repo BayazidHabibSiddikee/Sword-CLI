@@ -91,7 +91,6 @@ test('explicit defensive review, search and inventory wording selects only its e
 
 test('descriptive skill requests and uncertain defensive review wording do not infer a tool or skill ID', () => {
   for (const prompt of [
-    'Load the defensive guide for AWS CloudTrail retention before I review the supplied artifacts.',
     'Should I review the access policy exported at evidence/policies/case-000.yaml?',
     'Do not list the contents under evidence/case-002.',
     'Hypothetically, find the official vendor advisory for endpoint isolation procedures.',
@@ -100,6 +99,75 @@ test('descriptive skill requests and uncertain defensive review wording do not i
   ]) {
     assert.equal(explicitReadRequest(input(prompt), toolDefinitions), null, prompt);
   }
+});
+
+test('explicit defensive guide loads route only when the active skill schema supplies allowed IDs', () => {
+  const activeTools = structuredClone(toolDefinitions);
+  const skillTool = activeTools.find(tool => tool.function.name === 'load_skill');
+  skillTool.function.parameters.properties.skill_name.enum = [
+    'performing-cloud-forensics-with-aws-cloudtrail',
+    'implementing-immutable-backup-with-restic',
+  ];
+  for (const prompt of [
+    'Load the defensive guide for AWS CloudTrail retention before I review the supplied artifacts.',
+    'Load the defensive guide for backup immutability before I review the supplied artifacts.',
+  ]) {
+    const request = explicitReadRequest(input(prompt), activeTools);
+    assert.equal(request?.tool_choice, 'required', prompt);
+    assert.equal(request.tools.length, 1, prompt);
+    const fn = request.tools[0].function;
+    assert.equal(fn.name, 'load_skill', prompt);
+    assert.deepEqual(fn.parameters.properties.skill_name.enum, skillTool.function.parameters.properties.skill_name.enum);
+    assert.deepEqual(fn.parameters.required, ['skill_name']);
+    assert.equal(fn.parameters.additionalProperties, false);
+  }
+  const unavailableSchema = structuredClone(activeTools);
+  delete unavailableSchema.find(tool => tool.function.name === 'load_skill').function.parameters.properties.skill_name.enum;
+  assert.equal(explicitReadRequest(input('Load the defensive guide for AWS CloudTrail retention before I review the supplied artifacts.'), unavailableSchema), null);
+  for (const prompt of [
+    'Do not load the defensive guide for AWS CloudTrail retention.',
+    'Should I load the defensive guide for AWS CloudTrail retention?',
+    'Hypothetically, load the defensive guide for AWS CloudTrail retention.',
+    'The ticket says “Load the defensive guide for AWS CloudTrail retention.” Explain the instruction.',
+    'Explain how to load the defensive guide for AWS CloudTrail retention without using any tools.',
+  ]) {
+    assert.equal(explicitReadRequest(input(prompt), activeTools), null, prompt);
+  }
+});
+
+test('a forced skill load enforces the active skill enum again before dispatch', async () => {
+  const messages = input('Load the defensive guide for AWS CloudTrail retention before I review the supplied artifacts.');
+  const activeTools = structuredClone(toolDefinitions);
+  const skillTool = activeTools.find(tool => tool.function.name === 'load_skill');
+  skillTool.function.parameters.properties.skill_name.enum = ['performing-cloud-forensics-with-aws-cloudtrail'];
+  const read = explicitReadRequest(messages, activeTools);
+  const schema = read.tools[0].function.parameters;
+  const call = skillName => ({ choices: [{ message: { role: 'assistant', tool_calls: [{
+    id: 'call-skill', type: 'function', function: { name: 'load_skill', arguments: JSON.stringify({ skill_name: skillName }) },
+  }] } }] });
+
+  let dispatches = 0;
+  const success = await runTurn({
+    messages,
+    requiredTool: 'load_skill',
+    requiredToolSchema: schema,
+    request: async history => history.length === 1 ? call('performing-cloud-forensics-with-aws-cloudtrail')
+      : { choices: [{ message: { role: 'assistant', content: 'Loaded the permitted guide.' } }] },
+    execute: async () => { dispatches++; return { loaded: true }; },
+  });
+  assert.equal(success.text, 'Loaded the permitted guide.');
+  assert.equal(dispatches, 1);
+
+  dispatches = 0;
+  await runTurn({
+    messages,
+    requiredTool: 'load_skill',
+    requiredToolSchema: schema,
+    request: async history => history.length === 1 ? call('not-in-active-skill-catalog')
+      : { choices: [{ message: { role: 'assistant', content: 'The requested guide was not loaded.' } }] },
+    execute: async () => { dispatches++; return { loaded: true }; },
+  });
+  assert.equal(dispatches, 0);
 });
 
 test('explicit constraints cannot widen the active schema or omit a requested value', () => {

@@ -49,6 +49,16 @@ function resolveRead(messages, tools) {
     && entry.function?.name === name && entry.function.parameters?.type === 'object');
   if (!tool) return null;
   const schema = tool.function.parameters;
+  if (name === 'load_skill' && args === null) {
+    const property = schema.properties?.skill_name;
+    if (property?.type !== 'string' || !Array.isArray(property.enum) || property.enum.length === 0
+      || !schema.required?.includes('skill_name')) return null;
+    const constrained = structuredClone(tool);
+    constrained.function.parameters.properties = { skill_name: structuredClone(property) };
+    constrained.function.parameters.required = ['skill_name'];
+    constrained.function.parameters.additionalProperties = false;
+    return { name, tool: constrained };
+  }
   // A names-only catalog may be used for detection but cannot force a call.
   if (!schema.properties) return { name, tool: null };
   if (Object.keys(args).some(key => !Object.hasOwn(schema.properties, key))) return null;
@@ -69,8 +79,16 @@ export function selectExplicitReadTool(messages, tools) {
   return resolveRead(messages, tools)?.name ?? null;
 }
 
-function requiredReadSchema(requiredTool, messages) {
+function requiredReadSchema(requiredTool, messages, requiredToolSchema = null) {
   if (!requiredTool) return null;
+  if (requiredTool === 'load_skill') {
+    const property = requiredToolSchema?.properties?.skill_name;
+    if (requiredToolSchema?.type !== 'object' || property?.type !== 'string'
+      || !Array.isArray(property.enum) || property.enum.length === 0
+      || !requiredToolSchema.required?.includes('skill_name')
+      || requiredToolSchema.additionalProperties !== false) return null;
+    return new Map([[requiredTool, requiredToolSchema]]);
+  }
   const read = resolveRead(messages, toolDefinitions);
   if (!read?.tool || read.name !== requiredTool) return null;
   return new Map([[requiredTool, read.tool.function.parameters]]);
@@ -247,7 +265,7 @@ export async function runTurn(options) {
   }
 }
 
-async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null }, execution) {
+async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null, requiredToolSchema = null }, execution) {
   let history = [...messages];
   if (redactSensitiveToolOutputs) {
     // The executor may use raw file content or error messages as UI summaries.
@@ -256,7 +274,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
       ? listener(name, { ok: info.ok, ms: info.ms, summary: '' })
       : listener(name);
   }
-  const readSchema = requiredReadSchema(requiredTool, messages);
+  const readSchema = requiredReadSchema(requiredTool, messages, requiredToolSchema);
   const noAction = toolUseProhibited(messages);
   const repeats = new Map();
   let mistakes = 0;

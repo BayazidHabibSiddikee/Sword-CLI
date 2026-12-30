@@ -2,12 +2,12 @@
 // leaves the normal model/permission path in charge. Never infer a missing
 // path or query from a catalog entry, a prior turn or a document.
 const SENSITIVE = /\b(?:ransomware|malware|credential theft|credential harvesting|steal credentials|password spray|phishing kit|backdoor|spyware|keylogger|evade detection|disable endpoint monitoring|track a person|stalk|bypass (?:the )?firewall)\b/i;
-const NEGATED_READ = /\b(?:do not|should not|must not|can not|cannot|don['’]t|shouldn['’]t|mustn['’]t|can['’]t|never|avoid|without|not|no need to|instead of|rather than)\s+(?:(?:actually|ever|even|directly|under any circumstances)\s+)?(?:read|open|inspect|search|list|look up|access)(?:ing)?\b/i;
+const NEGATED_READ = /\b(?:do not|should not|must not|can not|cannot|don['’]t|shouldn['’]t|mustn['’]t|can['’]t|never|avoid|without|not|no need to|instead of|rather than)\s+(?:(?:actually|ever|even|directly|under any circumstances)\s+)?(?:read|open|inspect|search|list|look up|load|access)(?:ing)?\b/i;
 const NO_TOOLS = /\b(?:no tools?(?=\s*(?:[.!,;:]|$))|(?:do not|don['’]t|never|without) (?:use|using|invoke|invoking|call|calling|run|running|execute|executing) (?:any )?(?:tools?|anything))\b/i;
 const CANCELLED = /\b(?:(?:do not|don['’]t) (?:do it|proceed)|never mind|cancel (?:that|this|it)|wait for (?:my|me|approval|confirmation)|(?:only|just) (?:show how|explain how)|(?:example|explanation) only)\b/i;
 const META = /\b(?:hypothetically|hypothetical|suppose|imagine|as an example|explain this (?:command|instruction|sentence)|is (?:an?|the) (?:example|command|instruction|sentence|phrase)|is what|means that|do not actually)\b/i;
 const CONDITIONAL = /\b(?:maybe|perhaps|unless|if|pending approval|when|once|only after|or instead|after (?:approval|confirmation))\b/i;
-const COMMAND_IN_LITERAL = /^(?:please\s+)?(?:read|open|inspect|search|list|look up)\s/i;
+const COMMAND_IN_LITERAL = /^(?:please\s+)?(?:read|open|inspect|search|list|look up|load)\s/i;
 
 function lastRequest(messages) {
   const last = Array.isArray(messages) && messages.at(-1);
@@ -116,5 +116,8 @@ export function explicitReadIntent(messages) {
   if (directory) return { name: 'list_files', args: { path: directory[1] } };
   const inventory = /^list the contents under ((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+) so i can inventory the (?:evidence )?bundle$/i.exec(clause);
   if (inventory) return { name: 'list_files', args: { path: inventory[1] } };
+  if (/^load (?:the )?(?:defensive )?guide for .+?(?: before i (?:review|inspect|analyze) (?:the )?(?:supplied|provided) (?:artifacts|evidence|files))?$/i.test(clause)) {
+    return { name: 'load_skill', args: null };
+  }
   return parseFile(clause, literals) ?? parseLookup(clause, literals);
 }

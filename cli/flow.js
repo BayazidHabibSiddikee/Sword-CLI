@@ -1106,6 +1106,7 @@ async function main() {
     try {
       const out = await runTurn({ messages: seed, request: subRequest, execute: safeExecute, maxSteps: steps, signal: sig,
         requiredTool: selectExplicitReadTool(seed, subDefs),
+        requiredToolSchema: explicitReadRequest(seed, subDefs)?.tools?.[0]?.function?.parameters ?? null,
         redactSensitiveToolOutputs: values.mode === 'security', onEvent: () => {} });
       return { summary: out.text ?? '', steps };
     } catch (error) {
@@ -1246,6 +1247,7 @@ async function main() {
               execute,
               signal: active.signal,
               requiredTool: selectExplicitReadTool(agentInputs, toolDefs),
+              requiredToolSchema: explicitReadRequest(agentInputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
               redactSensitiveToolOutputs: values.mode === 'security',
               maxSteps: 3,
               onEvent: () => {},
@@ -1278,6 +1280,7 @@ async function main() {
             execute,
             signal: active.signal,
             requiredTool: selectExplicitReadTool(writerInputs, toolDefs),
+            requiredToolSchema: explicitReadRequest(writerInputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
             redactSensitiveToolOutputs: values.mode === 'security',
             onEvent: (name, info) => { if (info === undefined) console.error(`  ${toolLine(name)}`); else console.error(`  ${toolLine(name, info)}`); },
             onCheckpoint: () => {}
@@ -1302,6 +1305,7 @@ async function main() {
           messages: inputs,
           request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, onToken) : createRequest(provider, toolDefs, active.signal, onToken)), execute, signal: active.signal,
           requiredTool: selectExplicitReadTool(inputs, toolDefs),
+          requiredToolSchema: explicitReadRequest(inputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
           redactSensitiveToolOutputs: values.mode === 'security',
           onEvent: (name, info) => {
             if (info === undefined) { console.error(`  ${toolLine(name)}`); }
