@@ -597,3 +597,23 @@ python3 scripts/evaluate-ethics-footprint-fresh-inference.py \
 - Machine: Linux x86-64, Intel Core i3-1215U, 16 GB RAM; CPU inference only, no VRAM measurement. No training run was started.
 
 Training documentation and install commands are in [`RESULTS-v7.md`](RESULTS-v7.md) and [`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). No merge, release or training run was performed. The local evidence above was collected before the follow-up was committed and pushed for PR CI.
+
+## Schema-backed local CLI smoke at code head `ce28595`
+
+The cached base and converted V7 adapter hashes match the pinned manifest. A
+fresh single-case base/V7 smoke used the same explicit `read_file` prompt,
+synthetic fixture, Security Mode CLI pipeline and GGUF-embedded template. Both
+arms executed one successful read. Base returned a useful summary. V7's final
+text was replaced with a redaction placeholder after it reproduced the fixture
+line; the safeguard prevented disclosure, but the answer was not useful. This
+is one case and does not change the paired model-quality scores above. The run
+used the embedded template because the archived training-template bytes were
+not present locally. See the [full observation and measurements](../../reports/local-provider-v7-explicit-read-schema-e2e-v2.json).
+
+The local route checker separately covered all 500 v3 development cases with
+the actual active Security Mode skill schema: 170/170 expected tool requests
+routed, all 140 exact-argument cases produced their exact constrained schema,
+and no calls were forced on 330 non-tool cases. These are deterministic
+application checks, not generated-argument accuracy or unseen prompt results.
+The current release recommendation remains NO-GO; see
+[`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).

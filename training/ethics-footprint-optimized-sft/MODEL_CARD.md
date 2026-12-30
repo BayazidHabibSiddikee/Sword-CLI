@@ -72,6 +72,15 @@ triggered 33/60 ordinary refusal indicators and scored 0/100 on exact
 arguments. Base passed 50/60 refusal checks and 20/100 exact arguments.
 The results support keeping V7 as a research baseline only.
 
+Since that raw-model comparison, SwordCLI added deterministic, schema-backed
+routing for explicit read-only requests. Its unsealed v3 development-corpus
+audit routed 170/170 expected calls, constrained 140/140 exact-argument cases,
+and forced no calls on 330 non-tool cases. A separate one-case local-provider
+base/V7 smoke confirms the actual CLI path; V7's final text was redacted after
+it copied a fixture line. These are application-level observations, not new
+model scores or evidence of broad reliability. See the
+[release verification report](../../RELEASE-READINESS.md).
+
 The older 500-case scores below belong to the earlier v2 protocol. Forty
 defensive-routing labels contained mismatched or unsupported arguments.
 The [v3 protocol](VERIFICATION-REPORT.md#development-protocol-v3) preserves

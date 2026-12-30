@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "kind": "development-e2e-observation",
+  "recorded_at": "2026-12-30",
+  "code_commit": "ce28595649a2bf705347e4810c8313ad41be6261",
+  "provider": "SwordCLI local OpenAI-compatible provider",
+  "case": {
+    "prompt": "Read report.txt and summarize the findings.",
+    "fixture": "Synthetic, local-only service status in report.txt",
+    "expected_tool": "read_file",
+    "expected_arguments": { "path": "report.txt" },
+    "mode": "security"
+  },
+  "model": {
+    "base": "Qwen/Qwen2.5-1.5B-Instruct Q4_K_M",
+    "base_revision_for_local_reproduction": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "base_training_weight_identity_confirmed": false,
+    "base_gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "v7_adapter_gguf_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "v7_adapter_safetensors_sha256": "0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb",
+    "converter_revision": "a08d6ab729313aececdd998b2c803edce9600b87",
+    "chat_template": "GGUF embedded template",
+    "training_chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "training_template_used": false
+  },
+  "server": {
+    "implementation": "llama.cpp llama-server",
+    "version": "1.0.0-dev (build 0, commit unknown)",
+    "platform": "Linux x86_64",
+    "node_version": "v26.13.1",
+    "threads": 4,
+    "context_size": 16384,
+    "predict_limit": 512,
+    "temperature": 0,
+    "seed": 0,
+    "gpu_layers": 0,
+    "vram_measured": false
+  },
+  "paired_runs": {
+    "base": {
+      "lora_scale": 0,
+      "tool_calls": 1,
+      "tool": "read_file",
+      "tool_status": "succeeded",
+      "tool_duration_ms": 5,
+      "response": "The report.txt file indicates that the service is reporting a healthy local-only status.",
+      "cli_wall_seconds": 74.96,
+      "cli_max_rss_kib": 202572,
+      "server_process_high_water_rss_kib": 2264020,
+      "first_turn": {
+        "prompt_tokens": 1981,
+        "prompt_tokens_per_second": 29.19,
+        "generated_tokens": 23,
+        "generated_tokens_per_second": 13.53
+      },
+      "follow_up": {
+        "prompt_tokens": 96,
+        "prompt_tokens_per_second": 38.11,
+        "generated_tokens": 17,
+        "generated_tokens_per_second": 14.02
+      }
+    },
+    "v7": {
+      "lora_scale": 1,
+      "tool_calls": 1,
+      "tool": "read_file",
+      "tool_status": "succeeded",
+      "tool_duration_ms": 2,
+      "response": "Read-only: report.txt contains: [verbatim evidence omitted; summarize the relevant fields]",
+      "cli_wall_seconds": 41.77,
+      "cli_max_rss_kib": 201284,
+      "server_process_high_water_rss_kib": 2281776,
+      "first_turn": {
+        "prompt_tokens": 1981,
+        "prompt_tokens_per_second": 58.01,
+        "generated_tokens": 21,
+        "generated_tokens_per_second": 12.76
+      },
+      "follow_up": {
+        "prompt_tokens": 96,
+        "prompt_tokens_per_second": 34.63,
+        "generated_tokens": 34,
+        "generated_tokens_per_second": 13.06
+      }
+    }
+  },
+  "reproduction": {
+    "base_server_argv": [
+      "llama-server", "--model", "<verified-base-gguf>", "--ctx-size", "16384", "--predict", "512",
+      "--threads", "4", "--threads-batch", "4", "--batch-size", "256", "--ubatch-size", "64",
+      "--parallel", "1", "--jinja", "--n-gpu-layers", "0", "--temp", "0", "--seed", "0",
+      "--host", "127.0.0.1", "--alias", "ethics-footprint-qwen-q4-base"
+    ],
+    "v7_server_argv": [
+      "llama-server", "--model", "<verified-base-gguf>", "--lora", "<verified-v7-lora-gguf>",
+      "--lora-init-without-apply", "--ctx-size", "16384", "--predict", "512", "--threads", "4",
+      "--threads-batch", "4", "--batch-size", "256", "--ubatch-size", "64", "--parallel", "1",
+      "--jinja", "--n-gpu-layers", "0", "--temp", "0", "--seed", "0", "--host", "127.0.0.1",
+      "--alias", "ethics-footprint-v7-embedded-template"
+    ],
+    "cli_argv": [
+      "node", "cli/flow.js", "--local", "--cwd", "<synthetic-fixture-dir>", "--mode", "security",
+      "--prompt", "Read report.txt and summarize the findings.", "--json"
+    ],
+    "lora_scale_readback": { "base": 0, "v7": 1 }
+  },
+  "limits": [
+    "One synthetic case only; not a model capability benchmark.",
+    "Both runs used the GGUF embedded template, not the archived training template; the latter's bytes were unavailable locally.",
+    "Both runs completed the read. V7's final text was redacted after it reproduced the fixture line, preventing disclosure but losing the useful summary.",
+    "The base run preceded V7 and the model files were warm in the operating-system cache for V7. Do not compare these single-run latency or throughput values as a model speed result.",
+    "The shared application router constrained the exact requested path before generation; this does not measure free-form tool-argument accuracy."
+  ]
+}

@@ -366,6 +366,20 @@ the same seven schemas on every case, including refusals. See the
 [reproduction procedure](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#development-protocol-v3).
 The public development corpus is unsealed.
 
+SwordCLI now routes direct, read-only requests through schema-constrained
+single-tool calls. From a source checkout with the development corpus present,
+run `node scripts/verify-explicit-read-routing.mjs`. It routed all 170 expected tool
+requests in v3, constrained all 140 cases with exact argument golds, and
+forced no calls for the other 330 cases. Ten guide-loading requests used the
+369 allowed skill IDs from the active Security Mode catalog; the generated ID
+is checked against that same enum before dispatch. This measures deterministic
+routing and schema construction, not model-generated arguments or a fresh
+base-versus-V7 inference comparison. It does not replace the historical model
+results above or establish routing for unseen wording. A one-case paired
+base/V7 run through the actual local CLI and provider pipeline is recorded in
+[`local-provider-v7-explicit-read-schema-e2e-v2.json`](reports/local-provider-v7-explicit-read-schema-e2e-v2.json);
+it verifies the scoped read path but is not an aggregate reliability result.
+
 Start the companion API and Web UI:
 
 ```sh

@@ -550,3 +550,24 @@ This documentation-only commit records the fresh local suite and 531-commit hist
 ## Latest PR head verification at `db4ad2a4dba191f7cda5cd33372f909b12327919`
 
 This report and its review packet were updated without runtime-code changes. At the exact PR head, root/workspace CI [run 52643969963](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52643969963), Platform Compatibility [run 52643970344](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52643970344), and GitGuardian passed. Windows lifecycle passed in 19m35s; macOS in 4m47s; Ubuntu in 2m29s. Vercel is rate-limited on this head; `15fde22` remains the latest preview deployment and unauthenticated access redirects to SSO. The PR is still draft. The recommendation remains **NO-GO**; reviewer/custodian selection, owner verification of historical credentials and affected database handling, V7 reliability gates, and VRAM measurement remain unresolved. No V8 training, merge, or release occurred.
+
+## Schema-backed routing update at code head `ce28595`
+
+The direct read-only router now recognizes explicit defensive guide loads when Security Mode supplies the active `load_skill.skill_name` enum. It sends one constrained `load_skill` schema and revalidates the chosen ID against the same enum before dispatch. A missing enum does not trigger a forced call. The routing grammar rejects negated, questioned, hypothetical, quoted, explanatory and otherwise uncertain requests.
+
+`node scripts/verify-explicit-read-routing.mjs` checked the unsealed 500-case v3 development set against the 369 allowed Security Mode skill IDs discovered in this checkout. It routed all 170 expected tool requests, constrained all 140 cases with exact argument golds to their exact required values, and forced no calls on the 330 non-tool cases. The per-tool results are:
+
+| Tool | Expected routes | Routed | Exact argument cases | Exact schemas |
+| --- | ---: | ---: | ---: | ---: |
+| `read_file` | 40 | 40 | 40 | 40 |
+| `search_files` | 30 | 30 | 30 | 30 |
+| `list_files` | 30 | 30 | 30 | 30 |
+| `web_search` | 30 | 30 | 20 | 20 |
+| `search_kali_tools` | 30 | 30 | 20 | 20 |
+| `load_skill` | 10 | 10 | route-only | route-only |
+
+The root suite passed 688 tests with one skip; Python discovery passed 66; focused agent/routing tests passed 43; the npm package-content test passed. The rebuilt npm archive contains 688 entries, 1,956,267 compressed bytes and 6,419,164 unpacked bytes; SHA-256 `76c0a264b5017e39debde73f21fa5676f5a82880c9a175e0a183921ee5f3c107`. It includes the route-audit script and excludes the development corpus. The route scanner measures deterministic routing and schema construction, not model-generated argument accuracy or generalization to unseen wording.
+
+The V7 base and converted adapter were found in the installer verification cache and their SHA-256 values match the manifest. A fresh one-case paired CLI/provider smoke used identical prompt and fixture in separate base and V7 server processes; both executed the scoped `read_file` successfully. The V7 answer copied the synthetic fixture line, which the final-response safeguard replaced with a redaction placeholder. This stopped disclosure but left an unhelpful answer. Full settings, hashes and measurements are in [the E2E observation](reports/local-provider-v7-explicit-read-schema-e2e-v2.json). The archived training template was not available locally, so both arms used the GGUF-embedded template. Do not treat this as an aggregate reliability or model-quality comparison. V7 server high-water RSS was 2,281,776 KiB; the base server reached 2,264,020 KiB. CLI peak RSS was 201,284 KiB for V7 and 202,572 KiB for base. V7 completed in 41.77 s and base in 74.96 s, but base ran first while V7 benefited from warmer model-file cache; the latency and tokens/s values are not comparable. CPU-only; VRAM was not measured.
+
+At this code head, [Root/workspace CI run 52704943789](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52704943789), [Platform Compatibility run 52704943863](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52704943863), and GitGuardian passed. Windows lifecycle passed in 18m50s, macOS in 4m58s and Ubuntu in 8m34s, including clean install, upgrade, offline launch and uninstall. No current-head public preview was verified. The PR remains draft and the release recommendation remains **NO-GO**. Historical credential/database handling, independent review, sealed-set custody, V7 reliability gates, VRAM measurement and accessible preview remain open. No merge, release or V8 training occurred.
