@@ -617,3 +617,8 @@ and no calls were forced on 330 non-tool cases. These are deterministic
 application checks, not generated-argument accuracy or unseen prompt results.
 The current release recommendation remains NO-GO; see
 [`RELEASE-READINESS.md`](../../RELEASE-READINESS.md).
+
+
+## Source archive integrity re-check (2026-12-31)
+
+The original V7 archive was retrieved read-only from `bayazidhs/swordcli-ethics-footprint-optimized-sft` output. A range-checked assembly validated each 1 MiB HTTP response against its requested byte range and the advertised total of 482,993,504 bytes. The completed ZIP SHA-256 is `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`, matching the manifest. Reproduction check: `python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-skill-lora.zip`. The verifier reported the embedded adapter member at 73,911,112 bytes with SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`, matching training tokenizer asset hashes, no stored/recomputed discrepancies, no ignored extra result IDs, and a passing recorded holdout gate (7/8 skill, 6/6 refusal, 8/10 tool-use). On the same worktree, the verifier regression suite passed 24 tests and the evaluation-scoring suite passed 39 tests. The private Kaggle training base attachment still lacks source-file hashes and an upstream revision, so training-time base-weight identity remains unconfirmed. This was an artifact download and verification only; no training was run.

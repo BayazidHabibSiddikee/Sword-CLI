@@ -58,6 +58,8 @@ not improve measured tool reliability. The Kaggle attachment version is known,
 but its source files have no recorded SHA-256 values and no upstream revision
 mapping, so training-weight identity remains unverified.
 
+The source archive itself was re-downloaded from the documented Kaggle kernel output on 2026-12-31 and checked with the project verifier. Its 482,993,504-byte file SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8` and embedded adapter SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb` match `v7-manifest.json`. This establishes archive integrity, not byte identity of the separately attached Kaggle training base model.
+
 Verify the archive before installation:
 
 ```sh
