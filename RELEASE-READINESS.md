@@ -9,6 +9,14 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Current verification snapshot
+
+The current PR head is the documentation-only commit `92b71d5ef5039ec1b8773c950079fe4810826894`. Its Root/workspace CI [run 52717127988](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717127988), GitGuardian, and Platform Compatibility [run 52717128010](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717128010) passed. Linux, macOS, and Windows clean install, upgrade, offline launch, and uninstall passed in 2m37s, 4m01s, and 17m17s. Vercel is rate-limited; no deployment for this head was produced.
+
+The tested code and dependency-lock candidate is `6130512fa4f83db154cd53d5b31aa20228848313`. At that head, Root/workspace CI, GitGuardian, and all three platform lifecycle jobs passed. The SwordCLI transitive `minimatch` advisory is fixed in the lockfile; five npm audit scopes reported zero vulnerabilities, SwordCLI tests passed 517 with one skipped, and the build and package-content check passed. Details and run links appear in the dependency-audit follow-up below.
+
+Release blockers remain: no independent reviewer or sealed-set custodian has been nominated (both are pending by project-owner direction); no sealed evaluation exists; V7 automatic tool-call reliability remains below the proposed gates; VRAM has not been measured; owner verification of historical credential rotation and affected-database handling is missing; and no accessible current-head preview is available. Do not merge, publish, or start V8 training.
+
 ## Verification refresh at `13ed40fc394d5116a6b89e8b79957d71be87c796`
 
 The application code is unchanged from the preceding candidate; this commit only aligns the proposed V8 plan with the fresh paired V7 results above. At application commit `13ed40f`, root and workspace CI passed, and the Windows, macOS, and Linux platform jobs passed, including clean install, upgrade, offline launcher/read, and uninstall. The Windows lifecycle step took 16m25s. [CI run](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52549469118) · [platform run](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52549469250). The report-only update at `ce32eda` also passed [CI](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52552971927) and [platform checks](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52552971037). GitGuardian passed on both commits. Vercel did not deploy because the account hit its build rate limit; retry was unavailable for 24 hours.
