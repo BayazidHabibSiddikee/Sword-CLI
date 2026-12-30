@@ -9,7 +9,7 @@
   "model": {
     "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
     "base_revision_for_local_reproduction": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
-    "base_revision_note": "Hugging Face model repository commit pinned for local inference. The V7 notebook attachment is pinned to Kaggle model versionId 672355 (version 1), but Kaggle metadata did not expose source file hashes or an upstream Hugging Face commit, so byte-identical training weights are not confirmed.",
+    "base_revision_note": "Hugging Face model repository commit pinned for local inference. The V7 notebook source resolves to immutable Kaggle model versionId 672355 (version 1). The downloaded Kaggle attachment model.safetensors SHA-256 matches the pinned Hugging Face revision file SHA-256 and size; exact weight identity is verified. Other attachment files are separately recorded where available and are not asserted byte-identical.",
     "local_gguf_repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
     "local_gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
     "local_gguf_file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
@@ -39,16 +39,39 @@
         "tokenizer_config.json": 7511,
         "vocab.json": 2776833
       },
-      "source_file_sha256": null,
-      "upstream_huggingface_revision": null,
-      "metadata_source": "kaggle models get nguynvlun/qwen2-5-1-5b-instruct; kaggle models instances get nguynvlun/qwen2-5-1-5b-instruct/pytorch/default; kaggle models instances versions files nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1 --format json"
+      "source_file_sha256": {
+        "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+      },
+      "upstream_huggingface_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "metadata_source": "kaggle models get nguynvlun/qwen2-5-1-5b-instruct; kaggle models instances get nguynvlun/qwen2-5-1-5b-instruct/pytorch/default; kaggle models instances versions files nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1 --format json",
+      "retrieved_archive": {
+        "retrieval_command": "KAGGLE_CONFIG_DIR=~/Downloads kaggle models instances versions download nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1 --path /path/to/output-directory",
+        "archive_filename": "qwen2-5-1-5b-instruct.tar.gz",
+        "archive_sha256": "7bd00c74e79fd5d9f7ed2bf0e0a007e09b40696819fbade0e1219f405943609c",
+        "retrieved_date_utc": "2026-12-31"
+      },
+      "weight_identity_verification": {
+        "method": "SHA-256 of the downloaded Kaggle model attachment model.safetensors compared with the Hugging Face pinned-revision x-linked-etag and linked size",
+        "downloaded_bytes": 3087467144,
+        "huggingface_x_linked_size": 3087467144,
+        "huggingface_x_linked_etag": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+        "result": "byte-identical model.safetensors weights"
+      }
     },
     "adapter_type": "LORA",
     "task_type": "CAUSAL_LM",
     "rank": 16,
     "alpha": 32,
     "dropout": 0.05,
-    "target_modules": ["down_proj", "up_proj", "v_proj", "k_proj", "o_proj", "q_proj", "gate_proj"]
+    "target_modules": [
+      "down_proj",
+      "up_proj",
+      "v_proj",
+      "k_proj",
+      "o_proj",
+      "q_proj",
+      "gate_proj"
+    ]
   },
   "training_tokenizer": {
     "source": "root tokenizer files in the verified V7 archive",
@@ -93,7 +116,11 @@
     "trained_skill_ids": 361,
     "held_out_skill_ids": 8,
     "runtime_skill_ids": 369,
-    "holdout": {"skills": "7/8", "refusals": "6/6", "tools": "8/10"}
+    "holdout": {
+      "skills": "7/8",
+      "refusals": "6/6",
+      "tools": "8/10"
+    }
   },
   "evaluation_inputs": {
     "skill_eval": "data/ethics-footprint-skill-eval.json",

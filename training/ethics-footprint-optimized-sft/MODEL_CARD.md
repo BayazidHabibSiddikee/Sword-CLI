@@ -42,9 +42,10 @@ configuration, training metadata, and pinned Hugging Face commits for local
 reproduction. The notebook's Kaggle base attachment is now identified as
 `nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1` (Kaggle version ID
 `672355`). Kaggle's public metadata lists the model files and sizes but does
-not provide their hashes or the upstream Hugging Face commit. The local pinned
-Hugging Face base is therefore a reproducible comparison baseline, but its
-weights have not been proven byte-identical to the training attachment.
+not provide their hashes or the upstream Hugging Face commit. A read-only
+download of that immutable attachment produced a `model.safetensors` SHA-256
+and size matching the pinned Hugging Face commit recorded in `v7-manifest.json`,
+so the base weights are byte-identical.
 The verified V7 archive contains the training `tokenizer.json`,
 `tokenizer_config.json` and `chat_template.jinja`; their hashes are recorded in
 `v7-manifest.json`. The saved training template matches the pinned base
@@ -54,11 +55,11 @@ template differs in the literal tool-call JSON example and a trailing newline.
 The local V7 launcher now uses the archived training template for both base and
 adapter inference. On the fixed 100-case tool-argument comparison this changed
 the V7 call rate from 8% to 9% and exact-argument accuracy stayed at 0%; it did
-not improve measured tool reliability. The Kaggle attachment version is known,
-but its source files have no recorded SHA-256 values and no upstream revision
-mapping, so training-weight identity remains unverified.
+not improve measured tool reliability. The downloaded attachment archive and
+`model.safetensors` hashes are recorded in the manifest. The training input
+dataset hash was not recorded during V7.
 
-The source archive itself was re-downloaded from the documented Kaggle kernel output on 2026-12-31 and checked with the project verifier. Its 482,993,504-byte file SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8` and embedded adapter SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb` match `v7-manifest.json`. This establishes archive integrity, not byte identity of the separately attached Kaggle training base model.
+The source archive itself was re-downloaded from the documented Kaggle kernel output on 2026-12-31 and checked with the project verifier. Its 482,993,504-byte file SHA-256 `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8` and embedded adapter SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb` match `v7-manifest.json`. The Kaggle base attachment's `model.safetensors` SHA-256 and size were also matched against the pinned Hugging Face revision; detailed evidence is in `v7-manifest.json` and `RELEASE-READINESS.md`.
 
 Verify the archive before installation:
 
