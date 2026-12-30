@@ -446,8 +446,7 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     for (const [index, call] of calls.entries()) {
       const outcome = outcomeById.get(call.id);
       if (outcome?.ok) {
-        const target = successfulReadTarget(call);
-        if (target) verifiedReadTargets.add(target);
+        for (const target of successfulReadTargets(call, outcome)) verifiedReadTargets.add(target);
       }
       execution.push(executionRecord(call, outcome, index));
     }
@@ -508,13 +507,16 @@ function normalizeReadTarget(target) {
   return process.platform === 'win32' ? normalized.toLowerCase() : normalized;
 }
 
-function successfulReadTarget(call) {
+function successfulReadTargets(call, outcome) {
   if (!['read_file', 'read_pdf'].includes(call?.function?.name)
-    || typeof call.function.arguments !== 'string') return null;
+    || typeof call.function.arguments !== 'string') return [];
   try {
     const args = JSON.parse(call.function.arguments);
-    return typeof args?.path === 'string' && args.path.trim() ? normalizeReadTarget(args.path) : null;
-  } catch { return null; }
+    const returnedPath = outcome?.result?.path;
+    return [...new Set([args?.path, returnedPath]
+      .filter(target => typeof target === 'string' && target.trim())
+      .map(normalizeReadTarget))];
+  } catch { return []; }
 }
 
 function unsupportedNamedFileInspection(text, verifiedReadTargets) {

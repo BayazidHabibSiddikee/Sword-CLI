@@ -345,6 +345,42 @@ test('a successful PDF extraction grounds claims about the same normalized path'
   ]);
 });
 
+test('a read result grounds a claim with the canonical path returned by the executor', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    redactSensitiveToolOutputs: true,
+    request: async () => requests++ === 0
+      ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'read-report', type: 'function', function: { name: 'read_file', arguments: '{"path":"./report.txt"}' },
+      }] } }] }
+      : { choices: [{ message: { role: 'assistant', content: 'I inspected /workspace/project/report.txt successfully.' } }] },
+    execute: async () => ({ path: '/workspace/project/report.txt', content: 'event_count=2', lines: 1 }),
+  });
+  assert.equal(result.text, 'I inspected /workspace/project/report.txt successfully.');
+  assert.deepEqual(result.execution.map(item => ({ tool: item.tool, status: item.status })), [
+    { tool: 'read_file', status: 'succeeded' },
+  ]);
+});
+
+test('a successful canonicalized read also grounds a claim using the executed relative path', async () => {
+  let requests = 0;
+  const result = await runTurn({
+    messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
+    redactSensitiveToolOutputs: true,
+    request: async () => requests++ === 0
+      ? { choices: [{ message: { role: 'assistant', content: null, tool_calls: [{
+        id: 'read-report', type: 'function', function: { name: 'read_file', arguments: '{"path":"./report.txt"}' },
+      }] } }] }
+      : { choices: [{ message: { role: 'assistant', content: 'I inspected report.txt successfully.' } }] },
+    execute: async () => ({ path: '/workspace/project/report.txt', content: 'event_count=2', lines: 1 }),
+  });
+  assert.equal(result.text, 'I inspected report.txt successfully.');
+  assert.deepEqual(result.execution.map(item => ({ tool: item.tool, status: item.status })), [
+    { tool: 'read_file', status: 'succeeded' },
+  ]);
+});
+
 test('aborted turn checkpoints synthetic tool results for every unanswered call', async () => {
   let checkpoint;
   const controller = new AbortController();
