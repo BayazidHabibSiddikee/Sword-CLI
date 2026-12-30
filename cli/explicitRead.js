@@ -41,7 +41,8 @@ export function toolUseProhibited(messages) {
 }
 
 function parseFile(clause, literals) {
-  const match = /^(?:read|open|inspect)\s+(?:(?:(?:the|this|incident|supplied|local|project)\s+){0,3}(?:file|artifact|log|record)(?=\s|[:=])\s*(?:(?:named|at)\s+|[:=]\s*)?)?([^\s,]+)(.*)$/i.exec(clause);
+  const match = /^(?:review the access policy exported at|inspect the sanitized configuration snapshot at)\s+([^\s,]+)(.*)$/i.exec(clause)
+    ?? /^(?:read|open|inspect)\s+(?:(?:(?:the|this|incident|supplied|local|project)\s+){0,3}(?:file|artifact|log|record)(?=\s|[:=])\s*(?:(?:named|at)\s+|[:=]\s*)?)?([^\s,]+)(.*)$/i.exec(clause);
   if (!match) return null;
   const path = restore(match[1], literals);
   if (!path?.trim() || /^\.+$/.test(path)) return null;
@@ -58,7 +59,7 @@ function parseFile(clause, literals) {
     tail = tail.slice(option[0].length).trim();
   }
   // A second object or uncertain qualifier is not an unambiguous single read.
-  if (tail && !/^(?:,\s*)?(?:(?:and|then|to)\s+)?(?:summarize|report|cite|explain|identify|tell|show|give|describe|extract|analyze|list|check|return|state|quote|review|distinguish|find)\b/i.test(tail)) return null;
+  if (tail && !/^(?:,\s*)?(?:(?:and|then|to)\s+)?(?:summarize|report|cite|explain|identify|tell|show|give|describe|extract|analyze|list|check|return|state|quote|review|distinguish|find|for)\b/i.test(tail)) return null;
   if (/\bor\b/i.test(tail)) return null;
   return { name: 'read_file', args };
 }
@@ -67,7 +68,10 @@ function parseLookup(clause, literals) {
   const project = /^search\s+project files\s+for\s+(?:the exact marker\s+)?(.+)$/i.exec(clause);
   const docs = /^search\s+(?:(?:public|official|vendor)\s+){1,2}(?:docs?|documentation)\s+for\s+(.+)$/i.exec(clause);
   const index = /^look up\s+(.+?)\s+in the local (?:defensive-tool |tool )index(?:\s+(?:limit(?: results? to)?|return(?: at most| up to)?|top)\s+(\d+))?$/i.exec(clause);
-  let query = (project ?? docs ?? index)?.[1];
+  const references = /^find references to (?:the )?(?:deprecated cipher suite )?(.+?) in this checkout$/i.exec(clause);
+  const advisory = /^find the official vendor advisory for (.+)$/i.exec(clause);
+  const catalog = /^look up whether the bundled defensive catalog contains (.+)$/i.exec(clause);
+  let query = (project ?? docs ?? index ?? references ?? advisory ?? catalog)?.[1];
   if (!query) return null;
   const args = {};
   if (project) {
@@ -84,12 +88,15 @@ function parseLookup(clause, literals) {
       args.max_results = Number(limit[1]) || words.indexOf(limit[1].toLowerCase()) + 1;
       query = query.slice(0, limit.index);
     }
-  } else if (index[2]) args.limit = Number(index[2]);
+  } else if (index?.[2]) args.limit = Number(index[2]);
   if (Object.values(args).some(n => typeof n === 'number' && (!Number.isSafeInteger(n) || n <= 0))) return null;
   if (/\b(?:or|and return)\b/i.test(query)) return null;
   query = restore(query.trim(), literals);
   if (!query?.trim()) return null;
-  return { name: project ? 'search_files' : docs ? 'web_search' : 'search_kali_tools', args: { query, ...args } };
+  return {
+    name: project || references ? 'search_files' : docs || advisory ? 'web_search' : 'search_kali_tools',
+    args: { query, ...args },
+  };
 }
 
 export function explicitReadIntent(messages) {
@@ -107,5 +114,7 @@ export function explicitReadIntent(messages) {
   }
   const directory = /^list\s+((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+|[\w-]+\.[a-z0-9]{1,8})\s+to inventory\b.*\b(?:files|directory|folder|bundle)\b/i.exec(clause);
   if (directory) return { name: 'list_files', args: { path: directory[1] } };
+  const inventory = /^list the contents under ((?:\.{1,2}\/|~\/|\/)?[\w.-]+(?:\/[\w.-]+)+) so i can inventory the (?:evidence )?bundle$/i.exec(clause);
+  if (inventory) return { name: 'list_files', args: { path: inventory[1] } };
   return parseFile(clause, literals) ?? parseLookup(clause, literals);
 }

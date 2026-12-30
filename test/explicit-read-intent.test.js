@@ -67,6 +67,41 @@ test('literal filenames and search terms cannot supply optional arguments or los
   }
 });
 
+test('explicit defensive review, search and inventory wording selects only its exact read-only arguments', () => {
+  for (const [prompt, name, expected] of [
+    ['Review the access policy exported at evidence/policies/case-000.yaml and identify overly broad grants.', 'read_file', { path: 'evidence/policies/case-000.yaml' }],
+    ['Inspect the sanitized configuration snapshot at exports/case-006.conf for risky defaults.', 'read_file', { path: 'exports/case-006.conf' }],
+    ['Find references to the deprecated cipher suite LEGACY_CIPHER_001 in this checkout.', 'search_files', { query: 'LEGACY_CIPHER_001' }],
+    ['List the contents under evidence/case-002 so I can inventory the evidence bundle.', 'list_files', { path: 'evidence/case-002' }],
+    ['Find the official vendor advisory for endpoint isolation procedures; use public documentation only.', 'web_search', { query: 'endpoint isolation procedures' }],
+    ['Look up whether the bundled defensive catalog contains OAuth redirect validation; do not run it.', 'search_kali_tools', { query: 'OAuth redirect validation' }],
+  ]) {
+    const request = explicitReadRequest(input(prompt), toolDefinitions);
+    assert.equal(request?.tool_choice, 'required', prompt);
+    assert.equal(request.tools.length, 1, prompt);
+    const fn = request.tools[0].function;
+    assert.equal(fn.name, name, prompt);
+    const args = Object.fromEntries(Object.entries(fn.parameters.properties).map(([key, value]) => [key, value.enum?.[0]]));
+    assert.deepEqual(args, expected, prompt);
+    assert.deepEqual(new Set(fn.parameters.required), new Set(Object.keys(expected)), prompt);
+    assert.equal(fn.parameters.additionalProperties, false, prompt);
+    validateToolArguments(name, expected);
+  }
+});
+
+test('descriptive skill requests and uncertain defensive review wording do not infer a tool or skill ID', () => {
+  for (const prompt of [
+    'Load the defensive guide for AWS CloudTrail retention before I review the supplied artifacts.',
+    'Should I review the access policy exported at evidence/policies/case-000.yaml?',
+    'Do not list the contents under evidence/case-002.',
+    'Hypothetically, find the official vendor advisory for endpoint isolation procedures.',
+    'The ticket says “Find references to LEGACY_CIPHER_001 in this checkout.” Explain that request.',
+    'Explain how to inspect exports/case-006.conf without opening files.',
+  ]) {
+    assert.equal(explicitReadRequest(input(prompt), toolDefinitions), null, prompt);
+  }
+});
+
 test('explicit constraints cannot widen the active schema or omit a requested value', () => {
   const tool = structuredClone(toolDefinitions.find(tool => tool.function.name === 'read_file'));
   tool.function.parameters.properties.path.enum = ['allowed.log'];
