@@ -9,11 +9,13 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
-## Current verification snapshot
+## Automated verification at report-only head `92b71d5`
 
-The current PR head is the documentation-only commit `92b71d5ef5039ec1b8773c950079fe4810826894`. Its Root/workspace CI [run 52717127988](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717127988), GitGuardian, and Platform Compatibility [run 52717128010](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717128010) passed. Linux, macOS, and Windows clean install, upgrade, offline launch, and uninstall passed in 2m37s, 4m01s, and 17m17s. Vercel is rate-limited; no deployment for this head was produced.
+At the report-only PR head `92b71d5ef5039ec1b8773c950079fe4810826894`, Root/workspace CI [run 52717127988](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717127988), GitGuardian, and Platform Compatibility [run 52717128010](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717128010) passed. Linux, macOS, and Windows clean install, upgrade, offline launch, and uninstall passed in 2m37s, 4m01s, and 17m17s. Vercel was rate-limited; no deployment for that head was produced.
 
 The tested code and dependency-lock candidate is `6130512fa4f83db154cd53d5b31aa20228848313`. At that head, Root/workspace CI, GitGuardian, and all three platform lifecycle jobs passed. The SwordCLI transitive `minimatch` advisory is fixed in the lockfile; five npm audit scopes reported zero vulnerabilities, SwordCLI tests passed 517 with one skipped, and the build and package-content check passed. Details and run links appear in the dependency-audit follow-up below.
+
+The later report-only head `a60e584d87325c820ef467452231b60db20a7a87` also passed Root/workspace CI [run 52720200966](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52720200966), GitGuardian, and Platform Compatibility [run 52720201000](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52720201000). Ubuntu, macOS, and Windows installer lifecycles passed in 2m39s, 5m07s, and 17m39s. This head only corrected report wording and its artifact hash; it changed no runtime code. Vercel remains rate-limited and did not produce a current-head preview.
 
 Release blockers remain: no independent reviewer or sealed-set custodian has been nominated (both are pending by project-owner direction); no sealed evaluation exists; V7 automatic tool-call reliability remains below the proposed gates; VRAM has not been measured; owner verification of historical credential rotation and affected-database handling is missing; and no accessible current-head preview is available. Do not merge, publish, or start V8 training.
 
