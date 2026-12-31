@@ -46,6 +46,10 @@ test('new engineering skills are discoverable and loadable without entering secu
   const expected = [
     'engineering-electrical-systems',
     'engineering-math-and-differential-equations-solver',
+    'analog-and-digital-electronics-designer',
+    'power-electronics-buck-boost-and-motor-drive-designer',
+    'pid-control-loop-and-root-locus-tuner',
+    'robotics-kinematics-and-dh-parameter-engineer',
   ];
   for (const name of expected) {
     assert.ok(all.some(skill => skill.name === name), `missing ${name}`);
@@ -56,6 +60,7 @@ test('new engineering skills are discoverable and loadable without entering secu
   const security = filterSkillsForMode(all, 'security');
   assert.ok(!security.some(skill => skill.name === 'engineering-electrical-systems'));
   assert.ok(!security.some(skill => skill.name === 'engineering-math-and-differential-equations-solver'));
+  for (const name of expected.slice(2)) assert.ok(!security.some(skill => skill.name === name));
 });
 
 test('defensive skill-routing cases rank their intended procedure in the top five', async () => {

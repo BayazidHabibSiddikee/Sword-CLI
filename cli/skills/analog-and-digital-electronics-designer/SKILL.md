@@ -1,0 +1,19 @@
+---
+name: analog-and-digital-electronics-designer
+description: Actionable engineering & problem-solving workflow for Analog and Digital Electronics Designer, distilled from technical references into step-by-step checks and verification.
+---
+
+# Analog and Digital Electronics Designer
+
+## Workflow
+1. **Define Inputs & Constraints**: Gather target parameters, tolerances, and operating limits from the user.
+2. **Apply Core Methodology**: Execute the domain calculations/checks step-by-step without skipping edge cases.
+3. **Verify & Output**: Present exact formulas, numeric results, and a prioritized action checklist.
+
+## Grounded Reference Context (from local RAG)
+- `course-curriculum_11.pdf` (p.1): rigid bodies. EEE 2187 (Electronics) Lecture: 3 hrs. /week No. of credit: 3.00 Introduction to Solid State Physics: Classification of Metals, Intrinsic and extrinsic semiconductors, doping, operational principle of p-n j...
+- `course-curriculum_11.pdf` (p.1): rigid bodies. EEE 2187 (Electronics) Lecture: 3 hrs. /week No. of credit: 3.00 Introduction to Solid State Physics: Classification of Metals, Intrinsic and extrinsic semiconductors, doping, operational principle of p-n j...
+- `course-curriculum_11.pdf` (p.1): rigid bodies. EEE 2187 (Electronics) Lecture: 3 hrs. /week No. of credit: 3.00 Introduction to Solid State Physics: Classification of Metals, Intrinsic and extrinsic semiconductors, doping, operational principle of p-n j...
+- `course-curriculum_11.pdf` (p.1): rigid bodies. EEE 2187 (Electronics) Lecture: 3 hrs. /week No. of credit: 3.00 Introduction to Solid State Physics: Classification of Metals, Intrinsic and extrinsic semiconductors, doping, operational principle of p-n j...
+- `course-curriculum_11.pdf` (p.1): rigid bodies. EEE 2187 (Electronics) Lecture: 3 hrs. /week No. of credit: 3.00 Introduction to Solid State Physics: Classification of Metals, Intrinsic and extrinsic semiconductors, doping, operational principle of p-n j...
+- `EXAM_8_SETS_STUDY_GUIDE.md` (p.1): LOGIC FAMILIES ## Major Families | Family | Technology | Speed | Power | Fan-out | |--------|-----------|-------|-------|---------| | RTL | Resistor+BJT | Low | High | ~5 | | DTL | Diode+BJT | Medium | Medium | ~8 | | TT...

@@ -1,0 +1,19 @@
+---
+name: power-electronics-buck-boost-and-motor-drive-designer
+description: Actionable engineering & problem-solving workflow for Power Electronics Buck Boost and Motor Drive Designer, distilled from technical references into step-by-step checks and verification.
+---
+
+# Power Electronics Buck Boost and Motor Drive Designer
+
+## Workflow
+1. **Define Inputs & Constraints**: Gather target parameters, tolerances, and operating limits from the user.
+2. **Apply Core Methodology**: Execute the domain calculations/checks step-by-step without skipping edge cases.
+3. **Verify & Output**: Present exact formulas, numeric results, and a prioritized action checklist.
+
+## Grounded Reference Context (from local RAG)
+- `L-5_ AC-DC Converters.pptx.pdf` (p.1): MTE 3201 Power Electronics and Drives Md. Firoj Ali Assistant Professor, Department of Mechatronics Engineering Rajshahi University of Engineering & Technology Rajshahi- 6204 MTE 3201 (Power Electronics and Drives) Power...
+- `L-6_ AC-DC Converters-2.pptx.pdf` (p.1): MTE 3201 Power Electronics and Drives Md. Firoj Ali Assistant Professor, Department of Mechatronics Engineering Rajshahi University of Engineering & Technology Rajshahi- 6204 MTE 3201 (Power Electronics and Drives) Power...
+- `L-7_ AC-DC Converters-3.pptx.pdf` (p.1): MTE 3201 Power Electronics and Drives Md. Firoj Ali Assistant Professor, Department of Mechatronics Engineering Rajshahi University of Engineering & Technology Rajshahi- 6204 MTE 3201 (Power Electronics and Drives) Power...
+- `Study_Guide.md` (p.1): dy Plan: 1. **Read**: MFA Lecture 5-8 + Rashid Book Chapter 3-5 2. **Watch**: All About Electronics Converter playlist 3. **Understand**: - AC-DC Converters (Semi, Full) - DC-DC Converters (Buck, Boost, Buck-Boost, Cuk)...
+- `MTE_3201_Power_Electronics_and_Drives.md` (p.1): ifferent power semiconductor devices **Final Exam Weight**: ~15 marks --- ### Module 2: Converters (30%) #### AC-DC Converters - Single phase semi-converter - Working principle - Waveforms with R load - Waveforms with R-...
+- `course-curriculum_11.pdf` (p.1): , Buck-Boost, Cuk regulators. Inverters (DC-AC): Single phase half / full bridge voltage source inverters with R load, Voltage control of single phase inverters using PWM techniques. AC-AC Converters: Single phase AC vol...

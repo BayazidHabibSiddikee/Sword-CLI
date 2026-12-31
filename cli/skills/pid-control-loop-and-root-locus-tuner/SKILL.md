@@ -1,0 +1,19 @@
+---
+name: pid-control-loop-and-root-locus-tuner
+description: Actionable engineering & problem-solving workflow for PID Control Loop and Root Locus Tuner, distilled from technical references into step-by-step checks and verification.
+---
+
+# PID Control Loop and Root Locus Tuner
+
+## Workflow
+1. **Define Inputs & Constraints**: Gather target parameters, tolerances, and operating limits from the user.
+2. **Apply Core Methodology**: Execute the domain calculations/checks step-by-step without skipping edge cases.
+3. **Verify & Output**: Present exact formulas, numeric results, and a prioritized action checklist.
+
+## Grounded Reference Context (from local RAG)
+- `Exp 8 (1).pdf` (p.1): W R Evans in the year 1948. [6] It is especially useful for designing compensators such as PID controllers in systems like DC motors, where precise performance specifications are required. Required Apparatus: MATLAB Sys...
+- `Exp 8.pdf` (p.1): W R Evans in the year 1948. [6] It is especially useful for designing compensators such as PID controllers in systems like DC motors, where precise performance specifications are required. Required Apparatus: MATLAB Sys...
+- `Quiz.pdf` (p.1): imate. 16. Stability depends on controllability and observability. 17. LQG optimal if models and noise statistics are correct. 18. Kalman filter recursively updates with each new measurement. 19. LQG can be implemented i...
+- `MTE 3102 Lab Quiz Notes.pdf` (p.1): for defuzzification? A3: Centroid method. Q4: Why use fuzzy logic in washing machines? A4: It allows human-like decision-making under uncertain conditions. Experiment 7: LQG Controller Design Q1: What does LQG stand for...
+- `MTE 3102 E8 2208053.pdf` (p.1): After placing poles and zeros, verify that all closed-loop poles lie strictly in the Left Half Plane (LHP). Poles in the RHP indicate instability. Use pole() or check the step response for divergence. Adjust gain K usin...
+- `root locus.pdf` (p.1): equation move in the complex s-plane as a specific parameter, typically the loop gain $k$, varies from zero to infinity. It allows designers to evaluate system stability and transient performance visually by observing t...
