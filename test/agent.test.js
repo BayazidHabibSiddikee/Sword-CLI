@@ -110,6 +110,29 @@ test('runTurn returns a redacted execution ledger for completed calls', async ()
   assert.doesNotMatch(JSON.stringify(result.execution), /SENSITIVE|private reason|secret\.txt/);
 });
 
+test('execution ledger records safe error categories without copying tool error text', async () => {
+  const errors = [
+    { id: 'timeout-1', path: 'timeout.log', error: 'request timed out with private service detail', expected: 'timeout' },
+    { id: 'invalid-1', path: 'invalid.log', error: 'invalid tool arguments: private path omitted', expected: 'invalid_arguments' },
+    { id: 'tool-1', path: 'tool.log', error: 'private service detail unavailable', expected: 'tool_error' },
+  ];
+  const result = await runTurn({
+    messages: [],
+    request: async history => history.some(item => item.role === 'tool')
+      ? { choices: [{ message: { role: 'assistant', content: 'The attempted calls did not complete.' } }] }
+      : { choices: [{ message: { role: 'assistant', content: null, tool_calls: errors.map(item => ({
+        id: item.id, type: 'function', function: { name: 'read_file', arguments: JSON.stringify({ path: item.path }) },
+      })) } }] },
+    execute: async (name, args) => ({ error: errors.find(item => item.path === args.path)?.error ?? 'private service detail unavailable' }),
+  });
+  assert.equal(result.execution.length, 3);
+  assert.ok(result.execution.every(item => item.status === 'failed'));
+  assert.ok(result.execution.every(item => item.evidence.state === 'unavailable'));
+  assert.ok(result.execution.every(item => item.findingVerification === 'not_verified'));
+  assert.deepEqual(result.execution.map(item => item.errorCategory), errors.map(item => item.expected));
+  assert.doesNotMatch(JSON.stringify(result.execution), /private service detail|private path omitted|timeout\.log|invalid\.log|tool\.log/);
+});
+
 test('runTurn replaces unsupported success claims when every tool call failed', async () => {
   const checkpoints = [];
   let calls = 0;
