@@ -156,3 +156,9 @@ At application commit `62f73ee782cb10f7416fbdceba5eab6d2fb70cbb`, SwordCLI adds 
 ## HexStrike-derived guides and updated report checksum
 
 Three original report-review skills were added for web application findings, cloud/container posture, and forensic artifacts after confirming that upstream HexStrike AI has no standalone skill pack. They remain outside the V7-trained Security Mode catalog. Focused SwordCLI discovery/loading/mode checks passed 2/2; full-suite and exact-head CI are pending. Updated `RELEASE-READINESS.md` SHA-256: `718777b00baccb1c4986ad8ba895bc226569e5d5ddcf4edece4bbad43dcf00f1`. The **NO-GO** recommendation and existing blockers are unchanged.
+
+## Latest execution-ledger and accelerator status
+
+At `f6d23b8`, Root CLI, SwordCLI workspace, and clean install/upgrade/offline/uninstall checks passed on Ubuntu, macOS, and Windows; see `RELEASE-READINESS.md` for run IDs and durations. A local test-only follow-up `a45a779` passed the full clean-worktree Node suite (701 passed, 1 skipped) and focused ledger/security tests (54/54). The exact updated release-readiness report SHA-256 is `3cd458fb796f1d5ee0e920ff296fe448f6523e79db46a1abb43ef982924f9c3b`.
+
+Kaggle GPU quota refreshed to 30 hours, but the private inference-only T4 kernel remains queued with zero GPU time used. No fresh GPU inference, RAM/VRAM measurement, or V8 training has occurred. Existing reviewer and sealed-set custodian decisions remain pending; recommendation remains **NO-GO**.
