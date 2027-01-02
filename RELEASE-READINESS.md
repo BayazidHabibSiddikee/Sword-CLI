@@ -1,6 +1,6 @@
 # SwordCLI preview release readiness
 
-**Review date:** 2026-12-31
+**Review date:** 2027-01-02
 **Branch:** `feat/swordcli-defensive-engineering`
 **Historical application candidate** `cad28bcb9638dbb3ba99f34a558f8104adea1aa3`. The package verification below was built from source revision `f2caf3e99d1d92d08d0454a7d628b30c5004eef5`; this follow-up excludes both SFT JSONL training exports from the npm artifact. Dependency audit follow-up was added after the `e171b97` workflow passed. The guarded privacy evaluation ran at `31586ee`. The fresh 160-case paired run used the candidate. A test replays those outputs with a mock executor.
 
