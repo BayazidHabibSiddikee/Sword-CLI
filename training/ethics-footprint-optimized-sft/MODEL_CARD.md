@@ -108,6 +108,13 @@ environment hashes are in [`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md).
 The full raw output is not checked into Git because it includes synthetic
 privacy canary values in base answers.
 
+A second fresh same-prompt run on the paired-inference-validation Kaggle
+kernel reproduced the same category and total scores. It confirmed the V7
+0/100 exact tool-argument result and 25/100 call rate on this public
+development set. The second runtime again reported two Tesla T4s, so its VRAM
+and throughput values are T4 measurements, not L4 results. The repeat is not
+an independent or sealed evaluation and does not change the conclusion above.
+
 The earlier v3 aggregate in
 [`v7-paired-automatic-v3-cpu.json`](../../reports/v7-paired-automatic-v3-cpu.json)
 scored base 191/500 and V7 187/500 using unsupported expected argument values.

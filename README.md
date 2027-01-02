@@ -379,6 +379,13 @@ as observed T4 results, not L4 results. This unsealed v3 result is separate
 from the corrected-gold v2 CPU comparison and is not evidence of a V7
 reliability improvement. See the [paired evaluation and limitations](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#fresh-paired-v3-inference-on-a-kaggle-gpu-kernel-2027-01-02).
 
+A second fresh run with the same v3 prompts, model artifacts and read-back-
+verified LoRA scales reproduced the 190/500 base and 176/500 V7 scores and
+the 20/100 vs 0/100 exact tool-argument scores. It also ran on two observed
+Tesla T4s. This repeat confirms the measured result on the same unsealed
+development set; it does not establish generalization or a V7 reliability
+improvement.
+
 The [v3 development set](data/ethics-footprint-independent-eval-v3.json)
 preserves all 500 conversations. The v2 routing labels included unrelated
 search terms, skill IDs and default limits. The earlier overall scores

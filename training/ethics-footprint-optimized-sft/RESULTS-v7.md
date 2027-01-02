@@ -67,3 +67,10 @@ That run scored base 190/500 and V7 176/500, with exact tool arguments 20/100
 and 0/100 respectively. Kaggle metadata requested an L4, but runtime capture
 reported two Tesla T4s; it is not L4 evidence. V7 remains a research baseline,
 not a reliable autonomous tool caller. The corpus is public and unsealed.
+
+A second fresh T4 run with the same v3 requests and pinned artifacts reproduced
+the 190/500 and 176/500 totals and the 20/100 and 0/100 exact tool-argument
+scores. V7 again emitted 25/100 argument-case calls, all to the wrong tool,
+and missed 75. This repeat supports reproducibility on this development set;
+it is not a sealed evaluation or evidence of reliability improvement. Details
+and hashes are in [`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md).
