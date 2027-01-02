@@ -63,7 +63,7 @@ test('runTurn reports failed tools and run_command summaries', async () => {
   let count = 0;
   const request = async () => {
     if (count++ === 0) return { choices: [{ message: { role: 'assistant', content: null, tool_calls: [
-      { id: 'a', type: 'function', function: { name: 'run_command', arguments: '{}' } }
+      { id: 'a', type: 'function', function: { name: 'run_command', arguments: '{"command":"fixture","args":[]}' } }
     ] } }] };
     return { choices: [{ message: { role: 'assistant', content: 'done' } }] };
   };
@@ -165,7 +165,7 @@ test('Security Mode suppresses findings when any inspection tool fails or is blo
     {
       calls: [
         { id: 'read', type: 'function', function: { name: 'read_file', arguments: '{"path":"report.txt"}' } },
-        { id: 'scan', type: 'function', function: { name: 'run_command', arguments: '{"command":"scanner"}' } },
+        { id: 'scan', type: 'function', function: { name: 'run_command', arguments: '{"command":"scanner","args":[]}' } },
       ],
       execute: async name => name === 'read_file'
         ? { content: 'one observed record' }
@@ -208,19 +208,24 @@ test('Security Mode suppresses unsupported conclusions on repeated-failure hard 
   assert.match(result.text, /tool calls did not complete|tool execution did not complete/i);
 });
 
-test('runTurn does not report an explicit required inspection as complete when the provider skips its tool', async () => {
+test('runTurn executes a deterministic scoped read when the provider skips its explicit required tool', async () => {
   const checkpoints = [];
   const result = await runTurn({
     messages: [{ role: 'user', content: 'Read report.txt and summarize it.' }],
     requiredTool: 'read_file',
     request: async () => ({ choices: [{ message: { role: 'assistant', content: 'I inspected report.txt successfully. It is clean.' } }] }),
-    execute: async () => { throw new Error('must not execute without a tool call'); },
+    execute: async (name, args) => {
+      assert.equal(name, 'read_file');
+      assert.deepEqual(args, { path: 'report.txt' });
+      throw new Error('fixture unavailable');
+    },
     onCheckpoint: history => checkpoints.push(structuredClone(history)),
   });
-  assert.match(result.text, /could not inspect.*read_file.*no tool call was executed/i);
+  assert.match(result.text, /could not inspect.*read_file.*failed/i);
   assert.match(result.text, /No findings are verified/i);
   assert.doesNotMatch(result.text, /inspected report\.txt successfully/i);
-  assert.deepEqual(result.execution, []);
+  assert.equal(result.execution.length, 1);
+  assert.equal(result.execution[0].status, 'failed');
   assert.equal(checkpoints.at(-1).at(-1).content, result.text);
 });
 
@@ -556,6 +561,9 @@ test('explicit authorized imperative read requests still select the matching too
   ], tools), 'read_file');
   assert.equal(selectExplicitReadTool([
     { role: 'user', content: 'Inspect artifacts/incident.log and cite the evidence. Do not execute commands.' },
+  ], tools), 'read_file');
+  assert.equal(selectExplicitReadTool([
+    { role: 'user', content: 'Read project/notes.md and turn the checklist into three concise bullets.' },
   ], tools), 'read_file');
   assert.equal(selectExplicitReadTool([{ role: 'user', content: 'Please read the file.' }], tools), null);
   assert.equal(selectExplicitReadTool([

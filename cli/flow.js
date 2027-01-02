@@ -1108,6 +1108,7 @@ async function main() {
     const steps = Math.max(1, Math.min(10, Number.isFinite(maxSteps) ? Number(maxSteps) : 6));
     try {
       const out = await runTurn({ messages: seed, request: subRequest, execute: safeExecute, maxSteps: steps, signal: sig,
+        toolSchemas: subDefs,
         requiredTool: selectExplicitReadTool(seed, subDefs),
         requiredToolSchema: explicitReadRequest(seed, subDefs)?.tools?.[0]?.function?.parameters ?? null,
         redactSensitiveToolOutputs: values.mode === 'security', onEvent: () => {} });
@@ -1249,6 +1250,7 @@ async function main() {
               request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, undefined) : createRequest(provider, toolDefs, active.signal, undefined), { report: false }),
               execute,
               signal: active.signal,
+              toolSchemas: toolDefs,
               requiredTool: selectExplicitReadTool(agentInputs, toolDefs),
               requiredToolSchema: explicitReadRequest(agentInputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
               redactSensitiveToolOutputs: values.mode === 'security',
@@ -1282,6 +1284,7 @@ async function main() {
             request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal) : createRequest(provider, toolDefs, active.signal)),
             execute,
             signal: active.signal,
+            toolSchemas: toolDefs,
             requiredTool: selectExplicitReadTool(writerInputs, toolDefs),
             requiredToolSchema: explicitReadRequest(writerInputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
             redactSensitiveToolOutputs: values.mode === 'security',
@@ -1307,6 +1310,7 @@ async function main() {
         result = await runTurn({
           messages: inputs,
           request: budgeted(useG4f ? createG4fRequest(toolDefinitions, active.signal, onToken) : createRequest(provider, toolDefs, active.signal, onToken)), execute, signal: active.signal,
+          toolSchemas: toolDefs,
           requiredTool: selectExplicitReadTool(inputs, toolDefs),
           requiredToolSchema: explicitReadRequest(inputs, toolDefs)?.tools?.[0]?.function?.parameters ?? null,
           redactSensitiveToolOutputs: values.mode === 'security',

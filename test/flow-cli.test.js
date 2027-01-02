@@ -167,12 +167,12 @@ for (const security of [false, true]) test('local inference provider completes a
   ]);
 });
 
-test('local inference provider cannot claim an explicit inspection when it skips the required tool call', async t => {
+test('local inference provider gets one deterministic scoped read when it skips the required tool call', async t => {
   const { mkdtemp, rm } = await import('node:fs/promises');
   const { tmpdir } = await import('node:os');
   const cwd = await mkdtemp(join(tmpdir(), 'flow-local-provider-skipped-read-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
-  let payload;
+  const payloads = [];
   const server = createServer(async (req, res) => {
     if (req.method === 'GET' && req.url?.endsWith('/models')) {
       res.setHeader('Content-Type', 'application/json');
@@ -181,7 +181,7 @@ test('local inference provider cannot claim an explicit inspection when it skips
     }
     let body = '';
     for await (const chunk of req) body += chunk;
-    payload = JSON.parse(body);
+    payloads.push(JSON.parse(body));
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(answer('I inspected fixture.txt successfully. It is clean.')));
   });
@@ -198,12 +198,14 @@ test('local inference provider cannot claim an explicit inspection when it skips
   child.stderr.on('data', data => { stderr += data; });
   const [code] = await once(child, 'close');
   assert.equal(code, 0, stderr);
-  assert.equal(payload.tool_choice, 'required');
+  assert.equal(payloads[0].tool_choice, 'required');
   const output = JSON.parse(stdout);
-  assert.match(output.response, /could not inspect.*read_file.*no tool call was executed/i);
+  assert.match(output.response, /could not inspect.*read_file.*failed/i);
   assert.match(output.response, /No findings are verified/i);
   assert.doesNotMatch(output.response, /inspected fixture\.txt successfully/i);
-  assert.deepEqual(output.execution, []);
+  assert.equal(output.execution.length, 1);
+  assert.equal(output.execution[0].tool, 'read_file');
+  assert.equal(output.execution[0].status, 'failed');
 });
 
 test('local Security Mode rejects a repository-wide completion claim after a single successful read', async t => {
@@ -336,7 +338,7 @@ test('team mode cannot claim an explicit inspection when its agents and writer s
   const [code] = await once(child, 'close');
   assert.equal(code, 0, stderr);
   assert.ok(requests > 1, 'team agents and writer should make multiple provider requests');
-  assert.equal(forced, requests, 'each explicit read turn should retain its singleton required tool schema');
+  assert.equal(forced * 2, requests, 'explicit read turns are forced once; failed read follow-ups are not forced again');
   const output = JSON.parse(stdout);
   assert.match(output.response, /could not inspect.*read_file/i);
   assert.match(output.response, /No findings are verified/i);

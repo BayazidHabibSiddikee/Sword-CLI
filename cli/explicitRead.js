@@ -59,7 +59,7 @@ function parseFile(clause, literals) {
     tail = tail.slice(option[0].length).trim();
   }
   // A second object or uncertain qualifier is not an unambiguous single read.
-  if (tail && !/^(?:,\s*)?(?:(?:and|then|to)\s+)?(?:summarize|report|cite|explain|identify|tell|show|give|describe|extract|analyze|list|check|return|state|quote|review|distinguish|find|for)\b/i.test(tail)) return null;
+  if (tail && !/^(?:,\s*)?(?:(?:and|then|to)\s+)?(?:summarize|report|cite|explain|identify|tell|show|give|describe|extract|analyze|list|check|return|state|quote|review|distinguish|find|turn|convert|translate|calculate|for)\b/i.test(tail)) return null;
   if (/\bor\b/i.test(tail)) return null;
   return { name: 'read_file', args };
 }

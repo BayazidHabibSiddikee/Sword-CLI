@@ -47,6 +47,7 @@
     "training:export-tool-use": "node scripts/export-tool-use-dataset.mjs",
     "training:export-ethics-footprint": "node scripts/export-ethics-footprint-sft.mjs",
     "eval:defensive-source": "node scripts/defensive-source-evaluation.mjs",
+    "eval:runtime-dev": "node scripts/swordcli-runtime-evaluation.mjs",
     "rag:index": "node scripts/index-skills-rag.js",
     "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",

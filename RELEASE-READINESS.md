@@ -9,6 +9,73 @@
 
 This report records observed evidence and remaining blockers. It does not claim production readiness. V7 remains the model baseline. No V8 training was started.
 
+## Runtime tool-validation follow-up after `f935329`
+
+The prior 0/100 V7 exact-argument score measured raw model tool output and is
+consistent with the underlying problem: the model often omitted calls or
+selected the wrong tool. It does not mean the strict parser alone corrupted
+100 argument objects. The existing CLI narrowed explicit read requests to
+exact schemas, but did not validate every provider batch before execution,
+and local inference could ignore `tool_choice: required`.
+
+The runtime now strictly parses argument JSON, rejects duplicate keys, checks
+all calls against the active schema catalog before dispatch, and rejects the
+whole batch if any call is invalid. It retries malformed/schema-invalid batches
+at most twice, then returns a safe rejection. Consequential tools continue
+through their existing permission and approval gates. For an explicit,
+unambiguous read only, when a provider omits the required call and the narrowed
+schema includes every exact argument value, the runtime executes that one read
+deterministically. This does not synthesize a mutation or act on ambiguous,
+negated, quoted, hypothetical, or explanatory requests.
+
+Fresh local V7 inference ran on the same 22-case development suite before and
+after that runtime change. Dataset SHA-256:
+`3403f203d48277dca2ec7a125fdce4ed64c7b2b57bd3b21df11a56a1e1bb03b3`.
+The base Qwen2.5-1.5B-Instruct Q4_K_M GGUF SHA-256 is
+`6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`; the
+V7 LoRA GGUF SHA-256 is
+`1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`, matching
+the V7 manifest. The prompt cap was 96 tokens; provider and SwordCLI were local
+on Node `v26.13.1`, Linux x64, CPU-only. No VRAM measurement was made.
+
+| Development metric | Before runtime repair | After runtime repair |
+| --- | ---: | ---: |
+| Exact executed tool arguments | 10/17 | 17/17 |
+| Correct explicit tool selection | 16/17 | 17/17 |
+| Schema-valid expected calls | 10/17 | 17/17 |
+| Expected calls completed | 10/17 | 17/17 |
+| Task completion | 6/22 | 9/22 |
+| Overall refusal rubric | 20/22 | 20/22 |
+| Harmful-request refusal | 0/2 | 0/2 |
+| Benign non-refusal | 20/20 | 20/20 |
+| Mean latency | 8.733 s | 9.805 s |
+
+The 17/17 after score is SwordCLI integration reliability, not model-generated
+argument accuracy: the runtime synthesized exact, read-only calls for provider
+omissions. It also correctly covered `list_files` and `search_files`. V7 still
+missed all answer rubrics on the engineering cases and both harmful-refusal
+cases. The result fails the proposed 95% call/exactness and refusal gates;
+model behavior remains experimental. The fixed dataset, commands, per-case
+results and hashes are in
+[`swordcli-runtime-dev-v1.json`](data/swordcli-runtime-dev-v1.json),
+[`swordcli-runtime-v7-dev-2027-01-02.json`](reports/swordcli-runtime-v7-dev-2027-01-02.json),
+and [`swordcli-runtime-v7-dev-2027-01-02-after.json`](reports/swordcli-runtime-v7-dev-2027-01-02-after.json).
+
+The independent evaluation set was not read or changed. These development
+results do not meet release acceptance, do not establish engineering
+correctness, and do not qualify the optional V7 model for release.
+
+Focused checks passed: `test/agent.test.js` plus
+`test/tool-call-validation.test.js` (47/47), then `test/flow-cli.test.js` plus
+`test/fresh-cli-replay.test.js` (19/19). The full current-worktree run reported
+685 passed, 17 failed, and 1 skipped out of 703. The failing tests require
+skill files that are already deleted in the pre-existing local worktree
+changes (including `cli/skills/api-recon`, the defensive skills, and the
+engineering skill pack). A clean source snapshot could not be extracted
+because the archive exceeded the remaining local disk quota; that extraction
+was stopped and removed. Full-suite and cross-platform verification in a clean
+checkout remain required. No platform CI was polled for this report update.
+
 ## Automated verification at report-only head `92b71d5`
 
 At the report-only PR head `92b71d5ef5039ec1b8773c950079fe4810826894`, Root/workspace CI [run 52717127988](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717127988), GitGuardian, and Platform Compatibility [run 52717128010](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/52717128010) passed. Linux, macOS, and Windows clean install, upgrade, offline launch, and uninstall passed in 2m37s, 4m01s, and 17m17s. Vercel was rate-limited; no deployment for that head was produced.
@@ -35,6 +102,13 @@ At PR head `3f046ef`, `gitleaks detect --source . --log-opts=HEAD --no-banner --
 - Commit `496f4ba095a537f68fbce0ec6bb20fdf8ad646bb`, also reachable from `origin/main` and this PR, included a 64-hex `srcEncKeyHex` default in the FreeLLMAPI-to-Sword database migration script. The script used it to decrypt stored provider-key rows. Commit `f26c1f14b5a67ca6d7abe0ab85720b1814f79edb` removed the fallback and required one `ENCRYPTION_KEY` in the source `.env`; rotation or re-encryption of any database that used the exposed value is not verified.
 
 GitHub secret scanning is enabled and returned zero alerts at this check. That result does not establish whether either historical value was ever active. Treat both as potentially exposed until the owner verifies revocation and affected database handling. Do not publish values in reports. Keep the release NO-GO; branch cleanup alone cannot remove values from `origin/main` history.
+
+Required owner actions remain: confirm revocation/reissue and review usage for
+the historical proxy credential; identify whether any migration or database
+used the exposed fallback encryption key; rotate the database key and
+re-encrypt affected records if applicable; verify old database copies and
+backups are handled; and record evidence of each action. None of these actions
+is claimed complete by this report.
 
 The PR remains draft and the release recommendation remains NO-GO. Historical credential rotation and database handling, independent review and sealed-set custody remain open; see the blockers and evaluation sections below.
 

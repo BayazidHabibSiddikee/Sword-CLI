@@ -73,7 +73,7 @@ export function toolContent(result) {
 
 // JSON.parse keeps only the last occurrence of a duplicate key. Inspect
 // object keys in the validated source before any tool sees the parsed value.
-function parseArguments(raw) {
+export function parseToolArguments(raw) {
   const parsed = JSON.parse(raw, (_, value) => {
     if (typeof value === 'number' && !Number.isFinite(value)) throw new Error('Non-finite argument');
     return value;
@@ -99,7 +99,7 @@ function normalizeEntry(call, index) {
   try {
     const raw = call?.function?.arguments;
     if (typeof raw !== 'string') throw new Error();
-    args = parseArguments(raw);
+    args = parseToolArguments(raw);
     if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error();
   } catch {
     args = null;

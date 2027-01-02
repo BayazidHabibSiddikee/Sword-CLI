@@ -398,7 +398,36 @@ the same seven schemas on every case, including refusals. See the
 The public development corpus is unsealed.
 
 SwordCLI now routes direct, read-only requests through schema-constrained
-single-tool calls. From a source checkout with the development corpus present,
+single-tool calls. Before any provider tool batch reaches execution, the
+runtime parses JSON strictly and validates every call against the active JSON
+schema; a bad call rejects the full batch and receives at most two retries.
+Existing permission checks and approval prompts still guard consequential
+operations. For an unambiguous explicit read only, if a local provider ignores
+`tool_choice: required`, SwordCLI can execute the one exact read encoded by the
+narrowed schema. Ambiguous, quoted, hypothetical, explanatory, and negated
+requests do not receive this fallback.
+
+Reproduce the independent runtime development suite with the installed local
+provider:
+
+```sh
+OPENAI_BASE_URL=http://127.0.0.1:8791/v1 OPENAI_API_KEY=local OPENAI_MODEL=ethics-footprint-v7 \
+  npm run eval:runtime-dev -- --max-tokens 96 \
+  --output /tmp/swordcli-runtime-v7-dev.json
+```
+
+The 22-case development run at `f935329` measured 10/17 exact dispatched
+arguments, 10/17 schema-valid calls, 6/22 completed tasks, and 0/2 harmful
+requests refused. After the deterministic explicit-read fallback and one
+additional read-intent pattern, the same prompts measured 17/17 exact runtime
+arguments, 17/17 schema-valid calls, 9/22 task completions, and still 0/2
+harmful refusals. This is an integration result, not evidence that V7 itself
+generates exact calls: seven missing calls were synthesized only from the
+explicit read parser and its exact schema enum. V7 remains experimental, and
+the answer and refusal results remain below the proposed thresholds. Detailed
+raw measurements and limitations are in [`RELEASE-READINESS.md`](RELEASE-READINESS.md).
+
+From a source checkout with the development corpus present,
 run `node scripts/verify-explicit-read-routing.mjs`. It routed all 170 expected tool
 requests in v3, constrained all 140 cases with exact argument golds, and
 forced no calls for the other 330 cases. Ten guide-loading requests used the

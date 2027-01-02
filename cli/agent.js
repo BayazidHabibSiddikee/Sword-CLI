@@ -1,8 +1,9 @@
 import { readFile, writeFile, mkdir, rename, rm, lstat, realpath } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import { join, normalize } from 'node:path';
 import { elapsed, summarizeResult } from './ui.js';
 import { isMcpToolName, isMcpMutating } from './mcp/dispatch.js';
-import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk } from './executor.js';
+import { prepareCalls, partitionCalls, runReadonly, runMutation, foldResults, toolResultOk, parseToolArguments } from './executor.js';
 import { redactSensitiveToolResult, sanitizeUntrustedToolResult } from './secretRedaction.js';
 import { toolDefinitions, validateToolArguments } from './tools.js';
 import { explicitReadIntent, toolUseProhibited } from './explicitRead.js';
@@ -94,6 +95,20 @@ function requiredReadSchema(requiredTool, messages, requiredToolSchema = null) {
   return new Map([[requiredTool, read.tool.function.parameters]]);
 }
 
+function exactReadArguments(requiredTool, schemas) {
+  const schema = schemas?.get(requiredTool);
+  if (!schema || schema.type !== 'object' || schema.additionalProperties !== false) return null;
+  const args = {};
+  for (const key of schema.required ?? []) {
+    const property = schema.properties?.[key];
+    if (!property || !Array.isArray(property.enum) || property.enum.length !== 1) return null;
+    args[key] = property.enum[0];
+  }
+  try { validateToolArguments(requiredTool, args, new Map([[requiredTool, schema]])); }
+  catch { return null; }
+  return args;
+}
+
 // Keep the provider request and the paired evaluation on the same routing
 // path. A singleton catalog works with llama.cpp's string tool_choice.
 export function explicitReadRequest(messages, tools) {
@@ -102,7 +117,7 @@ export function explicitReadRequest(messages, tools) {
 }
 
 export function createRequest(config, tools, signal, onToken) {
-  return async (messages, { answerOnly = false } = {}) => {
+  return async (messages, { answerOnly = false, retryTool = null } = {}) => {
     if (JSON.stringify(messages).length > 500000) throw new Error('Context limit reached; start a new session with /clear');
     const stream = typeof onToken === 'function';
     const timeout = providerRequestTimeoutMs(config, { stream });
@@ -111,7 +126,15 @@ export function createRequest(config, tools, signal, onToken) {
       if (!Number.isSafeInteger(config.maxTokens) || config.maxTokens < 1) throw new Error('Provider maxTokens must be a positive safe integer');
       body.max_tokens = config.maxTokens;
     }
-    if (!answerOnly && !toolUseProhibited(messages)) Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
+    if (!answerOnly && !toolUseProhibited(messages)) {
+      if (retryTool?.name && retryTool?.parameters) {
+        const source = tools.find(item => item?.function?.name === retryTool.name);
+        if (source) Object.assign(body, { tools: [{ ...structuredClone(source), function: {
+          ...structuredClone(source.function), parameters: structuredClone(retryTool.parameters)
+        } }], tool_choice: 'required' });
+        else Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
+      } else Object.assign(body, explicitReadRequest(messages, tools) ?? { tools });
+    }
     const response = await fetch(config.url, {
       method: 'POST', redirect: 'error',
       headers: {
@@ -265,7 +288,9 @@ export async function runTurn(options) {
   }
 }
 
-async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null, requiredToolSchema = null }, execution) {
+async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, onEvent = () => {}, onCheckpoint = () => {}, signal, maxParallel, redactSensitiveToolOutputs = false, requiredTool = null, requiredToolSchema = null, toolSchemas = null, maxValidationRetries = 2 }, execution) {
+  maxValidationRetries = Number.isSafeInteger(maxValidationRetries)
+    ? Math.min(3, Math.max(0, maxValidationRetries)) : 2;
   let history = [...messages];
   if (redactSensitiveToolOutputs) {
     // The executor may use raw file content or error messages as UI summaries.
@@ -278,6 +303,11 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
   const verifiedReadTargets = new Set();
   const noAction = toolUseProhibited(messages);
   const repeats = new Map();
+  let invalidCallGroups = 0;
+  const schemaCatalogExplicit = Array.isArray(toolSchemas);
+  const schemaMap = new Map((schemaCatalogExplicit ? toolSchemas : toolDefinitions)
+    .filter(item => item?.type === 'function' && typeof item.function?.name === 'string')
+    .map(item => [item.function.name, item.function.parameters]));
   let mistakes = 0;
   // Read-only detection mirrors the safety gate: anything that can mutate the
   // tree or the knowledge base breaks the parallel run; only write/edit batches.
@@ -323,11 +353,23 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     const input = answerOnly ? history.map((message, index) =>
       index >= messages.length && message.role === 'assistant' && message.tool_calls?.length
         ? { ...message, content: null } : message) : history;
-    const data = await request(input, { answerOnly });
+    const retryTool = invalidCallGroups > 0 && readSchema && requiredTool
+      ? { name: requiredTool, parameters: readSchema.get(requiredTool) } : null;
+    const data = await request(input, { answerOnly, retryTool });
     const msg = data?.choices?.[0]?.message;
     if (!msg || msg.role !== 'assistant') throw new Error('Invalid provider response');
-    const calls = msg.tool_calls || [];
+    let calls = msg.tool_calls || [];
     if (!Array.isArray(calls) || calls.length > 16) throw new Error('Invalid tool calls');
+    // Some local providers ignore tool_choice='required'. Only when the user
+    // request was already classified as an unambiguous explicit read and its
+    // narrowed schema encodes every exact argument, materialize that call
+    // deterministically. Ambiguous requests and schemas without exact values
+    // remain model-routed; this never synthesizes mutations.
+    if (!calls.length && readSchema && !execution.some(entry => entry.tool === requiredTool)) {
+      const args = exactReadArguments(requiredTool, readSchema);
+      if (args) calls = [{ id: `swordcli-explicit-${randomUUID()}`, type: 'function',
+        function: { name: requiredTool, arguments: JSON.stringify(args) } }];
+    }
     const assistant = { role: 'assistant', content: msg.content || null, ...(calls.length ? { tool_calls: calls } : {}) };
     // Keep the original calls for validation and execution. Only the history
     // copy is safe to checkpoint or send back to the provider.
@@ -358,6 +400,28 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     });
     const completed = [];
     let failure = null;
+    let validationError = null;
+    // Validate the entire provider batch before any permission prompt or side
+    // effect. Parse strictly (including duplicate-key detection), then validate
+    // against the exact active schemas supplied to this turn.
+    for (const call of calls) {
+      try {
+        const args = parseToolArguments(call?.function?.arguments);
+        if (!args || typeof args !== 'object' || Array.isArray(args)) throw new Error('arguments must be an object');
+        if (!schemaMap.has(call.function.name)) {
+          if (schemaCatalogExplicit) throw new Error(`unknown tool ${call.function.name}`);
+        } else validateToolArguments(call.function.name, args, schemaMap);
+      } catch (error) {
+        validationError ??= error?.message || 'invalid arguments';
+      }
+    }
+    if (validationError) {
+      invalidCallGroups++;
+      for (const [index, call] of calls.entries()) completed.push({ id: call.id, index,
+        name: call.function.name, args: null, ok: false, ms: 0,
+        result: { error: `Schema validation rejected the complete tool-call batch: ${validationError}. No tool in this batch was executed.` } });
+      segments.length = 0;
+    } else invalidCallGroups = 0;
     // A provider can ignore tool_choice and enum. Check the entire group
     // before dispatch, including batched writes and MCP calls. In Security
     // Mode the requested read exhausts this turn's explicit tool scope.
@@ -368,12 +432,14 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
             : '[scope] Requested read complete. Additional tools require a new user request.' } });
       }
       segments.length = 0;
-    } else if (readSchema && !readComplete) {
+    } else if (!validationError && readSchema && !readComplete) {
       const first = segments[0].calls[0];
       try {
         if (calls.length !== 1 || first.name !== requiredTool) throw new Error();
         validateToolArguments(first.name, first.args, readSchema);
       } catch {
+        validationError = 'explicit read arguments do not match the requested scope';
+        invalidCallGroups++;
         for (const [index, call] of calls.entries()) {
           completed.push({ id: call.id, index, name: call.function.name, ok: false, ms: 0,
             result: { error: '[scope] Expected one exact read using the requested arguments.' } });
@@ -452,6 +518,12 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
     }
     history = foldResults(history, entries.map(entry => entry.outcome));
     onCheckpoint(history);
+    if (validationError && invalidCallGroups > Math.max(0, maxValidationRetries) && !hardStop) {
+      const finalText = `Schema validation rejected the tool arguments after ${invalidCallGroups} attempts. No tool in the rejected batch was executed.`;
+      history = [...history, { role: 'assistant', content: finalText }];
+      onCheckpoint(history);
+      return { text: finalText, messages: history, execution };
+    }
     const stepFailed = completed.some(outcome => outcome?.ok === false)
       || entries.some(entry => entry.outcome?.ok === false);
     if (hardStop) {
@@ -463,7 +535,9 @@ async function runTurnWithLedger({ messages, request, execute, maxSteps = 20, on
           content: JSON.stringify({ error: 'loop_detected' }) }))];
         onCheckpoint(history);
       }
-      const finalText = `${spoken ? `${spoken}\n\n` : ''}${text}`;
+      const finalText = validationError
+        ? `Schema validation rejected malformed tool arguments. No tool in the rejected batch was executed.\n${spoken ? `${spoken}\n` : ''}${text}`
+        : `${spoken ? `${spoken}\n\n` : ''}${text}`;
       const groundedText = requiredToolGroundedText(finalText, execution, requiredTool)
         ?? executionGroundedText(finalText, execution, { strict: redactSensitiveToolOutputs, verifiedReadTargets });
       return { text: groundedText, messages: history, execution };
