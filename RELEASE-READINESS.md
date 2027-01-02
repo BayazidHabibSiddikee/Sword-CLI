@@ -876,3 +876,13 @@ The HexStrike AI repository at `d689933ff579d839c676c82b231f8e98326c5f04` has no
 At exact PR head `08d816e898645260afb78e2587af49f2fc3a9477`, Root CLI passed in 1m32s, SwordCLI workspace in 1m21s, Ubuntu in 3m18s, macOS in 5m34s, and Windows in 17m55s. The Windows clean install, upgrade, offline-launch, and uninstall step passed in 13m56s. GitGuardian skipped; Vercel reported deployment completion, but an anonymous request to the branch preview redirects to Vercel SSO. PR #25 remains open and draft.
 
 The completed `swordcli-v7-paired-inference-l4` Kaggle kernel was independently rechecked from its output. Its model hashes, 500 paired requests, request sequence, prompts, catalog, scores, and LoRA readback match the checked-in observed-T4 evidence. The kernel reported two Tesla T4 devices, so no L4-specific result is claimed. Base/V7 overall scores remain 190/500 and 176/500; on the 100 tool-argument cases, exact arguments remain 20/100 and 0/100. This does not change the **NO-GO** recommendation: V7 reliability is unmet, reviewer and sealed-set custodian decisions remain pending, historical credential/database verification is unresolved, and the preview requires Vercel SSO. No training, merge, or release occurred.
+
+### Preview claims this evidence does not support
+
+- Do not describe V7 as a reliable automatic tool caller: it emitted calls in only 25/100 tool-argument cases, chose the wrong function in all 25, and had 0/100 exact expected arguments. Its 34/60 false-positive refusal indicators on ordinary-assistant cases also remain a measured limitation.
+- Do not claim public preview access: the branch deployment redirects unauthenticated requests to Vercel SSO. The passing deployment check confirms deployment completion, not anonymous access.
+- Do not claim L4 performance: measured latency, RAM, VRAM, and generation throughput come from two Tesla T4 devices. The L4-named kernel ran on T4 hardware.
+- Do not claim sealed-evaluation performance or independent sign-off: the 500-case corpus is a development set, and reviewer and custody decisions remain pending.
+- Do not describe the HexStrike guides as a HexStrike integration. They review supplied artifacts and reports; SwordCLI does not install or invoke the upstream MCP server or its security tools.
+
+**Known release limitations:** automatic model tool use and argument reliability, false-positive refusals, no sealed model evaluation, no independent review/custodian, unresolved historical credential/database verification, SSO-protected preview access, and no L4-specific measurement. The measured T4 GPU evidence is available and is not presented as L4 evidence.
