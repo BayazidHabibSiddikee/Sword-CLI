@@ -145,9 +145,10 @@ and licenses are recorded in `cli/skills/ethics-footprint/library/SOURCE.json`.
 The third-party applications themselves and a private fraud complaint PDF are
 not included.
 
-SwordCLI also bundles six original HexStrike-inspired review guides for
+SwordCLI also bundles ten original HexStrike-inspired review guides for
 defensive assessment results: general, web application, cloud/container,
-forensics, network exposure, and dependency/advisory reviews. These guides
+forensics, network exposure, dependency/advisory, asset inventory, threat
+intelligence, API security, and binary/firmware reviews. These guides
 help analyze supplied reports and artifacts; they do not install or invoke
 HexStrike AI or launch scans. They are available through normal skill
 discovery and stay outside the V7 Security Mode catalog. The upstream
