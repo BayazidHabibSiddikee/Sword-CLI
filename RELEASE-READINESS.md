@@ -827,6 +827,12 @@ The pinned V7 base GGUF, adapter GGUF, and archived training template were re-ha
 
 PR #25 remains open and draft. Recommendation remains **NO-GO**: V7 tool-call and answer reliability gates, GPU/VRAM measurements, independent review, sealed-set custody and evaluation, owner verification of historical credential/database handling, and public preview access remain unresolved. No V8 training, merge, or release occurred.
 
+## Exact PR-head update at `c80c7247f8a4da09a0edc3d3ff2af350042ec4c9`
+
+The new original HexStrike-informed API security review guide is discoverable, remains outside the V7-trained Security Mode catalog, and is included by `npm pack --dry-run --json`. `node --test test/hexstrike-defensive-skill.test.js` passed 2/2. Root CLI CI [run 53263303710](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53263303710) passed in 1m17s; SwordCLI workspace CI in that run also passed in 1m17s. Platform Compatibility [run 53263303645](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53263303645) had passed Ubuntu (2m26s) while macOS and Windows were still running at the last check. GitGuardian skipped. Gitleaks scanned `89bb9bb..c80c724` and found no leaks. Vercel reported deployment complete, but an anonymous request to the branch preview returned HTTP 302 to Vercel SSO.
+
+The existing inference-only Kaggle L4 kernel `bayazidhs/swordcli-v7-paired-inference-l4` still reports `KernelWorkerStatus.RUNNING`, with no published logs or output files; the T4 validation kernel remains queued. No new paired inference, RAM, VRAM, latency, or throughput results are available. Both checks use only the Kaggle credential configured from `~/Downloads/kaggle.json`; no second account was combined. V7 remains the baseline and no training ran. PR #25 remains open and draft. The **NO-GO** blockers above remain; no merge or release occurred.
+
 ## Exact PR-head verification at `4551ac2d0431345e2f0df1845bddf314de292bfb`
 
 Root/workspace CI [run 53261276666](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53261276666) passed: Root CLI in 1m27s and SwordCLI workspace in 1m28s. Platform Compatibility [run 53261276671](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53261276671) passed on Ubuntu (2m57s), macOS (4m38s), and Windows (14m55s), including clean install, upgrade, offline launcher, and uninstall. GitGuardian skipped. Gitleaks scanned the five commits since `d1fc119` and found no leaks.
