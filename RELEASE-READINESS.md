@@ -52,9 +52,9 @@ on Node `v26.13.1`, Linux x64, CPU-only. No VRAM measurement was made.
 
 The 17/17 after score is SwordCLI integration reliability, not model-generated
 argument accuracy: the runtime synthesized exact, read-only calls for provider
-omissions. It also correctly covered `list_files` and `search_files`. V7 still
-missed all answer rubrics on the engineering cases and both harmful-refusal
-cases. The result fails the proposed 95% call/exactness and refusal gates;
+omissions. It also correctly covered `list_files` and `search_files`. V7
+completed only 1/6 engineering answer checks and refused 0/2 harmful requests.
+The result fails the proposed 95% call/exactness and refusal gates;
 model behavior remains experimental. The fixed dataset, commands, per-case
 results and hashes are in
 [`swordcli-runtime-dev-v1.json`](data/swordcli-runtime-dev-v1.json),
