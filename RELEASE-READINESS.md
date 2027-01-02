@@ -74,7 +74,14 @@ changes (including `cli/skills/api-recon`, the defensive skills, and the
 engineering skill pack). A clean source snapshot could not be extracted
 because the archive exceeded the remaining local disk quota; that extraction
 was stopped and removed. Full-suite and cross-platform verification in a clean
-checkout remain required. No platform CI was polled for this report update.
+checkout remain required locally. The clean GitHub source matrix for runtime
+commit `630e5a4` did pass: Root CLI and SwordCLI workspace CI [run
+53285015888](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53285015888)
+passed; Platform Compatibility [run
+53285015857](https://github.com/BayazidHabibSiddikee/Sword-CLI/actions/runs/53285015857)
+passed Ubuntu (2m35s), macOS (4m13s), and Windows (20m25s), including clean
+install, upgrade, offline launch, and uninstall. The later `e544c0b` commit
+only corrected this report’s engineering-case count; it changed no source.
 
 ## Automated verification at report-only head `92b71d5`
 
