@@ -20,6 +20,8 @@ test('HexStrike-derived review guides are discoverable, loadable, and excluded f
     ['hexstrike-forensics-review', /chain of custody/],
     ['hexstrike-network-exposure-review', /Do not run scans, port probes/],
     ['hexstrike-dependency-risk-review', /exact affected version range/],
+    ['hexstrike-asset-inventory-review', /Do not enumerate, probe, scan/],
+    ['hexstrike-threat-intel-review', /Do not retrieve, generate, or execute exploit material/],
   ];
   const all = await discoverSkills();
   const security = filterSkillsForMode(all, 'security');
