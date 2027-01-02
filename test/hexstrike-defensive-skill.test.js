@@ -18,6 +18,8 @@ test('HexStrike-derived review guides are discoverable, loadable, and excluded f
     ['hexstrike-web-app-review', /scanner alert from a confirmed vulnerability/],
     ['hexstrike-cloud-container-review', /cloud accounts, clusters, registries/],
     ['hexstrike-forensics-review', /chain of custody/],
+    ['hexstrike-network-exposure-review', /Do not run scans, port probes/],
+    ['hexstrike-dependency-risk-review', /exact affected version range/],
   ];
   const all = await discoverSkills();
   const security = filterSkillsForMode(all, 'security');

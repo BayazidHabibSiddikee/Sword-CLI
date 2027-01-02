@@ -538,6 +538,8 @@ POWER TOOLS (use naturally in prompts — each requires approval)
 SKILLS (auto-loaded from cli/skills/ — load with /mode or via prompt)
   defensive-environment-review  hardening, dependency reports, and log triage
   hexstrike-defensive-review    review HexStrike reports within an authorized scope
+  hexstrike-network-exposure-review  review supplied network exposure evidence
+  hexstrike-dependency-risk-review   review dependency and advisory reports
   code-security          semgrep · gitleaks · trivy · shellcheck · gh-audit · ansible-audit
   network-recon          nmap · whois · dig · traceroute · arp-scan
   web-security           nikto · httpx · sslscan · ffuf · WhatWeb
