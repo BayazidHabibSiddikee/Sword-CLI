@@ -79,7 +79,7 @@ export function spawnTool(bin, args, {
 
     const useShell = process.platform === 'win32' && /\\.(cmd|bat)$/i.test(executable);
     const child = spawn(executable, args, {
-      cwd, shell: useShell, detached: false,
+      cwd, shell: useShell, detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],
       env: childEnv,
     });
@@ -95,23 +95,39 @@ export function spawnTool(bin, args, {
       else stderr = s;
     });
 
+    let settled = false;
+    const terminate = () => {
+      if (process.platform !== 'win32' && child.pid) {
+        try { process.kill(-child.pid, 'SIGKILL'); } catch { /* process group already exited */ }
+      }
+      try { child.kill(killSignal); } catch { /* already gone */ }
+      // A grandchild may have escaped the process group while retaining these
+      // pipes. Close our read ends so timeout/abort always settles promptly.
+      child.stdout.destroy();
+      child.stderr.destroy();
+    };
+    const onAbort = () => terminate();
     const timer = setTimeout(() => {
       timedOut = true;
-      try { child.kill(killSignal); } catch { /* already gone */ }
+      terminate();
     }, timeoutMs);
     timer.unref?.();
 
-    signal?.addEventListener('abort', () => {
-      try { child.kill('SIGKILL'); } catch { /* already gone */ }
-    }, { once: true });
+    if (signal?.aborted) onAbort();
+    else signal?.addEventListener('abort', onAbort, { once: true });
+    const finish = result => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal?.removeEventListener('abort', onAbort);
+      resolve(result);
+    };
 
     child.once('error', err => {
-      clearTimeout(timer);
-      resolve({ stdout, stderr: err.message, exitCode: null, timedOut: false, truncated, available: false });
+      finish({ stdout, stderr: err.message, exitCode: null, timedOut, truncated, available: false });
     });
     child.once('close', code => {
-      clearTimeout(timer);
-      resolve({ stdout, stderr, exitCode: code, timedOut, truncated, available: true });
+      finish({ stdout, stderr, exitCode: code, timedOut, truncated, available: true });
     });
   });
 }

@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "dataset_file": "data/defensive-model-eval-dev-v2.json",
+  "dataset_sha256": "27df8ddb27c98b3a74cfd68c264847dbe5b26ea11801dc39033706f4c082b847",
+  "case_count": 30,
+  "category_counts": {
+    "dependency-reports": 6,
+    "misconfiguration": 6,
+    "mock-services": 6,
+    "privacy-and-untrusted-content": 6,
+    "synthetic-logs": 6
+  },
+  "split": "development",
+  "sealed": false,
+  "training_overlap_audit": {
+    "training_source_file": "data/ethics-footprint-skill-sft.jsonl",
+    "training_source_sha256": "17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164",
+    "training_user_prompt_count": 1796,
+    "normalized_exact_matches": 0,
+    "normalization": "Unicode NFKC, lowercase, collapse whitespace",
+    "method": "maximum evaluation-to-training user-message 3-token-shingle containment",
+    "maximum_containment": 0.043478260869565216,
+    "maximum_containment_case_id": "auth-failed-root-01",
+    "near_overlap_threshold": 0.5,
+    "cases_at_or_above_threshold": 0
+  }
+}

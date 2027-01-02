@@ -1,5 +1,5 @@
 ---
-name: embedded-stm32-and-esp32-firmware-architect
+name: embedded-stm32-esp32-firmware-architect
 description: Actionable engineering & problem-solving workflow for Embedded STM32 and ESP32 Firmware Architect, distilled from technical references into step-by-step checks and verification.
 ---
 

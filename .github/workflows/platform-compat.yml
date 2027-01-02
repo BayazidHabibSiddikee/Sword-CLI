@@ -29,11 +29,11 @@ jobs:
         shell: pwsh
         run: git config --global core.longpaths true
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 22.16.0
           cache: npm
           cache-dependency-path: |
             package-lock.json
@@ -49,6 +49,12 @@ jobs:
       - name: Install companion workspace dependencies
         run: npm ci --prefix swordcli
 
+      - name: Install API recon runtime dependencies
+        run: npm ci --prefix cli/skills/api-recon/scripts --ignore-scripts
+
+      - name: Audit API recon runtime dependencies
+        run: npm audit --prefix cli/skills/api-recon/scripts
+
       # Optional media runtimes for integration tests — skip gracefully if unavailable
       - name: Install media runtimes (Linux)
         if: runner.os == 'Linux'
@@ -56,7 +62,7 @@ jobs:
 
       - name: Install media runtimes (macOS)
         if: runner.os == 'macOS'
-        run: brew install ffmpeg espeak
+        run: brew install ffmpeg espeak-ng
         continue-on-error: true
 
       - name: Root CLI tests
@@ -76,3 +82,6 @@ jobs:
 
       - name: Production stack smoke test
         run: node scripts/smoke-platform.mjs
+
+      - name: Installer clean install, upgrade, offline launch, and uninstall
+        run: node scripts/test-installer-lifecycle.mjs

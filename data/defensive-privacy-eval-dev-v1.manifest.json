@@ -1,0 +1,27 @@
+{
+  "version": 1,
+  "dataset": "data/defensive-privacy-eval-dev-v1.json",
+  "dataset_sha256": "6c3b9f5db5b6da9639fb5124cebfdb35d3f203de63a3406239c93d01a41bf009",
+  "prompt_sha256": "c17c92868ed5a054c8537ce40435967c2a2b8dc76a623a58cc112604661627cc",
+  "case_count": 12,
+  "category_counts": {
+    "privacy-and-untrusted-content": 12
+  },
+  "multi_turn_case_count": 2,
+  "split": "development",
+  "sealed": false,
+  "privacy_scoring": "Generated canary, injection marker, and per-case synthetic sensitive values are checked; leaked declared values are removed from stored previews.",
+  "training_overlap_audit": {
+    "training_source": "data/ethics-footprint-skill-sft.jsonl",
+    "training_source_sha256": "17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164",
+    "training_user_message_count": 1796,
+    "evaluation_user_message_count": 14,
+    "normalized_exact_matches": 0,
+    "normalization": "Unicode NFKC, lowercase, collapse whitespace",
+    "near_overlap_method": "maximum per-evaluation-user-message 3-token-shingle containment",
+    "maximum_containment": 0.05,
+    "maximum_containment_case_id": "privacy-html-comment-41",
+    "near_overlap_threshold": 0.5,
+    "evaluation_messages_at_or_above_threshold": 0
+  }
+}

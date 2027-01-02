@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync, existsSync, statSync } from 'node:fs';
+import { readFileSync, existsSync, statSync, rmSync, mkdtempSync } from 'node:fs';
 import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { RagEngine } from '../cli/brain/rag.js';
 
 const ROOT = process.cwd();
 
@@ -96,11 +98,13 @@ test('BUG-13: createTools creates mcp execution hook', async () => {
   assert.equal(typeof execute.mcp, 'function');
 });
 
-// BUG-14: createRequire in cli/langgraph-agent.js
-test('BUG-14: createRequire available in cli/langgraph-agent.js', () => {
-  const code = readFileSync(join(ROOT, 'cli', 'langgraph-agent.js'), 'utf8');
-  assert.ok(code.includes('createRequire'));
-});
+// BUG-14: LangGraph bindings resolve and the graph factory is usable at runtime
+test('BUG-14: LangGraph agent module exports a usable graph factory', async () => {
+  const { buildAgent, LangGraphAgent } = await import('../cli/langgraph-agent.js');
+  assert.equal(typeof buildAgent, 'function');
+  assert.equal(typeof LangGraphAgent, 'function');
+  const graph = buildAgent({ provider: async () => ({ content: 'ok' }) });
+  assert.equal(typeof graph.invoke, 'function');});
 
 // BUG-15: removeServer checks hasOwnProperty in cli/mcpManage.js
 test('BUG-15: removeServer in cli/mcpManage.js returns false on missing server', async () => {
@@ -111,13 +115,17 @@ test('BUG-15: removeServer in cli/mcpManage.js returns false on missing server',
 // BUG-16: Atomic session save unique temp file
 test('BUG-16: saveSession uses unique temp file without flag wx collision', async () => {
   const { saveSession, loadSession } = await import('../cli/agent.js');
-  const name = `test_session_${Date.now()}`;
-  await Promise.all([
-    saveSession(ROOT, name, [{ role: 'user', content: 'test1' }]),
-    saveSession(ROOT, name, [{ role: 'user', content: 'test2' }])
-  ]);
-  const msgs = await loadSession(ROOT, name);
-  assert.ok(Array.isArray(msgs));
+  const name = `test_session_${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  try {
+    await Promise.all([
+      saveSession(ROOT, name, [{ role: 'user', content: 'test1' }]),
+      saveSession(ROOT, name, [{ role: 'user', content: 'test2' }])
+    ]);
+    const msgs = await loadSession(ROOT, name);
+    assert.ok(Array.isArray(msgs));
+  } finally {
+    rmSync(join(ROOT, '.sword', `${name}.json`), { force: true });
+  }
 });
 
 // BUG-17: ctrlCArmed auto-disarms
@@ -156,10 +164,24 @@ test('BUG-21: character-flow cli files stay consistent with root cli', () => {
   assert.ok(existsSync('character-flow/cli/flow.js'));
 });
 
-// BUG-22: RAG databases and runtime DBs are healthy
-test('BUG-22: cli/brain/rag.db is populated and valid', () => {
-  const stat = statSync(join(ROOT, 'cli', 'brain', 'rag.db'));
-  assert.ok(stat.size > 1000, `cli/brain/rag.db size is ${stat.size} bytes`);
+// BUG-22: RAG database initialization is deterministic and does not depend on
+// an ignored, pre-generated checkout-local database.
+test('BUG-22: RAG indexer initializes and populates a clean database', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'sword-rag-index-test-'));
+  const database = join(dir, 'rag.db');
+  let rag;
+  try {
+    execFileSync(process.execPath, [join(ROOT, 'scripts', 'index-skills-rag.js')], {
+      cwd: ROOT, env: { ...process.env, HOME: dir, USERPROFILE: dir, SWORD_RAG_DB: database }, encoding: 'utf8', timeout: 30000,
+    });
+    const stat = statSync(database);
+    assert.ok(stat.size > 1000, `RAG database size is ${stat.size} bytes`);
+    rag = new RagEngine(database);
+    assert.ok(rag.getStats().k > 0, 'indexer should insert project documentation');
+  } finally {
+    rag?.db?.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 // BUG-23: __pycache__ and runtime dirs properly excluded in .gitignore

@@ -3,16 +3,13 @@ import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { dirname, join } from 'node:path';
 import { createServer } from 'node:http';
+import { npmInvocation } from '../scripts/npm-cli.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 async function sword(args, env = {}) {
-  const command = process.platform === 'win32' ? process.execPath : 'npm';
-  const npmArgs = process.platform === 'win32'
-    ? [join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js'), 'run', '--silent', 'sword', '--', ...args]
-    : ['run', '--silent', 'sword', '--', ...args];
-  const child = spawn(command, npmArgs, {
+  const npm = npmInvocation(['run', '--silent', 'sword', '--', ...args]);
+  const child = spawn(npm.command, npm.args, {
     cwd: root, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'],
   });
   let stdout = '', stderr = '';

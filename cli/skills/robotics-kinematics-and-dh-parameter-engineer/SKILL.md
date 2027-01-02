@@ -1,0 +1,19 @@
+---
+name: robotics-kinematics-and-dh-parameter-engineer
+description: Actionable engineering & problem-solving workflow for Robotics Kinematics and DH Parameter Engineer, distilled from technical references into step-by-step checks and verification.
+---
+
+# Robotics Kinematics and DH Parameter Engineer
+
+## Workflow
+1. **Define Inputs & Constraints**: Gather target parameters, tolerances, and operating limits from the user.
+2. **Apply Core Methodology**: Execute the domain calculations/checks step-by-step without skipping edge cases.
+3. **Verify & Output**: Present exact formulas, numeric results, and a prioritized action checklist.
+
+## Grounded Reference Context (from local RAG)
+- `B2.Modern_Robotics-largefont-v2.pdf` (p.1): om the exponential coordinate representation for rigid-body motions. Aside from providing an intuitive and easily visualizable interpretation of the exponential coordinates as the twists of the joint axes, the PoE formul...
+- `B2.Modern_Robotics-largefont-v2.pdf` (p.1): 13.7 Notes and References . . . . . . . . . . . . . . . . . . . . . . . . . 556 13.8 Exercises . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 557 Dec 2019 preprint of updated first edition of Modern Roboti...
+- `B2.Modern_Robotics-largefont-v2.pdf` (p.1): . . . . . . . . 109 Software . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 111 Notes and References . . . . . . . . . . . . . . . . . . . . . . . . . 113 Exercises . . . . . . . . . . . . . . . . . . ....
+- `B1.Introduction-to-Robotics-Craig.pdf` (p.1): that rotational joints rotate about the Z axis of the associated frame, but prismatic joints slide along Z. In the case where joint i is prismatic, is a fixed constant, and is the variable. If d1 is zero at minimum exten...
+- `B1.Introduction-to-Robotics-Craig.pdf` (p.1): smatic joints, d1 is the joint variable, and the other three quantities are fixed link parameters. The definition of mechanisms by means of these quantities is a convention usually called the Denavit—Hartenberg notation...
+- `B2.Modern_Robotics-largefont-v2.pdf` (p.1): . . . 176 5.1.1 Space Jacobian . . . . . . . . . . . . . . . . . . . . . . . . 176 5.1.2 Body Jacobian . . . . . . . . . . . . . . . . . . . . . . . . 181 5.1.3 Visualizing the Space and Body Jacobian . . . . . . . . . 1...

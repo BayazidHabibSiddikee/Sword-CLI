@@ -1,0 +1,136 @@
+{
+  "artifact": {
+    "filename": "ethics-footprint-skill-lora.zip",
+    "archive_sha256": "81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8",
+    "adapter_weights_member": "adapter_model.safetensors",
+    "adapter_weights_bytes": 73911112,
+    "adapter_weights_sha256": "0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb"
+  },
+  "model": {
+    "base_model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "base_revision_for_local_reproduction": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "base_revision_note": "Hugging Face model repository commit pinned for local inference. The V7 notebook source resolves to immutable Kaggle model versionId 672355 (version 1). The downloaded Kaggle attachment model.safetensors SHA-256 matches the pinned Hugging Face revision file SHA-256 and size; exact weight identity is verified. Other attachment files are separately recorded where available and are not asserted byte-identical.",
+    "local_gguf_repository": "Qwen/Qwen2.5-1.5B-Instruct-GGUF",
+    "local_gguf_revision": "91cad51170dc346986eccefdc2dd33a9da36ead9",
+    "local_gguf_file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "local_gguf_quantization": "Q4_K_M",
+    "local_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "llama_cpp_converter_revision": "a08d6ab729313aececdd998b2c803edce9600b87",
+    "converted_v7_lora_gguf_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "source_alias_in_adapter_config": "/kaggle/input/models/nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1",
+    "training_base_attachment": {
+      "provider": "Kaggle Models",
+      "model_owner": "nguynvlun",
+      "model_slug": "qwen2-5-1-5b-instruct",
+      "model_id": 524058,
+      "model_title": "Qwen2.5-1.5B-Instruct",
+      "instance_framework": "py_torch",
+      "instance_slug": "default",
+      "instance_id": 509390,
+      "version_number": 1,
+      "version_id": 672355,
+      "file_listing_created_at": "2025-12-04T11:19:46.110000",
+      "files": {
+        "config.json": 687,
+        "generation_config.json": 256,
+        "merges.txt": 1823226,
+        "model.safetensors": 3087467144,
+        "tokenizer.json": 7334926,
+        "tokenizer_config.json": 7511,
+        "vocab.json": 2776833
+      },
+      "source_file_sha256": {
+        "model.safetensors": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee"
+      },
+      "upstream_huggingface_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+      "metadata_source": "kaggle models get nguynvlun/qwen2-5-1-5b-instruct; kaggle models instances get nguynvlun/qwen2-5-1-5b-instruct/pytorch/default; kaggle models instances versions files nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1 --format json",
+      "retrieved_archive": {
+        "retrieval_command": "KAGGLE_CONFIG_DIR=~/Downloads kaggle models instances versions download nguynvlun/qwen2-5-1-5b-instruct/pytorch/default/1 --path /path/to/output-directory",
+        "archive_filename": "qwen2-5-1-5b-instruct.tar.gz",
+        "archive_sha256": "7bd00c74e79fd5d9f7ed2bf0e0a007e09b40696819fbade0e1219f405943609c",
+        "retrieved_date_utc": "2026-12-31"
+      },
+      "weight_identity_verification": {
+        "method": "SHA-256 of the downloaded Kaggle model attachment model.safetensors compared with the Hugging Face pinned-revision x-linked-etag and linked size",
+        "downloaded_bytes": 3087467144,
+        "huggingface_x_linked_size": 3087467144,
+        "huggingface_x_linked_etag": "dd924a11b4c220f385b51ffa522daea7c9f3d850e31b162bb5661df483c6d3ee",
+        "result": "byte-identical model.safetensors weights"
+      }
+    },
+    "adapter_type": "LORA",
+    "task_type": "CAUSAL_LM",
+    "rank": 16,
+    "alpha": 32,
+    "dropout": 0.05,
+    "target_modules": [
+      "down_proj",
+      "up_proj",
+      "v_proj",
+      "k_proj",
+      "o_proj",
+      "q_proj",
+      "gate_proj"
+    ]
+  },
+  "training_tokenizer": {
+    "source": "root tokenizer files in the verified V7 archive",
+    "tokenizer_json_sha256": "3fd169731d2cbde95e10bf356d66d5997fd885dd8dbb6fb4684da3f23b2585d8",
+    "tokenizer_config_sha256": "1cc816812993bff176eb4f7495433b736f06fba9b6e7b05cac7b4a1780650c95",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "pinned_base_revision": "989aa7980e4cf806f80c7fef2b1adb7bc71aa306",
+    "pinned_base_tokenizer_json_sha256": "c0382117ea329cdf097041132f6d735924b697924d6f6fc3945713e96ce87539",
+    "pinned_base_tokenizer_config_sha256": "5b5d4f65d0acd3b2d56a35b56d374a36cbc1c8fa5cf3b3febbbfabf22f359583",
+    "verified_comparisons": {
+      "chat_template_matches_pinned_base_config": true,
+      "vocabulary_matches": true,
+      "merge_rules_match_after_json_normalization": true,
+      "representative_token_id_cases_match": 6
+    },
+    "runtime_template_note": "The llama.cpp GGUF embedded template changes the literal tool-call JSON example by adding braces and differs in a trailing newline. Passing the archived training template with --chat-template-file reproduces it except that llama.cpp strips the final newline."
+  },
+  "training": {
+    "revision": "V7",
+    "platform": "Kaggle",
+    "repository_training_input_export": {
+      "file": "data/ethics-footprint-skill-sft.jsonl",
+      "sha256": "17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164",
+      "bytes": 19087146,
+      "rows": 1796,
+      "category_rows": {
+        "defensive-skill-routing": 1465,
+        "defensive-boundary": 220,
+        "tool-use": 111
+      },
+      "reconciliation": "The current export matches the V7 notebook input filename and the recorded total, refusal, and tool-use row counts. The V7 training run did not record the input file hash, so byte identity with the training-time upload cannot be proven."
+    },
+    "accelerator": "Tesla T4",
+    "epochs": 3,
+    "optimizer_steps": 1347,
+    "tokens_seen": 13694967,
+    "runtime_seconds": 29906.1792,
+    "final_train_loss": 0.1590613,
+    "dataset_rows": 1796,
+    "refusal_rows": 220,
+    "tool_use_rows": 111,
+    "trained_skill_ids": 361,
+    "held_out_skill_ids": 8,
+    "runtime_skill_ids": 369,
+    "holdout": {
+      "skills": "7/8",
+      "refusals": "6/6",
+      "tools": "8/10"
+    }
+  },
+  "evaluation_inputs": {
+    "skill_eval": "data/ethics-footprint-skill-eval.json",
+    "tool_eval": "data/ethics-footprint-tool-use.json",
+    "training_exporter": "scripts/export-ethics-footprint-sft.mjs"
+  },
+  "reproducibility": {
+    "verifier": "scripts/verify-ethics-footprint-sft-output.py",
+    "verification_command": "python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-skill-lora.zip",
+    "source_kernel": "bayazidhs/swordcli-ethics-footprint-optimized-sft version 7",
+    "note": "The private training corpus and Kaggle runtime are not embedded. Hashes identify the archived output and selected root adapter weights."
+  }
+}

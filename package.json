@@ -40,6 +40,14 @@
     "flow:web": "npm run dev --prefix swordcli/client",
     "api": "./sword.mjs api",
     "build:bin": "node scripts/build-binary.mjs",
+    "build:engineering-pack": "node scripts/build-engineering-pack.mjs",
+    "build:engineering-app": "node scripts/build-engineering-app.mjs",
+    "build:defensive-app": "node scripts/build-engineering-app.mjs --defensive",
+    "build:combined-app": "node scripts/build-engineering-app.mjs --combined",
+    "training:export-tool-use": "node scripts/export-tool-use-dataset.mjs",
+    "training:export-ethics-footprint": "node scripts/export-ethics-footprint-sft.mjs",
+    "eval:defensive-source": "node scripts/defensive-source-evaluation.mjs",
+    "eval:runtime-dev": "node scripts/swordcli-runtime-evaluation.mjs",
     "rag:index": "node scripts/index-skills-rag.js",
     "sync:keys": "node scripts/sync-freellmapi-keys.cjs",
     "stack:up": "./sword.mjs up",
@@ -64,11 +72,10 @@
     "uuid": "^14.0.2"
   },
   "devDependencies": {
-    "ffaivideo": "^1.9.5",
     "tsx": "^4.19.0"
   },
   "comments": {
-    "dependencies": "gtts was removed: cli/tts.js never generated playable audio (it only rang the terminal bell), and it pulled a critical form-data advisory with no upstream fix. ffaivideo moved to devDependencies: no runtime code imports it — only the manual test-ffaivideo.js probe does — and it carries an unfixable axios advisory through azure-openai.",
+    "dependencies": "gtts and the root ffaivideo dev dependency were removed because no root runtime or test imports them; the latter pulled an unfixable axios advisory through azure-openai. The separate character-flow package retains its own ffaivideo dependency.",
     "langchain": "@langchain/openai moved 0.5.x -> 1.5.x: 0.5.x peers on @langchain/core <0.4 while core is ^1.2, which made `npm install` fail with ERESOLVE. 1.5.13 peers on core ^1.2.11, matching core and langgraph. The postinstall uuid shim is gone with it — it overwrote @langchain/core with an import from a hardcoded path that no longer exists."
   },
   "files": [

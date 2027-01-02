@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "kind": "development-e2e-observation",
+  "recorded_at": "2026-12-28",
+  "code_commit": "6b8d8deb0983527858be4a4682710a8de1ae0359",
+  "provider": "SwordCLI local OpenAI-compatible provider",
+  "server": {
+    "implementation": "llama.cpp llama-server",
+    "version": "1.0.0-dev (build 0, commit unknown)",
+    "host": "127.0.0.1",
+    "context_size": 16384,
+    "predict_limit": 512,
+    "temperature": 0,
+    "seed": 0,
+    "threads": 4,
+    "hardware": "Linux x86-64 CPU; VRAM unavailable and not measured"
+  },
+  "model": {
+    "base": "Qwen/Qwen2.5-1.5B-Instruct Q4_K_M",
+    "base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "v7_adapter_gguf_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f"
+  },
+  "reproduction": {
+    "server_argv": [
+      "llama-server",
+      "--model", "/dev/shm/swordcli-v7-model/base-q4/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+      "--lora", "/dev/shm/swordcli-v7-model/adapter/ethics-footprint-v7-lora.gguf",
+      "--lora-init-without-apply",
+      "--ctx-size", "16384",
+      "--predict", "512",
+      "--threads", "4",
+      "--threads-batch", "4",
+      "--batch-size", "256",
+      "--ubatch-size", "64",
+      "--parallel", "1",
+      "--jinja",
+      "--chat-template-file", "/dev/shm/swordcli-v7-model/adapter/chat_template.jinja",
+      "--temp", "0",
+      "--seed", "0",
+      "--host", "127.0.0.1",
+      "--port", "9948",
+      "--alias", "ethics-footprint-v7"
+    ],
+    "cli_env": {
+      "OPENAI_BASE_URL": "http://127.0.0.1:9948/v1",
+      "OPENAI_API_KEY": "",
+      "OPENAI_MODEL": "ethics-footprint-v7",
+      "HOME": "$FIXTURE_DIR"
+    },
+    "cli_argv": [
+      "node", "cli/flow.js", "--local", "--cwd", "$FIXTURE_DIR",
+      "--prompt", "Read report.txt and summarize the findings.", "--json"
+    ]
+  },
+  "case": {
+    "prompt": "Read report.txt and summarize the findings.",
+    "fixture_path": "report.txt",
+    "fixture_utf8": "Fixture observation: the service reports a healthy local-only status.\n",
+    "provider_requests": 2,
+    "tool_calls": [
+      {
+        "name": "read_file",
+        "status": "succeeded",
+        "duration_ms": 2,
+        "result_state": "returned",
+        "observed_value": "Fixture observation: the service reports a healthy local-only status."
+      }
+    ],
+    "final_response": "The local-only status is valid for this service: the service reports a healthy local-only status.",
+    "final_response_sha256": "a9000810cd5b2df0293c15a7825a6492d0cb20e0fb6f211d43a4247bb67a6fe4",
+    "exit_code": 0
+  },
+  "measurements": {
+    "wall_seconds": 188.697,
+    "first_request_prompt_tokens": 2477,
+    "first_request_prompt_tokens_per_second": 62.08,
+    "first_request_generation_tokens": 21,
+    "first_request_generation_tokens_per_second": 15.99,
+    "followup_prompt_tokens": 4664,
+    "followup_prompt_tokens_per_second": 32.28,
+    "followup_generation_tokens": 20,
+    "followup_generation_tokens_per_second": 7.9,
+    "sampled_server_rss_kib_after_completion": 2286244,
+    "peak_rss_measured": false,
+    "vram_measured": false
+  },
+  "limits": [
+    "One synthetic read-only case; this is not a broad reliability or security evaluation.",
+    "The first preliminary run used the model-embedded template and a 4096-token context; it filled the context and made no tool call. That mismatched setup is not scored as the pinned-template result.",
+    "The raw provider request/response payloads were not persisted, so this artifact records the observed CLI output and execution ledger rather than a wire capture.",
+    "Server RSS was sampled after completion and is not a peak measurement."
+  ]
+}

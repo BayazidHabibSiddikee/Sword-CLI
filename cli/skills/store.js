@@ -145,7 +145,14 @@ export function listInstalledSkills({ cwd = process.cwd(), verifiedOnly = true }
 }
 
 function queryTokens(query) {
-  return String(query ?? '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t.length > 1);
+  const irregular = new Map([
+    ['iocs', 'ioc'], ['triaging', 'triage'], ['analyzing', 'analyze'], ['analysing', 'analyse'],
+    ['auditing', 'audit'], ['hardening', 'harden'], ['forensics', 'forensic'],
+  ]);
+  const ignored = new Set(['the', 'and', 'for', 'with', 'from', 'this', 'that', 'these', 'those', 'into', 'help', 'please', 'use', 'using', 'our', 'own', 'their', 'your', 'which', 'should', 'would', 'could', 'about', 'task', 'work', 'review', 'system', 'systems']);
+  return String(query ?? '').toLowerCase().split(/[^a-z0-9]+/)
+    .filter(t => t.length > 1 && !ignored.has(t))
+    .map(t => irregular.get(t) || (t.length > 4 && t.endsWith('s') ? t.slice(0, -1) : t));
 }
 
 /**
@@ -156,16 +163,29 @@ function queryTokens(query) {
  */
 export function rankSkills(skills, query = '', { limit = 20 } = {}) {
   const tokens = queryTokens(query);
-  const scored = (Array.isArray(skills) ? skills : []).map(skill => {
+  const list = Array.isArray(skills) ? skills : [];
+  const docs = list.map(skill => {
+    const nameText = String(skill?.name ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ');
+    const descText = String(skill?.desc ?? '').toLowerCase();
+    return { nameText, nameTokens: new Set(queryTokens(nameText)), descText, allText: `${nameText} ${descText}` };
+  });
+  const documentFrequency = new Map(tokens.map(token => [token,
+    docs.reduce((count, doc) => count + (doc.nameTokens.has(token) || doc.descText.includes(token) ? 1 : 0), 0)
+  ]));
+  const queryPhrase = String(query ?? '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const scored = list.map((skill, index) => {
     const name = String(skill?.name ?? '').toLowerCase();
-    const desc = String(skill?.desc ?? '').toLowerCase();
+    const doc = docs[index];
     let score = 0;
     if (query && name === String(query).toLowerCase()) score += 100;
     for (const token of tokens) {
-      if (name.split(/[^a-z0-9]+/).includes(token)) score += 10;
-      else if (name.includes(token)) score += 5;
-      if (desc.includes(token)) score += 1;
+      const frequency = documentFrequency.get(token) || 0;
+      const weight = 1 + Math.log((list.length + 1) / (frequency + 1));
+      if (doc.nameTokens.has(token)) score += 8 * weight;
+      else if (name.includes(token)) score += 4 * weight;
+      if (doc.descText.includes(token)) score += 2 * weight;
     }
+    if (queryPhrase.length > 3 && doc.allText.includes(queryPhrase)) score += 20;
     return { skill, score };
   });
   scored.sort((a, b) => b.score - a.score || a.skill.name.localeCompare(b.skill.name));

@@ -1,0 +1,23 @@
+{
+  "id": "bayazidhs/swordcli-v7-paired-inference-l4",
+  "id_no": 157019791,
+  "title": "SwordCLI V7 Paired Inference L4",
+  "code_file": "swordcli-v7-paired-inference-l4.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": [
+    "gpu"
+  ],
+  "dataset_sources": [
+    "bayazidhs/swordcli-v7-inference-assets-20270102"
+  ],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "docker_image": "gcr.io/kaggle-private-byod/python@sha256:fc720c15545eb096a510e1f085b17fc118387a007599424d953a4f327b71cacf",
+  "machine_shape": "NvidiaL4"
+}

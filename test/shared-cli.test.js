@@ -67,8 +67,7 @@ test('CLI resumes and continues the persistent agent session through its shared 
   t.after(() => server.close());
 
   const child = spawn(process.execPath, [
-    fileURLToPath(new URL('../cli/flow.js', import.meta.url)),
-    '--shared-session', id, '--prompt', 'next goal', '--json',
+    fileURLToPath(new URL('../cli/flow.js', import.meta.url)),    '--shared-session', id, '--prompt', 'next goal', '--json',
   ], {
     env: {
       ...process.env,

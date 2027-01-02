@@ -1,0 +1,32 @@
+{
+  "dataset": "data/engineering-independent-eval-dev-v2.json",
+  "dataset_sha256": "3f9653993bc2e6d085dbb8993bfc0f1e3dc1c1633e60659ac412357ea4a0dd7e",
+  "prompt_sha256": "f5714e51a726358f1657bc250379bffdeac6122e4d066093b16a16bde6a95d0b",
+  "case_count": 90,
+  "category_counts": {
+    "circuits": 10,
+    "embedded-firmware": 10,
+    "engineering-constraints": 10,
+    "esp32-arduino": 10,
+    "kicad-project-analysis": 10,
+    "mechanical-and-units": 10,
+    "pid-control": 10,
+    "power-electronics": 10,
+    "robotics-kinematics": 10
+  },
+  "split": "development",
+  "sealed": false,
+  "reference_calculation": "Stored references are recomputed by the separate JavaScript referenceValue implementation in the benchmark scorer and regression tests at 1e-12 relative precision.",
+  "training_overlap_audit": {
+    "training_source": "data/ethics-footprint-skill-sft.jsonl",
+    "training_source_sha256": "17a968c220400d2e4730e38e012692114df334ea3b938483e8c1577fad98b164",
+    "training_user_message_count": 1796,
+    "normalized_exact_matches": 0,
+    "normalization": "Unicode NFKC, lowercase, collapse whitespace",
+    "near_overlap_method": "maximum evaluation-to-training user-message 3-token-shingle containment",
+    "near_overlap_threshold": 0.5,
+    "maximum_containment": 0.07142857142857142,
+    "maximum_containment_case_id": "kicad-bom-count-05",
+    "evaluation_cases_at_or_above_threshold": 0
+  }
+}

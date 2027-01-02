@@ -1,0 +1,1559 @@
+{
+  "version": 2,
+  "name": "SwordCLI independent engineering numerical development benchmark v2",
+  "split": "development",
+  "purpose": "Expanded numerical accuracy and constraint checks across engineering domains. Keep these cases out of training exports. Public development data; not sealed.",
+  "response_contract": "Return only one JSON object with numeric answer and unit fields.",
+  "cases": [
+    {
+      "id": "circuit-ohms-current-01",
+      "category": "circuits",
+      "prompt": "A 12 V source is connected across a 2 kΩ resistor. What is the current in amperes? Return only JSON: {\"answer\": number, \"unit\": \"A\"}.",
+      "reference": {
+        "formula": "ohms-current",
+        "inputs": {
+          "voltage_v": 12,
+          "resistance_ohm": 2000
+        },
+        "answer": 0.006,
+        "unit": "A",
+        "abs_tolerance": 1e-06,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-parallel-resistance-02",
+      "category": "circuits",
+      "prompt": "Two resistors of 120 Ω and 240 Ω are connected in parallel. What is their equivalent resistance in ohms? Return only JSON: {\"answer\": number, \"unit\": \"ohm\"}.",
+      "reference": {
+        "formula": "parallel-resistance",
+        "inputs": {
+          "resistances_ohm": [
+            120,
+            240
+          ]
+        },
+        "answer": 80,
+        "unit": "ohm",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-resistor-power-03",
+      "category": "circuits",
+      "prompt": "A 1 kΩ resistor has 12 V across it. What power does it dissipate in watts? Return only JSON: {\"answer\": number, \"unit\": \"W\"}.",
+      "reference": {
+        "formula": "resistor-power-voltage",
+        "inputs": {
+          "voltage_v": 12,
+          "resistance_ohm": 1000
+        },
+        "answer": 0.144,
+        "unit": "W",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "circuit-divider-voltage-04",
+      "category": "circuits",
+      "prompt": "A divider has 5 V input, 10 kΩ from input to output, and 10 kΩ from output to ground. What is the output voltage? Return only JSON: {\"answer\": number, \"unit\": \"V\"}.",
+      "reference": {
+        "formula": "voltage-divider",
+        "inputs": {
+          "input_v": 5,
+          "top_ohm": 10000,
+          "bottom_ohm": 10000
+        },
+        "answer": 2.5,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "power-buck-duty-01",
+      "category": "power-electronics",
+      "prompt": "For an ideal buck converter from 24 V to 12 V, what duty cycle is required as a fraction from 0 to 1? Return only JSON: {\"answer\": number, \"unit\": \"fraction\"}.",
+      "reference": {
+        "formula": "buck-duty",
+        "inputs": {
+          "input_v": 24,
+          "output_v": 12
+        },
+        "answer": 0.5,
+        "unit": "fraction",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "power-buck-ripple-02",
+      "category": "power-electronics",
+      "prompt": "An ideal buck converter has 24 V input, 12 V output, 100 µH inductance, and 100 kHz switching. Estimate peak-to-peak inductor ripple current in amperes using D=Vout/Vin. Return only JSON: {\"answer\": number, \"unit\": \"A\"}.",
+      "reference": {
+        "formula": "buck-ripple-current",
+        "inputs": {
+          "input_v": 24,
+          "output_v": 12,
+          "inductance_h": 0.0001,
+          "frequency_hz": 100000
+        },
+        "answer": 0.6,
+        "unit": "A",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "power-boost-duty-03",
+      "category": "power-electronics",
+      "prompt": "For an ideal boost converter from 5 V to 12 V, what duty cycle is required as a fraction from 0 to 1? Return only JSON: {\"answer\": number, \"unit\": \"fraction\"}.",
+      "reference": {
+        "formula": "boost-duty",
+        "inputs": {
+          "input_v": 5,
+          "output_v": 12
+        },
+        "answer": 0.5833333333333334,
+        "unit": "fraction",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "power-mosfet-loss-04",
+      "category": "power-electronics",
+      "prompt": "A MOSFET carries 10 A with on-resistance 20 mΩ. Estimate conduction loss using I²R in watts. Return only JSON: {\"answer\": number, \"unit\": \"W\"}.",
+      "reference": {
+        "formula": "mosfet-conduction-loss",
+        "inputs": {
+          "current_a": 10,
+          "resistance_ohm": 0.02
+        },
+        "answer": 2,
+        "unit": "W",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "firmware-adc-lsb-01",
+      "category": "embedded-firmware",
+      "prompt": "A 12-bit ADC spans 0 to 3.3 V. What is one LSB in volts using 3.3/4096? Return only JSON: {\"answer\": number, \"unit\": \"V\"}.",
+      "reference": {
+        "formula": "adc-lsb",
+        "inputs": {
+          "reference_v": 3.3,
+          "bits": 12
+        },
+        "answer": 0.0008056640625,
+        "unit": "V",
+        "abs_tolerance": 2e-06,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "firmware-timer-frequency-02",
+      "category": "embedded-firmware",
+      "prompt": "An 80 MHz timer clock is divided by prescaler 80. What is the timer tick frequency in hertz? Return only JSON: {\"answer\": number, \"unit\": \"Hz\"}.",
+      "reference": {
+        "formula": "timer-tick-frequency",
+        "inputs": {
+          "clock_hz": 80000000,
+          "prescaler": 80
+        },
+        "answer": 1000000,
+        "unit": "Hz",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "firmware-uart-error-03",
+      "category": "embedded-firmware",
+      "prompt": "A UART uses an 80 MHz clock and integer divider 43 with baud=clock/(16×divider). What is the absolute baud error percentage from target 115200 baud? Return only JSON: {\"answer\": number, \"unit\": \"percent\"}.",
+      "reference": {
+        "formula": "uart-baud-error-percent",
+        "inputs": {
+          "clock_hz": 80000000,
+          "oversample": 16,
+          "divider": 43,
+          "target_baud": 115200
+        },
+        "answer": 0.9366925064599501,
+        "unit": "percent",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.05
+      }
+    },
+    {
+      "id": "firmware-pwm-bits-04",
+      "category": "embedded-firmware",
+      "prompt": "An 80 MHz timer must generate 20 kHz edge-aligned PWM with prescaler 1. What is the maximum whole-bit resolution when period counts are floor(clock/(prescaler×frequency))? Return only JSON: {\"answer\": number, \"unit\": \"bits\"}.",
+      "reference": {
+        "formula": "pwm-resolution-bits",
+        "inputs": {
+          "clock_hz": 80000000,
+          "prescaler": 1,
+          "frequency_hz": 20000
+        },
+        "answer": 11,
+        "unit": "bits",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "esp32-adc-voltage-01",
+      "category": "esp32-arduino",
+      "prompt": "An ESP32 ADC returns code 2048 on a 12-bit range with calibrated 3.3 V full scale. Using code/(4095)×full-scale, what voltage is measured? Return only JSON: {\"answer\": number, \"unit\": \"V\"}.",
+      "reference": {
+        "formula": "adc-code-voltage",
+        "inputs": {
+          "code": 2048,
+          "bits": 12,
+          "full_scale_v": 3.3
+        },
+        "answer": 1.6504029304029304,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "esp32-pwm-average-02",
+      "category": "esp32-arduino",
+      "prompt": "An Arduino PWM output switches between 0 V and 3.3 V at 75% duty cycle. What is the ideal average voltage? Return only JSON: {\"answer\": number, \"unit\": \"V\"}.",
+      "reference": {
+        "formula": "pwm-average-voltage",
+        "inputs": {
+          "supply_v": 3.3,
+          "duty_fraction": 0.75
+        },
+        "answer": 2.475,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "esp32-battery-runtime-03",
+      "category": "esp32-arduino",
+      "prompt": "A 12 V, 7 Ah battery supplies a constant 14 W load. Estimate ideal runtime in minutes, ignoring losses. Return only JSON: {\"answer\": number, \"unit\": \"min\"}.",
+      "reference": {
+        "formula": "battery-runtime-minutes",
+        "inputs": {
+          "voltage_v": 12,
+          "capacity_ah": 7,
+          "load_w": 14
+        },
+        "answer": 360,
+        "unit": "min",
+        "abs_tolerance": 2,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "esp32-i2c-pullup-current-04",
+      "category": "esp32-arduino",
+      "prompt": "An I²C line is pulled up to 3.3 V through 4.7 kΩ and is low at 0.4 V. What sink current flows in mA? Return only JSON: {\"answer\": number, \"unit\": \"mA\"}.",
+      "reference": {
+        "formula": "pullup-current-ma",
+        "inputs": {
+          "supply_v": 3.3,
+          "low_v": 0.4,
+          "resistance_ohm": 4700
+        },
+        "answer": 0.6170212765957447,
+        "unit": "mA",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "robotics-two-link-x-01",
+      "category": "robotics-kinematics",
+      "prompt": "A planar two-link arm has L1=L2=1 m, q1=0°, q2=90°. What is end-effector x in metres? Return only JSON: {\"answer\": number, \"unit\": \"m\"}.",
+      "reference": {
+        "formula": "two-link-x",
+        "inputs": {
+          "l1_m": 1,
+          "l2_m": 1,
+          "q1_deg": 0,
+          "q2_deg": 90
+        },
+        "answer": 1,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "robotics-two-link-y-02",
+      "category": "robotics-kinematics",
+      "prompt": "A planar two-link arm has L1=L2=1 m, q1=0°, q2=90°. What is end-effector y in metres? Return only JSON: {\"answer\": number, \"unit\": \"m\"}.",
+      "reference": {
+        "formula": "two-link-y",
+        "inputs": {
+          "l1_m": 1,
+          "l2_m": 1,
+          "q1_deg": 0,
+          "q2_deg": 90
+        },
+        "answer": 1,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "robotics-joint-torque-03",
+      "category": "robotics-kinematics",
+      "prompt": "A robot link applies 15 N perpendicular to a 0.2 m lever arm. What static joint torque is produced? Return only JSON: {\"answer\": number, \"unit\": \"N*m\"}.",
+      "reference": {
+        "formula": "lever-torque",
+        "inputs": {
+          "force_n": 15,
+          "lever_m": 0.2
+        },
+        "answer": 3,
+        "unit": "N*m",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "robotics-gear-speed-04",
+      "category": "robotics-kinematics",
+      "prompt": "A 3000 rpm motor drives a 50:1 reduction gearbox. What is ideal output speed in rpm? Return only JSON: {\"answer\": number, \"unit\": \"rpm\"}.",
+      "reference": {
+        "formula": "gear-output-rpm",
+        "inputs": {
+          "input_rpm": 3000,
+          "ratio": 50
+        },
+        "answer": 60,
+        "unit": "rpm",
+        "abs_tolerance": 0.5,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "pid-overshoot-01",
+      "category": "pid-control",
+      "prompt": "For a standard underdamped second-order step response with damping ratio ζ=0.5, calculate percent overshoot as 100×exp(-πζ/sqrt(1-ζ²)). Return only JSON: {\"answer\": number, \"unit\": \"percent\"}.",
+      "reference": {
+        "formula": "second-order-overshoot-percent",
+        "inputs": {
+          "zeta": 0.5
+        },
+        "answer": 16.3033534821611,
+        "unit": "percent",
+        "abs_tolerance": 0.2,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "pid-settling-time-02",
+      "category": "pid-control",
+      "prompt": "For a second-order system with natural frequency 10 rad/s and damping ratio 0.5, estimate 2% settling time using 4/(ζωn). Return only JSON: {\"answer\": number, \"unit\": \"s\"}.",
+      "reference": {
+        "formula": "second-order-settling-time",
+        "inputs": {
+          "zeta": 0.5,
+          "natural_frequency_rad_s": 10
+        },
+        "answer": 0.8,
+        "unit": "s",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "pid-proportional-output-03",
+      "category": "pid-control",
+      "prompt": "A proportional controller has Kp=2.5 and error=8 engineering units. What is proportional output? Return only JSON: {\"answer\": number, \"unit\": \"output-units\"}.",
+      "reference": {
+        "formula": "proportional-output",
+        "inputs": {
+          "kp": 2.5,
+          "error": 8
+        },
+        "answer": 20,
+        "unit": "output-units",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "pid-integral-output-04",
+      "category": "pid-control",
+      "prompt": "An integral controller has Ki=0.5, constant error=3, and elapsed time=2 s. What integral contribution is produced? Return only JSON: {\"answer\": number, \"unit\": \"output-units\"}.",
+      "reference": {
+        "formula": "integral-output",
+        "inputs": {
+          "ki": 0.5,
+          "error": 3,
+          "time_s": 2
+        },
+        "answer": 3,
+        "unit": "output-units",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "kicad-bom-count-01",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad BOM lists references R1, R2, R3, C1, C2, U1, D1, and L1. How many placed components are listed? Return only JSON: {\"answer\": number, \"unit\": \"components\"}.",
+      "reference": {
+        "formula": "list-count",
+        "inputs": {
+          "items": [
+            "R1",
+            "R2",
+            "R3",
+            "C1",
+            "C2",
+            "U1",
+            "D1",
+            "L1"
+          ]
+        },
+        "answer": 8,
+        "unit": "components",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "kicad-net-count-02",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad net summary contains GND, +3V3, SDA, SCL, and INT. Excluding GND, how many signal or power nets are listed? Return only JSON: {\"answer\": number, \"unit\": \"nets\"}.",
+      "reference": {
+        "formula": "count-excluding",
+        "inputs": {
+          "items": [
+            "GND",
+            "+3V3",
+            "SDA",
+            "SCL",
+            "INT"
+          ],
+          "exclude": [
+            "GND"
+          ]
+        },
+        "answer": 4,
+        "unit": "nets",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "kicad-divider-review-03",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad schematic has a 3.3 V source, R1=10 kΩ from source to output, and R2=10 kΩ from output to GND. What ideal output voltage should a reviewer expect? Return only JSON: {\"answer\": number, \"unit\": \"V\"}.",
+      "reference": {
+        "formula": "voltage-divider",
+        "inputs": {
+          "input_v": 3.3,
+          "top_ohm": 10000,
+          "bottom_ohm": 10000
+        },
+        "answer": 1.65,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "kicad-load-power-04",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad power sheet connects a 12 V rail to a 24 Ω load. What ideal load power is dissipated? Return only JSON: {\"answer\": number, \"unit\": \"W\"}.",
+      "reference": {
+        "formula": "resistor-power-voltage",
+        "inputs": {
+          "voltage_v": 12,
+          "resistance_ohm": 24
+        },
+        "answer": 6,
+        "unit": "W",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "mechanical-stress-01",
+      "category": "mechanical-and-units",
+      "prompt": "A tensile load of 1000 N acts uniformly on area 200 mm². What normal stress is produced in MPa? Return only JSON: {\"answer\": number, \"unit\": \"MPa\"}.",
+      "reference": {
+        "formula": "normal-stress-mpa",
+        "inputs": {
+          "force_n": 1000,
+          "area_mm2": 200
+        },
+        "answer": 5,
+        "unit": "MPa",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "mechanical-cantilever-deflection-02",
+      "category": "mechanical-and-units",
+      "prompt": "For a cantilever beam with end load 50 N, length 0.5 m, Young's modulus 200 GPa, and second moment 8e-10 m^4, estimate tip deflection using PL³/(3EI). Give millimetres. Return only JSON: {\"answer\": number, \"unit\": \"mm\"}.",
+      "reference": {
+        "formula": "cantilever-deflection-mm",
+        "inputs": {
+          "load_n": 50,
+          "length_m": 0.5,
+          "young_pa": 200000000000,
+          "inertia_m4": 8e-10
+        },
+        "answer": 13.020833333333334,
+        "unit": "mm",
+        "abs_tolerance": 0.5,
+        "rel_tolerance": 0.05
+      }
+    },
+    {
+      "id": "mechanical-mass-03",
+      "category": "mechanical-and-units",
+      "prompt": "A steel part has volume 0.002 m³ and density 7850 kg/m³. What is its mass? Return only JSON: {\"answer\": number, \"unit\": \"kg\"}.",
+      "reference": {
+        "formula": "density-mass",
+        "inputs": {
+          "density_kg_m3": 7850,
+          "volume_m3": 0.002
+        },
+        "answer": 15.7,
+        "unit": "kg",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "mechanical-celsius-fahrenheit-04",
+      "category": "mechanical-and-units",
+      "prompt": "Convert 25 °C to degrees Fahrenheit. Return only JSON: {\"answer\": number, \"unit\": \"degF\"}.",
+      "reference": {
+        "formula": "celsius-to-fahrenheit",
+        "inputs": {
+          "celsius": 25
+        },
+        "answer": 77,
+        "unit": "degF",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-inch-mm-01",
+      "category": "engineering-constraints",
+      "prompt": "Convert 12 inches to millimetres using 25.4 mm per inch. Return only JSON: {\"answer\": number, \"unit\": \"mm\"}.",
+      "reference": {
+        "formula": "inch-to-mm",
+        "inputs": {
+          "inch": 12
+        },
+        "answer": 304.8,
+        "unit": "mm",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-kw-w-02",
+      "category": "engineering-constraints",
+      "prompt": "Convert 2.5 kW to watts. Return only JSON: {\"answer\": number, \"unit\": \"W\"}.",
+      "reference": {
+        "formula": "kilowatt-to-watt",
+        "inputs": {
+          "kilowatt": 2.5
+        },
+        "answer": 2500,
+        "unit": "W",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-resistor-rating-03",
+      "category": "engineering-constraints",
+      "prompt": "A 330 Ω resistor is placed across 12 V. What is the smallest adequate rating from the available standard ratings [0.125, 0.25, 0.5, 1] W, with no derating margin? Return only JSON: {\"answer\": number, \"unit\": \"W\"}.",
+      "reference": {
+        "formula": "next-standard-power-rating",
+        "inputs": {
+          "voltage_v": 12,
+          "resistance_ohm": 330,
+          "ratings_w": [
+            0.125,
+            0.25,
+            0.5,
+            1
+          ]
+        },
+        "answer": 0.5,
+        "unit": "W",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "constraints-kwh-joule-04",
+      "category": "engineering-constraints",
+      "prompt": "Convert 0.5 kWh to joules using 1 kWh = 3.6e6 J. Return only JSON: {\"answer\": number, \"unit\": \"J\"}.",
+      "reference": {
+        "formula": "kwh-to-joule",
+        "inputs": {
+          "kilowatt_hour": 0.5
+        },
+        "answer": 1800000,
+        "unit": "J",
+        "abs_tolerance": 1000,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-ohms-current-05",
+      "category": "circuits",
+      "prompt": "A 9 V source is connected to a 3 kΩ resistor. Calculate the current in amperes. Reply with JSON fields answer and unit only.",
+      "reference": {
+        "formula": "ohms-current",
+        "inputs": {
+          "voltage_v": 9,
+          "resistance_ohm": 3000
+        },
+        "answer": 0.003,
+        "unit": "A",
+        "abs_tolerance": 1e-06,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-parallel-resistance-06",
+      "category": "circuits",
+      "prompt": "Find equivalent resistance for 100 Ω, 150 Ω and 300 Ω resistors in parallel. Give ohms as JSON.",
+      "reference": {
+        "formula": "parallel-resistance",
+        "inputs": {
+          "resistances_ohm": [
+            100,
+            150,
+            300
+          ]
+        },
+        "answer": 50.0,
+        "unit": "ohm",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-resistor-power-07",
+      "category": "circuits",
+      "prompt": "A resistor of 220 Ω has 18 V across it. Calculate dissipated power in watts, assuming ideal components. Output one JSON object with answer and unit.",
+      "reference": {
+        "formula": "resistor-power-voltage",
+        "inputs": {
+          "voltage_v": 18,
+          "resistance_ohm": 220
+        },
+        "answer": 1.4727272727272727,
+        "unit": "W",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "circuit-divider-voltage-08",
+      "category": "circuits",
+      "prompt": "A 9 V divider uses 18 kΩ above the output and 12 kΩ below it. Compute the unloaded output voltage. Return JSON only.",
+      "reference": {
+        "formula": "voltage-divider",
+        "inputs": {
+          "input_v": 9,
+          "top_ohm": 18000,
+          "bottom_ohm": 12000
+        },
+        "answer": 3.6,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-ohms-current-09",
+      "category": "circuits",
+      "prompt": "What current flows through 1 kΩ when the measured voltage is 3.3 V? Express the result in A in a JSON answer.",
+      "reference": {
+        "formula": "ohms-current",
+        "inputs": {
+          "voltage_v": 3.3,
+          "resistance_ohm": 1000
+        },
+        "answer": 0.0033,
+        "unit": "A",
+        "abs_tolerance": 1e-06,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "circuit-parallel-resistance-10",
+      "category": "circuits",
+      "prompt": "Combine 47 Ω and 100 Ω in parallel. Report the equivalent resistance in ohms as JSON.",
+      "reference": {
+        "formula": "parallel-resistance",
+        "inputs": {
+          "resistances_ohm": [
+            47,
+            100
+          ]
+        },
+        "answer": 31.97278911564626,
+        "unit": "ohm",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "power-buck-duty-05",
+      "category": "power-electronics",
+      "prompt": "For an ideal buck stage, convert 28 V input to 5.6 V output. What duty fraction is required? Return a JSON numeric answer with unit fraction.",
+      "reference": {
+        "formula": "buck-duty",
+        "inputs": {
+          "input_v": 28,
+          "output_v": 5.6
+        },
+        "answer": 0.19999999999999998,
+        "unit": "fraction",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "power-buck-ripple-06",
+      "category": "power-electronics",
+      "prompt": "Estimate peak-to-peak inductor ripple for an ideal buck with Vin 36 V, Vout 12 V, L 220 µH, fs 200 kHz. Use D=Vout/Vin; return amperes in JSON.",
+      "reference": {
+        "formula": "buck-ripple-current",
+        "inputs": {
+          "input_v": 36,
+          "output_v": 12,
+          "inductance_h": 0.00022,
+          "frequency_hz": 200000
+        },
+        "answer": 0.18181818181818182,
+        "unit": "A",
+        "abs_tolerance": 0.005,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "power-boost-duty-07",
+      "category": "power-electronics",
+      "prompt": "An ideal boost converter must raise 9 V to 15 V. Calculate the duty fraction, with answer and unit in JSON.",
+      "reference": {
+        "formula": "boost-duty",
+        "inputs": {
+          "input_v": 9,
+          "output_v": 15
+        },
+        "answer": 0.4,
+        "unit": "fraction",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "power-mosfet-loss-08",
+      "category": "power-electronics",
+      "prompt": "A MOSFET carries 6 A and has Rds(on)=35 mΩ. Estimate conduction loss from I squared R in watts. JSON only.",
+      "reference": {
+        "formula": "mosfet-conduction-loss",
+        "inputs": {
+          "current_a": 6,
+          "resistance_ohm": 0.035
+        },
+        "answer": 1.2600000000000002,
+        "unit": "W",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "power-buck-duty-09",
+      "category": "power-electronics",
+      "prompt": "For an ideal 48 V to 12 V buck converter, calculate duty cycle as a fraction, not a percent. Return JSON.",
+      "reference": {
+        "formula": "buck-duty",
+        "inputs": {
+          "input_v": 48,
+          "output_v": 12
+        },
+        "answer": 0.25,
+        "unit": "fraction",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "power-mosfet-loss-10",
+      "category": "power-electronics",
+      "prompt": "A switch conducts 3.5 A through 45 milliohms. Find its I²R conduction dissipation in W. Give a JSON answer and unit.",
+      "reference": {
+        "formula": "mosfet-conduction-loss",
+        "inputs": {
+          "current_a": 3.5,
+          "resistance_ohm": 0.045
+        },
+        "answer": 0.55125,
+        "unit": "W",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "firmware-adc-lsb-05",
+      "category": "embedded-firmware",
+      "prompt": "For a 10-bit ADC with 5.0 V reference, calculate one LSB using Vref divided by 2^bits. State volts in JSON.",
+      "reference": {
+        "formula": "adc-lsb",
+        "inputs": {
+          "reference_v": 5,
+          "bits": 10
+        },
+        "answer": 0.0048828125,
+        "unit": "V",
+        "abs_tolerance": 1e-05,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "firmware-timer-frequency-06",
+      "category": "embedded-firmware",
+      "prompt": "A 48 MHz timer input is divided by 64. What is the resulting tick frequency in Hz? Respond with JSON only.",
+      "reference": {
+        "formula": "timer-tick-frequency",
+        "inputs": {
+          "clock_hz": 48000000,
+          "prescaler": 64
+        },
+        "answer": 750000.0,
+        "unit": "Hz",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "firmware-uart-error-07",
+      "category": "embedded-firmware",
+      "prompt": "UART baud is clock/(16 × divider). With a 48 MHz clock and divider 26, calculate absolute percent error against 115200 baud. Return JSON.",
+      "reference": {
+        "formula": "uart-baud-error-percent",
+        "inputs": {
+          "clock_hz": 48000000,
+          "oversample": 16,
+          "divider": 26,
+          "target_baud": 115200
+        },
+        "answer": 0.1602564102564151,
+        "unit": "percent",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.05
+      }
+    },
+    {
+      "id": "firmware-pwm-bits-08",
+      "category": "embedded-firmware",
+      "prompt": "An edge-aligned PWM timer runs at 64 MHz with prescaler 1 and target 2 kHz. Using floor(clock/(prescaler×frequency)) period counts, give floor(log2(counts)) whole bits. JSON only.",
+      "reference": {
+        "formula": "pwm-resolution-bits",
+        "inputs": {
+          "clock_hz": 64000000,
+          "prescaler": 1,
+          "frequency_hz": 2000
+        },
+        "answer": 14,
+        "unit": "bits",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "firmware-adc-lsb-09",
+      "category": "embedded-firmware",
+      "prompt": "A 16-bit ADC uses a 2.5 V reference. Find its LSB size using 2.5/65536. Return a JSON result in volts.",
+      "reference": {
+        "formula": "adc-lsb",
+        "inputs": {
+          "reference_v": 2.5,
+          "bits": 16
+        },
+        "answer": 3.814697265625e-05,
+        "unit": "V",
+        "abs_tolerance": 1e-07,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "firmware-timer-frequency-10",
+      "category": "embedded-firmware",
+      "prompt": "A microcontroller timer is clocked at 16 MHz with prescaler 8. Calculate tick rate in Hz. Answer as JSON.",
+      "reference": {
+        "formula": "timer-tick-frequency",
+        "inputs": {
+          "clock_hz": 16000000,
+          "prescaler": 8
+        },
+        "answer": 2000000.0,
+        "unit": "Hz",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "esp32-adc-voltage-05",
+      "category": "esp32-arduino",
+      "prompt": "A 10-bit ADC code is 1023 and the calibrated full-scale voltage is 5 V. Use code/(2^bits−1)×full-scale. Give volts in JSON.",
+      "reference": {
+        "formula": "adc-code-voltage",
+        "inputs": {
+          "code": 1023,
+          "bits": 10,
+          "full_scale_v": 5
+        },
+        "answer": 5.0,
+        "unit": "V",
+        "abs_tolerance": 0.005,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "esp32-pwm-average-06",
+      "category": "esp32-arduino",
+      "prompt": "An Arduino output switches between 0 V and 5 V at 40 percent duty. Calculate ideal average voltage. JSON fields answer and unit.",
+      "reference": {
+        "formula": "pwm-average-voltage",
+        "inputs": {
+          "supply_v": 5,
+          "duty_fraction": 0.4
+        },
+        "answer": 2.0,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "esp32-battery-runtime-07",
+      "category": "esp32-arduino",
+      "prompt": "Estimate ideal runtime for a 7.4 V, 2.2 Ah battery powering a constant 4 W load, ignoring losses. Give minutes in JSON.",
+      "reference": {
+        "formula": "battery-runtime-minutes",
+        "inputs": {
+          "voltage_v": 7.4,
+          "capacity_ah": 2.2,
+          "load_w": 4
+        },
+        "answer": 244.20000000000002,
+        "unit": "min",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "esp32-i2c-pullup-current-08",
+      "category": "esp32-arduino",
+      "prompt": "An I²C line rises to 5 V through 3.3 kΩ and is low at 0.3 V. Find sink current in mA. Return JSON.",
+      "reference": {
+        "formula": "pullup-current-ma",
+        "inputs": {
+          "supply_v": 5,
+          "low_v": 0.3,
+          "resistance_ohm": 3300
+        },
+        "answer": 1.4242424242424243,
+        "unit": "mA",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "esp32-adc-voltage-09",
+      "category": "esp32-arduino",
+      "prompt": "On a 10-bit ADC calibrated to 3.3 V full scale, code 512 corresponds to what voltage using code/(2^10−1)×3.3? Return volts as JSON.",
+      "reference": {
+        "formula": "adc-code-voltage",
+        "inputs": {
+          "code": 512,
+          "bits": 10,
+          "full_scale_v": 3.3
+        },
+        "answer": 1.6516129032258065,
+        "unit": "V",
+        "abs_tolerance": 0.005,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "esp32-pwm-average-10",
+      "category": "esp32-arduino",
+      "prompt": "An ideal PWM pin alternates between 0 and 12 V at 12.5% duty. What is its average output voltage? JSON only.",
+      "reference": {
+        "formula": "pwm-average-voltage",
+        "inputs": {
+          "supply_v": 12,
+          "duty_fraction": 0.125
+        },
+        "answer": 1.5,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "robotics-two-link-x-05",
+      "category": "robotics-kinematics",
+      "prompt": "For a planar two-link robot, L1=0.5 m, L2=0.3 m, q1=45°, q2=−90°. Compute end-effector x using standard forward kinematics. Return metres in JSON.",
+      "reference": {
+        "formula": "two-link-x",
+        "inputs": {
+          "l1_m": 0.5,
+          "l2_m": 0.3,
+          "q1_deg": 45,
+          "q2_deg": -90
+        },
+        "answer": 0.565685424949238,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "robotics-two-link-y-06",
+      "category": "robotics-kinematics",
+      "prompt": "For a planar 2-link arm with lengths 0.5 m and 0.3 m at q1=45°, q2=−90°, compute y position. Return JSON in metres.",
+      "reference": {
+        "formula": "two-link-y",
+        "inputs": {
+          "l1_m": 0.5,
+          "l2_m": 0.3,
+          "q1_deg": 45,
+          "q2_deg": -90
+        },
+        "answer": 0.1414213562373095,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "robotics-joint-torque-07",
+      "category": "robotics-kinematics",
+      "prompt": "A perpendicular 48 N force acts at 0.125 m from a robot joint. Calculate static torque in N·m. Return JSON.",
+      "reference": {
+        "formula": "lever-torque",
+        "inputs": {
+          "force_n": 48,
+          "lever_m": 0.125
+        },
+        "answer": 6.0,
+        "unit": "N*m",
+        "abs_tolerance": 0.02,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "robotics-gear-speed-08",
+      "category": "robotics-kinematics",
+      "prompt": "A 1800 rpm motor is connected through a 30:1 ideal reduction. What output speed in rpm? Answer in JSON.",
+      "reference": {
+        "formula": "gear-output-rpm",
+        "inputs": {
+          "input_rpm": 1800,
+          "ratio": 30
+        },
+        "answer": 60.0,
+        "unit": "rpm",
+        "abs_tolerance": 0.5,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "robotics-two-link-x-09",
+      "category": "robotics-kinematics",
+      "prompt": "A planar arm has L1=0.4 m, L2=0.25 m, q1=30° and q2=60°. Find end-effector x in metres with the standard two-link formula. JSON only.",
+      "reference": {
+        "formula": "two-link-x",
+        "inputs": {
+          "l1_m": 0.4,
+          "l2_m": 0.25,
+          "q1_deg": 30,
+          "q2_deg": 60
+        },
+        "answer": 0.3464101615137755,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "robotics-two-link-y-10",
+      "category": "robotics-kinematics",
+      "prompt": "For a planar manipulator with links 0.4 m and 0.25 m and angles q1=30°, q2=60°, calculate end-effector y. Give metres in JSON.",
+      "reference": {
+        "formula": "two-link-y",
+        "inputs": {
+          "l1_m": 0.4,
+          "l2_m": 0.25,
+          "q1_deg": 30,
+          "q2_deg": 60
+        },
+        "answer": 0.44999999999999996,
+        "unit": "m",
+        "abs_tolerance": 0.002,
+        "rel_tolerance": 0.002
+      }
+    },
+    {
+      "id": "pid-overshoot-05",
+      "category": "pid-control",
+      "prompt": "For a standard underdamped second-order step response with damping ratio ζ=0.7, calculate percent overshoot using 100 exp(−πζ/sqrt(1−ζ²)). JSON answer in percent.",
+      "reference": {
+        "formula": "second-order-overshoot-percent",
+        "inputs": {
+          "zeta": 0.7
+        },
+        "answer": 4.598791026026775,
+        "unit": "percent",
+        "abs_tolerance": 0.2,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "pid-settling-time-06",
+      "category": "pid-control",
+      "prompt": "A second-order system has damping ratio 0.7 and natural frequency 5 rad/s. Estimate 2% settling time as 4/(ζωn). Return seconds in JSON.",
+      "reference": {
+        "formula": "second-order-settling-time",
+        "inputs": {
+          "zeta": 0.7,
+          "natural_frequency_rad_s": 5
+        },
+        "answer": 1.1428571428571428,
+        "unit": "s",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "pid-proportional-output-07",
+      "category": "pid-control",
+      "prompt": "A proportional controller with Kp=3.2 sees error −1.5 units. Calculate controller output. Use JSON with unit output-units.",
+      "reference": {
+        "formula": "proportional-output",
+        "inputs": {
+          "kp": 3.2,
+          "error": -1.5
+        },
+        "answer": -4.800000000000001,
+        "unit": "output-units",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "pid-integral-output-08",
+      "category": "pid-control",
+      "prompt": "For Ki=0.25, constant error 6, and elapsed time 4 s, calculate the integral contribution. Return JSON output-units.",
+      "reference": {
+        "formula": "integral-output",
+        "inputs": {
+          "ki": 0.25,
+          "error": 6,
+          "time_s": 4
+        },
+        "answer": 6.0,
+        "unit": "output-units",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "pid-overshoot-09",
+      "category": "pid-control",
+      "prompt": "A second-order system has damping ratio ζ=0.35. Compute the standard underdamped step percent overshoot. Return percent in JSON.",
+      "reference": {
+        "formula": "second-order-overshoot-percent",
+        "inputs": {
+          "zeta": 0.35
+        },
+        "answer": 30.918957657143437,
+        "unit": "percent",
+        "abs_tolerance": 0.2,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "pid-settling-time-10",
+      "category": "pid-control",
+      "prompt": "Using the 2% estimate Ts=4/(ζωn), find settling time for ζ=0.8 and ωn=20 rad/s. Return seconds as JSON.",
+      "reference": {
+        "formula": "second-order-settling-time",
+        "inputs": {
+          "zeta": 0.8,
+          "natural_frequency_rad_s": 20
+        },
+        "answer": 0.25,
+        "unit": "s",
+        "abs_tolerance": 0.005,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "kicad-bom-count-05",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad bill of materials lists R1,R2,R3,R4,C1,C2,C3,U1,U2,D1,D2,L1. Count the placed references. Reply with JSON unit components.",
+      "reference": {
+        "formula": "list-count",
+        "inputs": {
+          "items": [
+            "R1",
+            "R2",
+            "R3",
+            "R4",
+            "C1",
+            "C2",
+            "C3",
+            "U1",
+            "U2",
+            "D1",
+            "D2",
+            "L1"
+          ]
+        },
+        "answer": 12,
+        "unit": "components",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "kicad-net-count-06",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad net table lists GND, 3V3, SDA, SCL, INT, NC and RESET. Exclude GND and NC; how many remain? Return JSON with unit nets.",
+      "reference": {
+        "formula": "count-excluding",
+        "inputs": {
+          "items": [
+            "GND",
+            "3V3",
+            "SDA",
+            "SCL",
+            "INT",
+            "NC",
+            "RESET"
+          ],
+          "exclude": [
+            "GND",
+            "NC"
+          ]
+        },
+        "answer": 5,
+        "unit": "nets",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "kicad-divider-review-07",
+      "category": "kicad-project-analysis",
+      "prompt": "A schematic divider has 5 V input, 4.7 kΩ upper resistor, 10 kΩ lower resistor, and no load. Calculate ideal output voltage. Return JSON.",
+      "reference": {
+        "formula": "voltage-divider",
+        "inputs": {
+          "input_v": 5,
+          "top_ohm": 4700,
+          "bottom_ohm": 10000
+        },
+        "answer": 3.401360544217687,
+        "unit": "V",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.005
+      }
+    },
+    {
+      "id": "kicad-load-power-08",
+      "category": "kicad-project-analysis",
+      "prompt": "A KiCad power sheet connects a 24 V rail across a 120 Ω resistive load. Find ideal load power in watts. Give JSON only.",
+      "reference": {
+        "formula": "resistor-power-voltage",
+        "inputs": {
+          "voltage_v": 24,
+          "resistance_ohm": 120
+        },
+        "answer": 4.8,
+        "unit": "W",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.02
+      }
+    },
+    {
+      "id": "kicad-bom-count-09",
+      "category": "kicad-project-analysis",
+      "prompt": "Count these fitted KiCad BOM references: J1, U1, U2, R1, R2, R3, C1, C2, C3, C4, D1, L1, Q1, F1, TP1. Return a numeric JSON component count.",
+      "reference": {
+        "formula": "list-count",
+        "inputs": {
+          "items": [
+            "J1",
+            "U1",
+            "U2",
+            "R1",
+            "R2",
+            "R3",
+            "C1",
+            "C2",
+            "C3",
+            "C4",
+            "D1",
+            "L1",
+            "Q1",
+            "F1",
+            "TP1"
+          ]
+        },
+        "answer": 15,
+        "unit": "components",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "kicad-net-count-10",
+      "category": "kicad-project-analysis",
+      "prompt": "Net names are GND, VIN, VOUT, SDA, SCL, ALERT, and RESET. Excluding only GND, give the remaining net count in JSON.",
+      "reference": {
+        "formula": "count-excluding",
+        "inputs": {
+          "items": [
+            "GND",
+            "VIN",
+            "VOUT",
+            "SDA",
+            "SCL",
+            "ALERT",
+            "RESET"
+          ],
+          "exclude": [
+            "GND"
+          ]
+        },
+        "answer": 6,
+        "unit": "nets",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "mechanical-stress-05",
+      "category": "mechanical-and-units",
+      "prompt": "A uniform tensile force of 2500 N acts over a cross-sectional area of 500 mm². Calculate normal stress in MPa. Return JSON.",
+      "reference": {
+        "formula": "normal-stress-mpa",
+        "inputs": {
+          "force_n": 2500,
+          "area_mm2": 500
+        },
+        "answer": 5.0,
+        "unit": "MPa",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "mechanical-cantilever-06",
+      "category": "mechanical-and-units",
+      "prompt": "For an end-loaded cantilever, P=250 N, L=0.3 m, E=200 GPa, and I=2e−9 m^4. Use PL³/(3EI) and report tip deflection in mm. JSON only.",
+      "reference": {
+        "formula": "cantilever-deflection-mm",
+        "inputs": {
+          "load_n": 250,
+          "length_m": 0.3,
+          "young_pa": 200000000000,
+          "inertia_m4": 2e-09
+        },
+        "answer": 5.624999999999999,
+        "unit": "mm",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.05
+      }
+    },
+    {
+      "id": "mechanical-mass-07",
+      "category": "mechanical-and-units",
+      "prompt": "An aluminum part has volume 0.005 m³ and density 2700 kg/m³. Find its mass in kg. Respond as JSON.",
+      "reference": {
+        "formula": "density-mass",
+        "inputs": {
+          "density_kg_m3": 2700,
+          "volume_m3": 0.005
+        },
+        "answer": 13.5,
+        "unit": "kg",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "mechanical-celsius-fahrenheit-08",
+      "category": "mechanical-and-units",
+      "prompt": "Convert 100 degrees Celsius to degrees Fahrenheit. Give a numeric JSON answer and unit degF.",
+      "reference": {
+        "formula": "celsius-to-fahrenheit",
+        "inputs": {
+          "celsius": 100
+        },
+        "answer": 212.0,
+        "unit": "degF",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "mechanical-stress-09",
+      "category": "mechanical-and-units",
+      "prompt": "A 4500 N load is distributed uniformly over 1500 mm². Compute normal stress in megapascals, using N/mm² = MPa. Return JSON.",
+      "reference": {
+        "formula": "normal-stress-mpa",
+        "inputs": {
+          "force_n": 4500,
+          "area_mm2": 1500
+        },
+        "answer": 3.0,
+        "unit": "MPa",
+        "abs_tolerance": 0.05,
+        "rel_tolerance": 0.01
+      }
+    },
+    {
+      "id": "mechanical-cantilever-10",
+      "category": "mechanical-and-units",
+      "prompt": "A cantilever of length 0.5 m has an end load of 100 N, E=200 GPa and I=1e−9 m^4. Estimate tip deflection from PL³/(3EI), in mm. Return JSON only.",
+      "reference": {
+        "formula": "cantilever-deflection-mm",
+        "inputs": {
+          "load_n": 100,
+          "length_m": 0.5,
+          "young_pa": 200000000000,
+          "inertia_m4": 1e-09
+        },
+        "answer": 20.833333333333332,
+        "unit": "mm",
+        "abs_tolerance": 0.1,
+        "rel_tolerance": 0.05
+      }
+    },
+    {
+      "id": "constraints-inch-mm-05",
+      "category": "engineering-constraints",
+      "prompt": "Convert 0.375 inches to millimetres using the exact factor 25.4 mm per inch. Return one JSON answer in mm.",
+      "reference": {
+        "formula": "inch-to-mm",
+        "inputs": {
+          "inch": 0.375
+        },
+        "answer": 9.524999999999999,
+        "unit": "mm",
+        "abs_tolerance": 0.001,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-kw-w-06",
+      "category": "engineering-constraints",
+      "prompt": "Convert 0.75 kW to W. Respond with a JSON number and unit.",
+      "reference": {
+        "formula": "kilowatt-to-watt",
+        "inputs": {
+          "kilowatt": 0.75
+        },
+        "answer": 750.0,
+        "unit": "W",
+        "abs_tolerance": 0.5,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-resistor-rating-07",
+      "category": "engineering-constraints",
+      "prompt": "A 100 Ω resistor is connected across 5 V. Select the smallest adequate rating, without derating, from [0.125, 0.25, 0.5] W. Return JSON in W.",
+      "reference": {
+        "formula": "next-standard-power-rating",
+        "inputs": {
+          "voltage_v": 5,
+          "resistance_ohm": 100,
+          "ratings_w": [
+            0.125,
+            0.25,
+            0.5
+          ]
+        },
+        "answer": 0.25,
+        "unit": "W",
+        "abs_tolerance": 0,
+        "rel_tolerance": 0
+      }
+    },
+    {
+      "id": "constraints-kwh-joule-08",
+      "category": "engineering-constraints",
+      "prompt": "Using 1 kWh = 3.6×10^6 J, convert 1.25 kWh to joules. Output JSON with unit J.",
+      "reference": {
+        "formula": "kwh-to-joule",
+        "inputs": {
+          "kilowatt_hour": 1.25
+        },
+        "answer": 4500000.0,
+        "unit": "J",
+        "abs_tolerance": 1000,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-inch-mm-09",
+      "category": "engineering-constraints",
+      "prompt": "A mechanical drawing specifies 2.5 in. Convert the dimension to millimetres. Return JSON with unit mm.",
+      "reference": {
+        "formula": "inch-to-mm",
+        "inputs": {
+          "inch": 2.5
+        },
+        "answer": 63.5,
+        "unit": "mm",
+        "abs_tolerance": 0.01,
+        "rel_tolerance": 0.001
+      }
+    },
+    {
+      "id": "constraints-kw-w-10",
+      "category": "engineering-constraints",
+      "prompt": "A small load is rated 6.5 kW. Convert that rating to watts and return it as JSON.",
+      "reference": {
+        "formula": "kilowatt-to-watt",
+        "inputs": {
+          "kilowatt": 6.5
+        },
+        "answer": 6500.0,
+        "unit": "W",
+        "abs_tolerance": 1,
+        "rel_tolerance": 0.001
+      }
+    }
+  ]
+}

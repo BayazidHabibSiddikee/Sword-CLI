@@ -86,14 +86,17 @@ export async function execTool(name, args, workdir, signal) {
   } catch (e) { return { ok: false, text: String(e?.message ?? e).slice(0, 2000) }; }
 }
 
-function runShell(command, cwd, signal) {
+export function runShell(command, cwd, signal) {
   return new Promise((resolve) => {
     if (!command.trim()) { resolve({ ok: false, text: 'empty command' }); return; }
-    const child = spawn('/bin/sh', ['-c', command], { cwd, detached: process.platform !== 'win32' });
+    const isWindows = process.platform === 'win32';
+    const child = isWindows
+      ? spawn(process.env.ComSpec || 'cmd.exe', ['/d', '/s', '/c', command], { cwd, detached: false, windowsHide: true })
+      : spawn('/bin/sh', ['-c', command], { cwd, detached: true });
     let out = '';
     child.stdout?.on('data', d => { out = (out + d).slice(-MAX_OUT); });
     child.stderr?.on('data', d => { out = (out + d).slice(-MAX_OUT); });
-    const kill = () => { try { process.platform !== 'win32' && child.pid ? process.kill(-child.pid, 'SIGKILL') : child.kill('SIGKILL'); } catch {} };
+    const kill = () => { try { !isWindows && child.pid ? process.kill(-child.pid, 'SIGKILL') : child.kill('SIGKILL'); } catch {} };
     const timer = setTimeout(() => { out += '\n[timeout 120s]'; kill(); }, 120000);
     signal?.addEventListener('abort', kill, { once: true });
     child.on('error', e => { clearTimeout(timer); resolve({ ok: false, text: e.message }); });

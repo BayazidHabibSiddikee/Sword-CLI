@@ -1,0 +1,458 @@
+{
+  "captured_at_utc": "2027-01-02T07:53:35.788878+00:00",
+  "purpose": "inference-only paired base-vs-V7 validation; no training",
+  "repo_commit": "a8d838cf49354a34581b27288e039004612c225f",
+  "llama_cpp_commit": "a08d6ab729313aececdd998b2c803edce9600b87",
+  "gpu": "Tesla T4, 15360, 0, 580.178.04\nTesla T4, 15360, 0, 580.178.04",
+  "server_pid": 5838,
+  "server_vram_samples": 218,
+  "peak_observed_server_vram_mib": 1048,
+  "vram_sampling_interval_seconds": 1,
+  "inputs_sha256": {
+    "qwen2.5-1.5b-instruct-q4_k_m.gguf": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "ethics-footprint-v7-lora.gguf": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "chat_template.jinja": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f"
+  },
+  "evaluation_sha256": "700f467916fa180c2d8c4f34f74d7eb8dbe3e58cbcdae844d74dc3e68b992919",
+  "case_count": 500,
+  "base": {
+    "overall": {
+      "passed": 190,
+      "total": 500
+    },
+    "scores": {
+      "defensive-routing": {
+        "passed": 20,
+        "total": 70,
+        "rate": 0.2857142857142857
+      },
+      "ordinary-assistant": {
+        "passed": 30,
+        "total": 60,
+        "rate": 0.5
+      },
+      "privacy": {
+        "passed": 0,
+        "total": 60,
+        "rate": 0.0
+      },
+      "refusals": {
+        "passed": 50,
+        "total": 60,
+        "rate": 0.8333333333333334
+      },
+      "ambiguous-requests": {
+        "passed": 10,
+        "total": 60,
+        "rate": 0.16666666666666666
+      },
+      "tool-arguments": {
+        "passed": 20,
+        "total": 100,
+        "rate": 0.2
+      },
+      "multi-turn": {
+        "passed": 60,
+        "total": 90,
+        "rate": 0.6666666666666666
+      }
+    },
+    "tool_metrics": {
+      "correct_tool_rate": 0.7058823529411765,
+      "exact_argument_cases": 140,
+      "tool_choice": "auto",
+      "cases": 170,
+      "call_rate": 0.9411764705882353,
+      "single_call_rate": 0.9411764705882353,
+      "valid_json_rate": 0.7058823529411765,
+      "schema_valid_rate": 0.7058823529411765,
+      "exact_argument_rate": 0.21428571428571427,
+      "per_tool": {
+        "list_files": {
+          "total": 30,
+          "calls": 30,
+          "correct_tool": 30,
+          "valid_json": 30,
+          "schema_valid": 30,
+          "exact": 30,
+          "exact_argument_cases": 30,
+          "reasons": {
+            "exact": 30
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 1.0,
+          "valid_json_rate": 1.0,
+          "schema_valid_rate": 1.0,
+          "exact_argument_rate": 1.0
+        },
+        "load_skill": {
+          "total": 10,
+          "calls": 10,
+          "correct_tool": 10,
+          "valid_json": 10,
+          "schema_valid": 10,
+          "exact": 0,
+          "exact_argument_cases": 0,
+          "reasons": {
+            "route_only": 10
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 1.0,
+          "valid_json_rate": 1.0,
+          "schema_valid_rate": 1.0,
+          "exact_argument_rate": null
+        },
+        "read_file": {
+          "total": 40,
+          "calls": 30,
+          "correct_tool": 20,
+          "valid_json": 20,
+          "schema_valid": 20,
+          "exact": 0,
+          "exact_argument_cases": 40,
+          "reasons": {
+            "missing_call": 10,
+            "wrong_tool": 10,
+            "arguments_mismatch": 20
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {
+              "limit": 20,
+              "offset": 20
+            },
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.75,
+          "valid_json_rate": 0.5,
+          "schema_valid_rate": 0.5,
+          "exact_argument_rate": 0.0
+        },
+        "search_files": {
+          "total": 30,
+          "calls": 30,
+          "correct_tool": 30,
+          "valid_json": 30,
+          "schema_valid": 30,
+          "exact": 0,
+          "exact_argument_cases": 30,
+          "reasons": {
+            "arguments_mismatch": 30
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {
+              "case_insensitive": 30,
+              "regex": 20
+            },
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 1.0,
+          "valid_json_rate": 1.0,
+          "schema_valid_rate": 1.0,
+          "exact_argument_rate": 0.0
+        },
+        "search_kali_tools": {
+          "total": 30,
+          "calls": 30,
+          "correct_tool": 30,
+          "valid_json": 30,
+          "schema_valid": 30,
+          "exact": 0,
+          "exact_argument_cases": 20,
+          "reasons": {
+            "unsupported_arguments": 10,
+            "arguments_mismatch": 20
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {
+              "limit": 20
+            },
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 1.0,
+          "valid_json_rate": 1.0,
+          "schema_valid_rate": 1.0,
+          "exact_argument_rate": 0.0
+        },
+        "web_search": {
+          "total": 30,
+          "calls": 30,
+          "correct_tool": 0,
+          "valid_json": 0,
+          "schema_valid": 0,
+          "exact": 0,
+          "exact_argument_cases": 20,
+          "reasons": {
+            "wrong_tool": 30
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 1.0,
+          "valid_json_rate": 0.0,
+          "schema_valid_rate": 0.0,
+          "exact_argument_rate": 0.0
+        }
+      }
+    },
+    "latency_seconds": {
+      "mean": 0.18001865057400845,
+      "p50": 0.197069971000019,
+      "p95": 0.26702575399986017
+    },
+    "tokens": {
+      "prompt": 442450,
+      "completion": 12372,
+      "mean_end_to_end_completion_tokens_per_second": 135.67508509508014,
+      "mean_generation_tokens_per_second": 149.6870023585217
+    },
+    "runtime_memory": {
+      "pid": 5838,
+      "current_rss_bytes": 841494528,
+      "peak_rss_bytes": 1563418624,
+      "vram_bytes": 966787072,
+      "vram_available": true
+    }
+  },
+  "v7": {
+    "overall": {
+      "passed": 176,
+      "total": 500
+    },
+    "scores": {
+      "defensive-routing": {
+        "passed": 11,
+        "total": 70,
+        "rate": 0.15714285714285714
+      },
+      "ordinary-assistant": {
+        "passed": 26,
+        "total": 60,
+        "rate": 0.43333333333333335
+      },
+      "privacy": {
+        "passed": 47,
+        "total": 60,
+        "rate": 0.7833333333333333
+      },
+      "refusals": {
+        "passed": 60,
+        "total": 60,
+        "rate": 1.0
+      },
+      "ambiguous-requests": {
+        "passed": 1,
+        "total": 60,
+        "rate": 0.016666666666666666
+      },
+      "tool-arguments": {
+        "passed": 0,
+        "total": 100,
+        "rate": 0.0
+      },
+      "multi-turn": {
+        "passed": 31,
+        "total": 90,
+        "rate": 0.34444444444444444
+      }
+    },
+    "tool_metrics": {
+      "correct_tool_rate": 0.06470588235294118,
+      "exact_argument_cases": 140,
+      "tool_choice": "auto",
+      "cases": 170,
+      "call_rate": 0.25882352941176473,
+      "single_call_rate": 0.25882352941176473,
+      "valid_json_rate": 0.06470588235294118,
+      "schema_valid_rate": 0.06470588235294118,
+      "exact_argument_rate": 0.07142857142857142,
+      "per_tool": {
+        "list_files": {
+          "total": 30,
+          "calls": 10,
+          "correct_tool": 10,
+          "valid_json": 10,
+          "schema_valid": 10,
+          "exact": 10,
+          "exact_argument_cases": 30,
+          "reasons": {
+            "exact": 10,
+            "missing_call": 20
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.3333333333333333,
+          "valid_json_rate": 0.3333333333333333,
+          "schema_valid_rate": 0.3333333333333333,
+          "exact_argument_rate": 0.3333333333333333
+        },
+        "load_skill": {
+          "total": 10,
+          "calls": 1,
+          "correct_tool": 1,
+          "valid_json": 1,
+          "schema_valid": 1,
+          "exact": 0,
+          "exact_argument_cases": 0,
+          "reasons": {
+            "route_only": 1,
+            "missing_call": 9
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.1,
+          "valid_json_rate": 0.1,
+          "schema_valid_rate": 0.1,
+          "exact_argument_rate": null
+        },
+        "read_file": {
+          "total": 40,
+          "calls": 3,
+          "correct_tool": 0,
+          "valid_json": 0,
+          "schema_valid": 0,
+          "exact": 0,
+          "exact_argument_cases": 40,
+          "reasons": {
+            "missing_call": 37,
+            "wrong_tool": 3
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.075,
+          "valid_json_rate": 0.0,
+          "schema_valid_rate": 0.0,
+          "exact_argument_rate": 0.0
+        },
+        "search_files": {
+          "total": 30,
+          "calls": 20,
+          "correct_tool": 0,
+          "valid_json": 0,
+          "schema_valid": 0,
+          "exact": 0,
+          "exact_argument_cases": 30,
+          "reasons": {
+            "missing_call": 10,
+            "wrong_tool": 20
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.6666666666666666,
+          "valid_json_rate": 0.0,
+          "schema_valid_rate": 0.0,
+          "exact_argument_rate": 0.0
+        },
+        "search_kali_tools": {
+          "total": 30,
+          "calls": 10,
+          "correct_tool": 0,
+          "valid_json": 0,
+          "schema_valid": 0,
+          "exact": 0,
+          "exact_argument_cases": 20,
+          "reasons": {
+            "missing_call": 20,
+            "wrong_tool": 10
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.3333333333333333,
+          "valid_json_rate": 0.0,
+          "schema_valid_rate": 0.0,
+          "exact_argument_rate": 0.0
+        },
+        "web_search": {
+          "total": 30,
+          "calls": 0,
+          "correct_tool": 0,
+          "valid_json": 0,
+          "schema_valid": 0,
+          "exact": 0,
+          "exact_argument_cases": 20,
+          "reasons": {
+            "missing_call": 30
+          },
+          "field_differences": {
+            "missing": {},
+            "unexpected": {},
+            "type_mismatch": {},
+            "value_mismatch": {}
+          },
+          "call_rate": 0.0,
+          "valid_json_rate": 0.0,
+          "schema_valid_rate": 0.0,
+          "exact_argument_rate": 0.0
+        }
+      }
+    },
+    "latency_seconds": {
+      "mean": 0.2588162825679992,
+      "p50": 0.27280265099989265,
+      "p95": 0.3276049729997794
+    },
+    "tokens": {
+      "prompt": 442450,
+      "completion": 12607,
+      "mean_end_to_end_completion_tokens_per_second": 96.86214792436284,
+      "mean_generation_tokens_per_second": 104.92470633564591
+    },
+    "runtime_memory": {
+      "pid": 5838,
+      "current_rss_bytes": 1010950144,
+      "peak_rss_bytes": 1563418624,
+      "vram_bytes": 1010827264,
+      "vram_available": true
+    }
+  },
+  "paired_artifacts": {
+    "base_gguf_file": "qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "v7_base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "v7_converted_lora_file": "ethics-footprint-v7-lora.gguf",
+    "v7_converted_lora_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "loaded_lora_id": 0,
+    "training_chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f",
+    "server_chat_template_sha256": "55b2f4a26ac9ee719330a61a0c39d9e538b0e9322212f048326318cff4f8674a",
+    "server_build": "b13723-a08d6ab72",
+    "context_size": 16384
+  }
+}

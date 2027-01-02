@@ -1,0 +1,1275 @@
+{
+  "paper": "#07111e",
+  "words": [
+    {
+      "w": "A",
+      "s": 0.0,
+      "e": 0.24
+    },
+    {
+      "w": "terminal",
+      "s": 0.24,
+      "e": 0.54
+    },
+    {
+      "w": "can",
+      "s": 0.54,
+      "e": 0.88
+    },
+    {
+      "w": "be",
+      "s": 0.88,
+      "e": 1.06
+    },
+    {
+      "w": "a",
+      "s": 1.06,
+      "e": 1.2
+    },
+    {
+      "w": "place",
+      "s": 1.2,
+      "e": 1.48
+    },
+    {
+      "w": "where",
+      "s": 1.48,
+      "e": 1.72
+    },
+    {
+      "w": "you",
+      "s": 1.72,
+      "e": 1.92
+    },
+    {
+      "w": "type",
+      "s": 1.92,
+      "e": 2.02
+    },
+    {
+      "w": "commands,",
+      "s": 2.02,
+      "e": 2.54
+    },
+    {
+      "w": "but",
+      "s": 2.88,
+      "e": 3.02
+    },
+    {
+      "w": "what",
+      "s": 3.02,
+      "e": 3.24
+    },
+    {
+      "w": "if",
+      "s": 3.24,
+      "e": 3.38
+    },
+    {
+      "w": "it",
+      "s": 3.38,
+      "e": 3.54
+    },
+    {
+      "w": "could",
+      "s": 3.54,
+      "e": 3.74
+    },
+    {
+      "w": "also",
+      "s": 3.74,
+      "e": 4.02
+    },
+    {
+      "w": "help",
+      "s": 4.02,
+      "e": 4.2
+    },
+    {
+      "w": "you",
+      "s": 4.2,
+      "e": 4.38
+    },
+    {
+      "w": "understand",
+      "s": 4.38,
+      "e": 4.78
+    },
+    {
+      "w": "a",
+      "s": 4.78,
+      "e": 5.08
+    },
+    {
+      "w": "project?",
+      "s": 5.08,
+      "e": 5.48
+    },
+    {
+      "w": "That",
+      "s": 6.05,
+      "e": 6.15
+    },
+    {
+      "w": "is",
+      "s": 6.15,
+      "e": 6.31
+    },
+    {
+      "w": "the",
+      "s": 6.31,
+      "e": 6.47
+    },
+    {
+      "w": "idea",
+      "s": 6.47,
+      "e": 6.83
+    },
+    {
+      "w": "behind",
+      "s": 6.83,
+      "e": 7.17
+    },
+    {
+      "w": "Sword",
+      "s": 7.17,
+      "e": 7.49
+    },
+    {
+      "w": "CLI.",
+      "s": 7.49,
+      "e": 8.19
+    },
+    {
+      "w": "The",
+      "s": 8.64,
+      "e": 8.86
+    },
+    {
+      "w": "project",
+      "s": 8.86,
+      "e": 9.32
+    },
+    {
+      "w": "describes",
+      "s": 9.32,
+      "e": 9.86
+    },
+    {
+      "w": "itself",
+      "s": 9.86,
+      "e": 10.34
+    },
+    {
+      "w": "as",
+      "s": 10.34,
+      "e": 10.62
+    },
+    {
+      "w": "local",
+      "s": 10.62,
+      "e": 10.86
+    },
+    {
+      "w": "first.",
+      "s": 10.86,
+      "e": 11.44
+    },
+    {
+      "w": "It's",
+      "s": 11.74,
+      "e": 12.02
+    },
+    {
+      "w": "central",
+      "s": 12.02,
+      "e": 12.24
+    },
+    {
+      "w": "interface",
+      "s": 12.24,
+      "e": 12.7
+    },
+    {
+      "w": "as",
+      "s": 12.7,
+      "e": 13.0
+    },
+    {
+      "w": "a",
+      "s": 13.0,
+      "e": 13.16
+    },
+    {
+      "w": "command",
+      "s": 13.16,
+      "e": 13.34
+    },
+    {
+      "w": "line",
+      "s": 13.34,
+      "e": 13.78
+    },
+    {
+      "w": "and",
+      "s": 13.78,
+      "e": 14.0
+    },
+    {
+      "w": "terminal",
+      "s": 14.0,
+      "e": 14.36
+    },
+    {
+      "w": "user",
+      "s": 14.36,
+      "e": 14.7
+    },
+    {
+      "w": "interface,",
+      "s": 14.7,
+      "e": 15.3
+    },
+    {
+      "w": "supported",
+      "s": 15.96,
+      "e": 16.06
+    },
+    {
+      "w": "by",
+      "s": 16.06,
+      "e": 16.34
+    },
+    {
+      "w": "a",
+      "s": 16.34,
+      "e": 16.56
+    },
+    {
+      "w": "companion",
+      "s": 16.56,
+      "e": 16.9
+    },
+    {
+      "w": "web",
+      "s": 16.9,
+      "e": 17.24
+    },
+    {
+      "w": "workbench.",
+      "s": 17.24,
+      "e": 17.94
+    },
+    {
+      "w": "Sword",
+      "s": 18.26,
+      "e": 18.58
+    },
+    {
+      "w": "CLI",
+      "s": 18.58,
+      "e": 19.12
+    },
+    {
+      "w": "is",
+      "s": 19.12,
+      "e": 19.38
+    },
+    {
+      "w": "also",
+      "s": 19.38,
+      "e": 19.72
+    },
+    {
+      "w": "intended",
+      "s": 19.72,
+      "e": 20.14
+    },
+    {
+      "w": "for",
+      "s": 20.14,
+      "e": 20.46
+    },
+    {
+      "w": "people",
+      "s": 20.46,
+      "e": 20.74
+    },
+    {
+      "w": "who",
+      "s": 20.74,
+      "e": 20.92
+    },
+    {
+      "w": "work",
+      "s": 20.92,
+      "e": 21.14
+    },
+    {
+      "w": "close",
+      "s": 21.14,
+      "e": 21.38
+    },
+    {
+      "w": "to",
+      "s": 21.38,
+      "e": 21.54
+    },
+    {
+      "w": "physical",
+      "s": 21.54,
+      "e": 21.8
+    },
+    {
+      "w": "systems.",
+      "s": 21.8,
+      "e": 22.46
+    },
+    {
+      "w": "The",
+      "s": 22.94,
+      "e": 22.94
+    },
+    {
+      "w": "project",
+      "s": 22.94,
+      "e": 23.36
+    },
+    {
+      "w": "highlights",
+      "s": 23.36,
+      "e": 23.88
+    },
+    {
+      "w": "electronics,",
+      "s": 23.88,
+      "e": 24.66
+    },
+    {
+      "w": "embedded",
+      "s": 25.52,
+      "e": 25.66
+    },
+    {
+      "w": "systems,",
+      "s": 25.66,
+      "e": 26.32
+    },
+    {
+      "w": "robotics,",
+      "s": 26.72,
+      "e": 27.04
+    },
+    {
+      "w": "automation,",
+      "s": 27.58,
+      "e": 27.88
+    },
+    {
+      "w": "simulation,",
+      "s": 28.48,
+      "e": 28.86
+    },
+    {
+      "w": "and",
+      "s": 29.4,
+      "e": 29.48
+    },
+    {
+      "w": "technical",
+      "s": 29.48,
+      "e": 29.9
+    },
+    {
+      "w": "problem",
+      "s": 29.9,
+      "e": 30.38
+    },
+    {
+      "w": "solving.",
+      "s": 30.38,
+      "e": 30.84
+    },
+    {
+      "w": "Security",
+      "s": 31.18,
+      "e": 31.7
+    },
+    {
+      "w": "is",
+      "s": 31.7,
+      "e": 32.08
+    },
+    {
+      "w": "another",
+      "s": 32.08,
+      "e": 32.34
+    },
+    {
+      "w": "area",
+      "s": 32.34,
+      "e": 32.72
+    },
+    {
+      "w": "described",
+      "s": 32.72,
+      "e": 33.28
+    },
+    {
+      "w": "by",
+      "s": 33.28,
+      "e": 33.6
+    },
+    {
+      "w": "the",
+      "s": 33.6,
+      "e": 33.76
+    },
+    {
+      "w": "project.",
+      "s": 33.76,
+      "e": 34.24
+    },
+    {
+      "w": "Its",
+      "s": 34.5,
+      "e": 34.7
+    },
+    {
+      "w": "security",
+      "s": 34.7,
+      "e": 35.04
+    },
+    {
+      "w": "lab",
+      "s": 35.04,
+      "e": 35.48
+    },
+    {
+      "w": "is",
+      "s": 35.48,
+      "e": 35.68
+    },
+    {
+      "w": "intended",
+      "s": 35.68,
+      "e": 36.02
+    },
+    {
+      "w": "to",
+      "s": 36.02,
+      "e": 36.36
+    },
+    {
+      "w": "organize",
+      "s": 36.36,
+      "e": 36.74
+    },
+    {
+      "w": "authorized",
+      "s": 36.74,
+      "e": 37.38
+    },
+    {
+      "w": "assessments",
+      "s": 37.38,
+      "e": 37.86
+    },
+    {
+      "w": "with",
+      "s": 37.86,
+      "e": 38.28
+    },
+    {
+      "w": "scope,",
+      "s": 38.28,
+      "e": 38.58
+    },
+    {
+      "w": "evidence,",
+      "s": 38.94,
+      "e": 39.18
+    },
+    {
+      "w": "approvals,",
+      "s": 39.64,
+      "e": 39.98
+    },
+    {
+      "w": "and",
+      "s": 40.92,
+      "e": 40.98
+    },
+    {
+      "w": "supported",
+      "s": 40.98,
+      "e": 41.4
+    },
+    {
+      "w": "isolated",
+      "s": 41.4,
+      "e": 41.94
+    },
+    {
+      "w": "scanners.",
+      "s": 41.94,
+      "e": 42.4
+    },
+    {
+      "w": "Whether",
+      "s": 42.81,
+      "e": 42.95
+    },
+    {
+      "w": "you",
+      "s": 42.95,
+      "e": 43.21
+    },
+    {
+      "w": "write",
+      "s": 43.21,
+      "e": 43.47
+    },
+    {
+      "w": "software,",
+      "s": 43.47,
+      "e": 43.99
+    },
+    {
+      "w": "work",
+      "s": 44.65,
+      "e": 44.73
+    },
+    {
+      "w": "with",
+      "s": 44.73,
+      "e": 44.97
+    },
+    {
+      "w": "electronics,",
+      "s": 44.97,
+      "e": 45.45
+    },
+    {
+      "w": "study",
+      "s": 46.07,
+      "e": 46.23
+    },
+    {
+      "w": "robotics,",
+      "s": 46.23,
+      "e": 46.63
+    },
+    {
+      "w": "or",
+      "s": 47.21,
+      "e": 47.35
+    },
+    {
+      "w": "investigate",
+      "s": 47.35,
+      "e": 47.79
+    },
+    {
+      "w": "systems",
+      "s": 47.79,
+      "e": 48.37
+    },
+    {
+      "w": "with",
+      "s": 48.37,
+      "e": 48.67
+    },
+    {
+      "w": "permission.",
+      "s": 48.67,
+      "e": 49.05
+    },
+    {
+      "w": "The",
+      "s": 49.53,
+      "e": 49.57
+    },
+    {
+      "w": "central",
+      "s": 49.57,
+      "e": 49.91
+    },
+    {
+      "w": "idea",
+      "s": 49.91,
+      "e": 50.33
+    },
+    {
+      "w": "is",
+      "s": 50.33,
+      "e": 50.57
+    },
+    {
+      "w": "the",
+      "s": 50.57,
+      "e": 50.87
+    },
+    {
+      "w": "same.",
+      "s": 50.87,
+      "e": 51.21
+    },
+    {
+      "w": "Bring",
+      "s": 51.63,
+      "e": 51.79
+    },
+    {
+      "w": "the",
+      "s": 51.79,
+      "e": 52.05
+    },
+    {
+      "w": "context",
+      "s": 52.05,
+      "e": 52.43
+    },
+    {
+      "w": "and",
+      "s": 52.43,
+      "e": 52.75
+    },
+    {
+      "w": "tools",
+      "s": 52.75,
+      "e": 53.01
+    },
+    {
+      "w": "together.",
+      "s": 53.01,
+      "e": 53.55
+    },
+    {
+      "w": "Keep",
+      "s": 53.55,
+      "e": 54.13
+    },
+    {
+      "w": "the",
+      "s": 54.13,
+      "e": 54.37
+    },
+    {
+      "w": "human",
+      "s": 54.37,
+      "e": 54.55
+    },
+    {
+      "w": "in",
+      "s": 54.55,
+      "e": 54.77
+    },
+    {
+      "w": "the",
+      "s": 54.77,
+      "e": 54.85
+    },
+    {
+      "w": "loop",
+      "s": 54.85,
+      "e": 55.13
+    },
+    {
+      "w": "and",
+      "s": 55.13,
+      "e": 55.59
+    },
+    {
+      "w": "build",
+      "s": 55.59,
+      "e": 55.83
+    },
+    {
+      "w": "with",
+      "s": 55.83,
+      "e": 56.13
+    },
+    {
+      "w": "intent,",
+      "s": 56.13,
+      "e": 56.57
+    }
+  ],
+  "scenes": [
+    {
+      "start": 0,
+      "dur": 8.64,
+      "items": [
+        {
+          "type": "image",
+          "at": 0,
+          "dur": 0.8,
+          "x": 650,
+          "y": 160,
+          "w": 1270,
+          "h": 725,
+          "href": "images/swordcli-workstation.png",
+          "frame": "none"
+        },
+        {
+          "type": "rect",
+          "at": 0.05,
+          "dur": 0.6,
+          "x": 65,
+          "y": 240,
+          "w": 560,
+          "h": 460,
+          "fill": "#06101b",
+          "fillOpacity": 0.62,
+          "color": "#1d3448",
+          "width": 2
+        },
+        {
+          "type": "text",
+          "at": 0.45,
+          "dur": 0.9,
+          "x": 120,
+          "y": 395,
+          "size": 88,
+          "anchor": "start",
+          "text": "SWORDCLI",
+          "color": "#f5f8ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 1.2,
+          "dur": 0.9,
+          "x": 125,
+          "y": 485,
+          "size": 32,
+          "anchor": "start",
+          "lines": [
+            "A command line",
+            "for real systems"
+          ],
+          "color": "#d7e8f5",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 2.1,
+          "dur": 0.8,
+          "x": 125,
+          "y": 625,
+          "size": 24,
+          "anchor": "start",
+          "text": "BUILD WITH INTENT",
+          "color": "#53dfc3",
+          "mono": true
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 8.64,
+          "x": 1000,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    },
+    {
+      "start": 8.64,
+      "dur": 9.62,
+      "items": [
+        {
+          "type": "rect",
+          "at": 0,
+          "dur": 0.5,
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "fill": "#07111e"
+        },
+        {
+          "type": "text",
+          "at": 0.3,
+          "dur": 0.7,
+          "x": 100,
+          "y": 345,
+          "size": 43,
+          "anchor": "start",
+          "text": "KEEP THE WORK",
+          "color": "#f5f8ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.7,
+          "dur": 0.7,
+          "x": 100,
+          "y": 410,
+          "size": 43,
+          "anchor": "start",
+          "text": "TOGETHER",
+          "color": "#53dfc3",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 1.55,
+          "dur": 0.9,
+          "x": 105,
+          "y": 535,
+          "size": 28,
+          "anchor": "start",
+          "lines": [
+            "Shared sessions",
+            "History and memory"
+          ],
+          "color": "#d7e8f5",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 2.35,
+          "dur": 0.7,
+          "x": 105,
+          "y": 765,
+          "size": 19,
+          "anchor": "start",
+          "text": "SAMPLE SESSION \u00b7 SYNTHETIC DATA",
+          "color": "#91a7ba",
+          "mono": true
+        },
+        {
+          "type": "image",
+          "at": 0.1,
+          "dur": 0.8,
+          "x": 590,
+          "y": 105,
+          "w": 1260,
+          "h": 825,
+          "href": "screenshots/swordcli-workspace.png",
+          "frame": "browser",
+          "url": "SwordCLI \u00b7 sample workspace"
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 9.62,
+          "x": 920,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    },
+    {
+      "start": 18.26,
+      "dur": 12.92,
+      "items": [
+        {
+          "type": "image",
+          "at": 0,
+          "dur": 0.8,
+          "x": 840,
+          "y": 175,
+          "w": 1080,
+          "h": 620,
+          "href": "images/swordcli-engineering.png",
+          "frame": "none"
+        },
+        {
+          "type": "rect",
+          "at": 0.05,
+          "dur": 0.55,
+          "x": 65,
+          "y": 205,
+          "w": 720,
+          "h": 575,
+          "fill": "#06101b",
+          "fillOpacity": 0.7,
+          "color": "#203b51",
+          "width": 2
+        },
+        {
+          "type": "text",
+          "at": 0.35,
+          "dur": 0.7,
+          "x": 115,
+          "y": 340,
+          "size": 54,
+          "anchor": "start",
+          "text": "ENGINEERING",
+          "color": "#f5f8ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.9,
+          "dur": 1.0,
+          "x": 120,
+          "y": 455,
+          "size": 31,
+          "anchor": "start",
+          "lines": [
+            "Embedded systems",
+            "Robotics",
+            "Electronics \u00b7 control"
+          ],
+          "color": "#d7e8f5",
+          "mono": true
+        },
+        {
+          "type": "line",
+          "at": 1.6,
+          "dur": 0.7,
+          "x1": 120,
+          "y1": 665,
+          "x2": 600,
+          "y2": 665,
+          "color": "#53dfc3",
+          "width": 5
+        },
+        {
+          "type": "text",
+          "at": 1.9,
+          "dur": 0.8,
+          "x": 120,
+          "y": 730,
+          "size": 24,
+          "anchor": "start",
+          "text": "DESIGN / BUILD / TEST",
+          "color": "#ffba65",
+          "mono": true
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 12.92,
+          "x": 1000,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    },
+    {
+      "start": 31.18,
+      "dur": 9.12,
+      "items": [
+        {
+          "type": "image",
+          "at": 0,
+          "dur": 0.8,
+          "x": 840,
+          "y": 175,
+          "w": 1080,
+          "h": 620,
+          "href": "images/swordcli-defensive.png",
+          "frame": "none"
+        },
+        {
+          "type": "rect",
+          "at": 0.05,
+          "dur": 0.55,
+          "x": 65,
+          "y": 205,
+          "w": 720,
+          "h": 575,
+          "fill": "#06101b",
+          "fillOpacity": 0.72,
+          "color": "#203b51",
+          "width": 2
+        },
+        {
+          "type": "text",
+          "at": 0.3,
+          "dur": 0.7,
+          "x": 115,
+          "y": 340,
+          "size": 51,
+          "anchor": "start",
+          "text": "DEFENSIVE",
+          "color": "#f5f8ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.75,
+          "dur": 0.7,
+          "x": 115,
+          "y": 400,
+          "size": 51,
+          "anchor": "start",
+          "text": "BY DESIGN",
+          "color": "#64d9ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 1.35,
+          "dur": 0.9,
+          "x": 120,
+          "y": 525,
+          "size": 30,
+          "anchor": "start",
+          "lines": [
+            "Authorized systems",
+            "Clear assessment scope"
+          ],
+          "color": "#d7e8f5",
+          "mono": true
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 9.12,
+          "x": 920,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    },
+    {
+      "start": 40.3,
+      "dur": 2.47,
+      "items": [
+        {
+          "type": "rect",
+          "at": 0,
+          "dur": 0.5,
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "fill": "#07111e"
+        },
+        {
+          "type": "image",
+          "at": 0.1,
+          "dur": 0.8,
+          "x": 65,
+          "y": 120,
+          "w": 1260,
+          "h": 820,
+          "href": "screenshots/swordcli-security-session.png",
+          "frame": "browser",
+          "url": "SwordCLI \u00b7 sample workspace"
+        },
+        {
+          "type": "text",
+          "at": 0.15,
+          "dur": 0.6,
+          "x": 1390,
+          "y": 360,
+          "size": 32,
+          "anchor": "start",
+          "text": "SCOPE",
+          "color": "#64d9ff",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.55,
+          "dur": 0.6,
+          "x": 1390,
+          "y": 430,
+          "size": 32,
+          "anchor": "start",
+          "text": "EVIDENCE",
+          "color": "#f5f8ff",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.95,
+          "dur": 0.6,
+          "x": 1390,
+          "y": 500,
+          "size": 32,
+          "anchor": "start",
+          "text": "REVIEW",
+          "color": "#53dfc3",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 1.3,
+          "dur": 0.6,
+          "x": 1390,
+          "y": 780,
+          "size": 18,
+          "anchor": "start",
+          "text": "SYNTHETIC DEMO DATA",
+          "color": "#91a7ba",
+          "mono": true
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 2.47,
+          "x": 1000,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    },
+    {
+      "start": 42.77,
+      "dur": 16.15,
+      "items": [
+        {
+          "type": "rect",
+          "at": 0,
+          "dur": 0.5,
+          "x": 0,
+          "y": 0,
+          "w": 1920,
+          "h": 1080,
+          "fill": "#07111e"
+        },
+        {
+          "type": "image",
+          "at": 0.15,
+          "dur": 0.8,
+          "x": 65,
+          "y": 140,
+          "w": 1280,
+          "h": 760,
+          "href": "screenshots/swordcli-terminal-help.png",
+          "frame": "none"
+        },
+        {
+          "type": "text",
+          "at": 0.4,
+          "dur": 0.7,
+          "x": 1320,
+          "y": 330,
+          "size": 36,
+          "anchor": "start",
+          "text": "ENGINEERING",
+          "color": "#53dfc3",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 0.9,
+          "dur": 0.7,
+          "x": 1320,
+          "y": 405,
+          "size": 30,
+          "anchor": "start",
+          "text": "DEFENSIVE SECURITY",
+          "color": "#64d9ff",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 1.4,
+          "dur": 0.7,
+          "x": 1320,
+          "y": 475,
+          "size": 34,
+          "anchor": "start",
+          "text": "OR BOTH",
+          "color": "#ffba65",
+          "mono": true
+        },
+        {
+          "type": "line",
+          "at": 2.0,
+          "dur": 0.6,
+          "x1": 1410,
+          "y1": 540,
+          "x2": 1780,
+          "y2": 540,
+          "color": "#53dfc3",
+          "width": 5
+        },
+        {
+          "type": "text",
+          "at": 13.9,
+          "dur": 0.8,
+          "x": 1320,
+          "y": 700,
+          "size": 34,
+          "anchor": "start",
+          "text": "START BUILDING.",
+          "color": "#f5f8ff",
+          "enter": "up",
+          "mono": true
+        },
+        {
+          "type": "text",
+          "at": 14.55,
+          "dur": 0.9,
+          "x": 1320,
+          "y": 765,
+          "size": 20,
+          "anchor": "start",
+          "text": "github.com/BayazidHabibSiddikee/Sword-CLI",
+          "color": "#64d9ff",
+          "mono": true
+        },
+        {
+          "type": "flow",
+          "at": 0.2,
+          "dur": 4.2,
+          "d": "M1390 620 C 1500 560 1670 690 1810 620",
+          "count": 14,
+          "r": 10,
+          "speed": 0.8,
+          "color": "#53dfc3"
+        }
+      ],
+      "camera": [
+        {
+          "t": 0,
+          "x": 960,
+          "y": 540,
+          "z": 1.0
+        },
+        {
+          "t": 16.15,
+          "x": 920,
+          "y": 520,
+          "z": 1.1
+        }
+      ]
+    }
+  ]
+}

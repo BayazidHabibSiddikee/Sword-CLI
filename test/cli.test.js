@@ -52,8 +52,7 @@ test('CLI one-shot uses a real local HTTP endpoint and emits JSON', async t => {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
-  const child = spawn(process.execPath, [fileURLToPath(new URL('../cli/flow.js', import.meta.url)), '--prompt', 'hello', '--json'], {
-    env: { ...process.env, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'test' }
+  const child = spawn(process.execPath, [fileURLToPath(new URL('../cli/flow.js', import.meta.url)), '--prompt', 'hello', '--json'], {    env: { ...process.env, OPENAI_BASE_URL: `http://127.0.0.1:${server.address().port}/v1`, OPENAI_API_KEY: '', OPENAI_MODEL: 'test' }
   });
   let stdout = '', stderr = '';
   child.stdout.on('data', data => { stdout += data; });

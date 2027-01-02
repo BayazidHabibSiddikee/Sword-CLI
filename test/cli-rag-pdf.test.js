@@ -62,6 +62,19 @@ test('save_to_rag requires approval, validates input and is retrievable', async 
   } finally { engine.db?.close(); }
 });
 
+test('save_to_rag shares the live retrieval engine and refreshes its index', async t => {
+  const cwd = await mkdtemp(join(tmpdir(), 'flow-live-rag-'));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  const engine = new RagEngine(join(cwd, 'live.db'));
+  try {
+    engine.search('sprocket calibration', 3);
+    const execute = createTools({ cwd, approve: async () => true, ragDb: engine });
+    const saved = await execute('save_to_rag', { category: 'notes', title: 'Sprocket calibration', content: 'Set the sprocket calibration to seven.' });
+    assert.equal(saved.path, engine.dbPath);
+    assert.ok(engine.search('sprocket calibration', 3).some(hit => hit.title === 'Sprocket calibration'));
+  } finally { engine.db?.close(); }
+});
+
 test('read_pdf extracts bounded text and refuses unsafe paths', async t => {
   const { cwd, execute } = await fixture(t);
   await writeFile(join(cwd, 'sample.pdf'), minimalPdf('Hello SwordCLI PDF'), 'binary');

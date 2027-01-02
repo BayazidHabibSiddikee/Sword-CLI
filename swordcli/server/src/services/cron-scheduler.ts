@@ -5,8 +5,13 @@ import { runAgentTurn } from '../agent/loop.js';
 import { builtinTools, toolRequiresApproval } from '../agent/registry.js';
 import type { AgentSessionRow } from '../agent/types.js';
 
+// Unattended tasks may use project files and the configured knowledge stores.
+// A new interactive read tool must not automatically expand that scope.
+const SCHEDULED_TOOL_NAMES = new Set([
+  'read_file', 'list_dir', 'search_file', 'rag_search', 'rag_build_context', 'recall_memories',
+]);
 const READ_ONLY_TOOLS = builtinTools()
-  .filter((tool) => !toolRequiresApproval(tool))
+  .filter((tool) => SCHEDULED_TOOL_NAMES.has(tool.name) && !toolRequiresApproval(tool))
   .map((tool) => tool.name);
 const MAX_RUN_OUTPUT = 20_000;
 const POLL_INTERVAL_MS = 5_000;

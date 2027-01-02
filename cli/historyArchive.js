@@ -21,13 +21,14 @@
 // Safety: reads/writes only through the local RagEngine singleton. No paths, no
 // shell, no external network.
 
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
+import { ragDatabasePath } from './brain/rag-path.js';
 
 const __dirname = import.meta.dirname;
-const RAG_DB_PATH = join(__dirname, 'brain', 'rag.db');
+const RAG_DB_PATH = ragDatabasePath();
 
 export const HISTORY_THRESHOLD = 200;
 // Max characters we allow per archived document before truncating.
@@ -256,15 +257,7 @@ export async function archiveMessages(messages, keepCount, archivedBefore = 0, e
 }
 
 async function ensureRagDb() {
-  const fs = await import('node:fs/promises');
-  const dir = join(__dirname, 'brain');
-  await mkdir(dir, { recursive: true });
-  const db = join(dir, 'rag.db');
-  if (!(await fs.stat(db).catch(() => false))) {
-    // Create an empty WAL-free SQLite shell so RagEngine can open it immediately.
-    const { execSync } = await import('node:child_process');
-    try { execSync(`sqlite3 "${db}" "CREATE TABLE IF NOT EXISTS documents(id INTEGER PRIMARY KEY,category TEXT,title TEXT,content TEXT,embedding BLOB,note TEXT,created_at TEXT)"`, { stdio: 'ignore' }); } catch { /* sqlite may not be installed; RagEngine creates tables itself on insert */ }
-  }
+  await mkdir(dirname(RAG_DB_PATH), { recursive: true });
 }
 
 /** Injected hint appended to the system prompt when archive is active. */

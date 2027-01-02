@@ -3,8 +3,9 @@
  * seed_muhan.js — Seed Muhan Haswaz's knowledge database.
  */
 import { RagEngine } from './rag.js';
+import { fileURLToPath } from 'node:url';
 
-const DB_PATH = new URL('../data/muhan_knowledge.db', import.meta.url).pathname;
+const DB_PATH = fileURLToPath(new URL('../data/muhan_knowledge.db', import.meta.url));
 const rag = new RagEngine(DB_PATH);
 
 const QUOTES = [

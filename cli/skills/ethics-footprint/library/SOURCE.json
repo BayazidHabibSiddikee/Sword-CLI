@@ -1,0 +1,1505 @@
+{
+  "generatedAt": "2026-12-21T22:35:57.295Z",
+  "sources": [
+    {
+      "name": "Anthropic-Cybersecurity-Skills",
+      "revision": "54a79883",
+      "license": "Apache-2.0",
+      "importedSkills": 359
+    },
+    {
+      "name": "apk-reverse",
+      "revision": "7b6c693",
+      "license": "MIT",
+      "importedSkills": [
+        "apk-reverse-reference"
+      ]
+    },
+    {
+      "name": "RuView",
+      "revision": "0df48df7",
+      "license": "MIT",
+      "importedSkills": [
+        "ruview-configure",
+        "ruview-hardware-setup",
+        "ruview-verify"
+      ]
+    },
+    {
+      "name": "strix",
+      "revision": "910c1ea",
+      "license": "Apache-2.0",
+      "importedSkills": [
+        "strix-appsec-planning"
+      ]
+    }
+  ],
+  "selection": "Defensive analysis, detection, incident response, hardening, remediation, and security governance. Excludes clearly offensive skill topics and all application/runtime code.",
+  "firstPartyGuides": [
+    "spiderfoot-authorized-inventory"
+  ],
+  "excluded": [
+    "RuView/Strix/SpiderFoot application code and dependencies",
+    "the personal fraud complaint PDF",
+    "private keys, caches, build outputs, and model weights"
+  ],
+  "thirdPartySkillCount": 364,
+  "skillMappings": [
+    {
+      "name": "analyzing-android-malware-with-apktool",
+      "source": "analyzing-android-malware-with-apktool"
+    },
+    {
+      "name": "analyzing-api-gateway-access-logs",
+      "source": "analyzing-api-gateway-access-logs"
+    },
+    {
+      "name": "analyzing-apt-group-with-mitre-navigator",
+      "source": "analyzing-apt-group-with-mitre-navigator"
+    },
+    {
+      "name": "analyzing-azure-activity-logs-for-threats",
+      "source": "analyzing-azure-activity-logs-for-threats"
+    },
+    {
+      "name": "analyzing-bootkit-and-rootkit-samples",
+      "source": "analyzing-bootkit-and-rootkit-samples"
+    },
+    {
+      "name": "analyzing-browser-forensics-with-hindsight",
+      "source": "analyzing-browser-forensics-with-hindsight"
+    },
+    {
+      "name": "analyzing-campaign-attribution-evidence",
+      "source": "analyzing-campaign-attribution-evidence"
+    },
+    {
+      "name": "analyzing-cloud-storage-access-patterns",
+      "source": "analyzing-cloud-storage-access-patterns"
+    },
+    {
+      "name": "analyzing-cyber-kill-chain",
+      "source": "analyzing-cyber-kill-chain"
+    },
+    {
+      "name": "analyzing-disk-image-with-autopsy",
+      "source": "analyzing-disk-image-with-autopsy"
+    },
+    {
+      "name": "analyzing-docker-container-forensics",
+      "source": "analyzing-docker-container-forensics"
+    },
+    {
+      "name": "analyzing-ethereum-smart-contract-vulnerabilities",
+      "source": "analyzing-ethereum-smart-contract-vulnerabilities"
+    },
+    {
+      "name": "analyzing-golang-malware-with-ghidra",
+      "source": "analyzing-golang-malware-with-ghidra"
+    },
+    {
+      "name": "analyzing-indicators-of-compromise",
+      "source": "analyzing-indicators-of-compromise"
+    },
+    {
+      "name": "analyzing-ios-app-security-with-objection",
+      "source": "analyzing-ios-app-security-with-objection"
+    },
+    {
+      "name": "analyzing-kubernetes-audit-logs",
+      "source": "analyzing-kubernetes-audit-logs"
+    },
+    {
+      "name": "analyzing-linux-audit-logs-for-intrusion",
+      "source": "analyzing-linux-audit-logs-for-intrusion"
+    },
+    {
+      "name": "analyzing-linux-elf-malware",
+      "source": "analyzing-linux-elf-malware"
+    },
+    {
+      "name": "analyzing-linux-kernel-rootkits",
+      "source": "analyzing-linux-kernel-rootkits"
+    },
+    {
+      "name": "analyzing-linux-system-artifacts",
+      "source": "analyzing-linux-system-artifacts"
+    },
+    {
+      "name": "analyzing-lnk-file-and-jump-list-artifacts",
+      "source": "analyzing-lnk-file-and-jump-list-artifacts"
+    },
+    {
+      "name": "analyzing-macro-malware-in-office-documents",
+      "source": "analyzing-macro-malware-in-office-documents"
+    },
+    {
+      "name": "analyzing-malicious-pdf-with-peepdf",
+      "source": "analyzing-malicious-pdf-with-peepdf"
+    },
+    {
+      "name": "analyzing-malicious-url-with-urlscan",
+      "source": "analyzing-malicious-url-with-urlscan"
+    },
+    {
+      "name": "analyzing-malware-behavior-with-cuckoo-sandbox",
+      "source": "analyzing-malware-behavior-with-cuckoo-sandbox"
+    },
+    {
+      "name": "analyzing-malware-family-relationships-with-malpedia",
+      "source": "analyzing-malware-family-relationships-with-malpedia"
+    },
+    {
+      "name": "analyzing-memory-dumps-with-volatility",
+      "source": "analyzing-memory-dumps-with-volatility"
+    },
+    {
+      "name": "analyzing-memory-forensics-with-lime-and-volatility",
+      "source": "analyzing-memory-forensics-with-lime-and-volatility"
+    },
+    {
+      "name": "analyzing-mft-for-deleted-file-recovery",
+      "source": "analyzing-mft-for-deleted-file-recovery"
+    },
+    {
+      "name": "analyzing-network-covert-channels-in-malware",
+      "source": "analyzing-network-covert-channels-in-malware"
+    },
+    {
+      "name": "analyzing-network-flow-data-with-netflow",
+      "source": "analyzing-network-flow-data-with-netflow"
+    },
+    {
+      "name": "analyzing-network-packets-with-scapy",
+      "source": "analyzing-network-packets-with-scapy"
+    },
+    {
+      "name": "analyzing-network-traffic-for-incidents",
+      "source": "analyzing-network-traffic-for-incidents"
+    },
+    {
+      "name": "analyzing-network-traffic-of-malware",
+      "source": "analyzing-network-traffic-of-malware"
+    },
+    {
+      "name": "analyzing-network-traffic-with-wireshark",
+      "source": "analyzing-network-traffic-with-wireshark"
+    },
+    {
+      "name": "analyzing-office365-audit-logs-for-compromise",
+      "source": "analyzing-office365-audit-logs-for-compromise"
+    },
+    {
+      "name": "analyzing-outlook-pst-for-email-forensics",
+      "source": "analyzing-outlook-pst-for-email-forensics"
+    },
+    {
+      "name": "analyzing-packed-malware-with-upx-unpacker",
+      "source": "analyzing-packed-malware-with-upx-unpacker"
+    },
+    {
+      "name": "analyzing-pdf-malware-with-pdfid",
+      "source": "analyzing-pdf-malware-with-pdfid"
+    },
+    {
+      "name": "analyzing-powershell-empire-artifacts",
+      "source": "analyzing-powershell-empire-artifacts"
+    },
+    {
+      "name": "analyzing-powershell-script-block-logging",
+      "source": "analyzing-powershell-script-block-logging"
+    },
+    {
+      "name": "analyzing-prefetch-files-for-execution-history",
+      "source": "analyzing-prefetch-files-for-execution-history"
+    },
+    {
+      "name": "analyzing-ransomware-encryption-mechanisms",
+      "source": "analyzing-ransomware-encryption-mechanisms"
+    },
+    {
+      "name": "analyzing-ransomware-leak-site-intelligence",
+      "source": "analyzing-ransomware-leak-site-intelligence"
+    },
+    {
+      "name": "analyzing-ransomware-network-indicators",
+      "source": "analyzing-ransomware-network-indicators"
+    },
+    {
+      "name": "analyzing-sbom-for-supply-chain-vulnerabilities",
+      "source": "analyzing-sbom-for-supply-chain-vulnerabilities"
+    },
+    {
+      "name": "analyzing-security-logs-with-splunk",
+      "source": "analyzing-security-logs-with-splunk"
+    },
+    {
+      "name": "analyzing-slack-space-and-file-system-artifacts",
+      "source": "analyzing-slack-space-and-file-system-artifacts"
+    },
+    {
+      "name": "analyzing-supply-chain-malware-artifacts",
+      "source": "analyzing-supply-chain-malware-artifacts"
+    },
+    {
+      "name": "analyzing-threat-actor-ttps-with-mitre-attack",
+      "source": "analyzing-threat-actor-ttps-with-mitre-attack"
+    },
+    {
+      "name": "analyzing-threat-actor-ttps-with-mitre-navigator",
+      "source": "analyzing-threat-actor-ttps-with-mitre-navigator"
+    },
+    {
+      "name": "analyzing-threat-intelligence-feeds",
+      "source": "analyzing-threat-intelligence-feeds"
+    },
+    {
+      "name": "analyzing-threat-landscape-with-misp",
+      "source": "analyzing-threat-landscape-with-misp"
+    },
+    {
+      "name": "analyzing-tls-certificate-transparency-logs",
+      "source": "analyzing-tls-certificate-transparency-logs"
+    },
+    {
+      "name": "analyzing-typosquatting-domains-with-dnstwist",
+      "source": "analyzing-typosquatting-domains-with-dnstwist"
+    },
+    {
+      "name": "analyzing-usb-device-connection-history",
+      "source": "analyzing-usb-device-connection-history"
+    },
+    {
+      "name": "analyzing-web-server-logs-for-intrusion",
+      "source": "analyzing-web-server-logs-for-intrusion"
+    },
+    {
+      "name": "analyzing-windows-amcache-artifacts",
+      "source": "analyzing-windows-amcache-artifacts"
+    },
+    {
+      "name": "analyzing-windows-event-logs-in-splunk",
+      "source": "analyzing-windows-event-logs-in-splunk"
+    },
+    {
+      "name": "analyzing-windows-lnk-files-for-artifacts",
+      "source": "analyzing-windows-lnk-files-for-artifacts"
+    },
+    {
+      "name": "analyzing-windows-prefetch-with-python",
+      "source": "analyzing-windows-prefetch-with-python"
+    },
+    {
+      "name": "analyzing-windows-registry-for-artifacts",
+      "source": "analyzing-windows-registry-for-artifacts"
+    },
+    {
+      "name": "analyzing-windows-shellbag-artifacts",
+      "source": "analyzing-windows-shellbag-artifacts"
+    },
+    {
+      "name": "auditing-aws-s3-bucket-permissions",
+      "source": "auditing-aws-s3-bucket-permissions"
+    },
+    {
+      "name": "auditing-azure-active-directory-configuration",
+      "source": "auditing-azure-active-directory-configuration"
+    },
+    {
+      "name": "auditing-cloud-with-cis-benchmarks",
+      "source": "auditing-cloud-with-cis-benchmarks"
+    },
+    {
+      "name": "auditing-entra-id-with-aadinternals",
+      "source": "auditing-entra-id-with-aadinternals"
+    },
+    {
+      "name": "auditing-foundry-smart-contract-security",
+      "source": "auditing-foundry-smart-contract-security"
+    },
+    {
+      "name": "auditing-gcp-iam-permissions",
+      "source": "auditing-gcp-iam-permissions"
+    },
+    {
+      "name": "auditing-kubernetes-cluster-rbac",
+      "source": "auditing-kubernetes-cluster-rbac"
+    },
+    {
+      "name": "auditing-mcp-servers-for-tool-poisoning",
+      "source": "auditing-mcp-servers-for-tool-poisoning"
+    },
+    {
+      "name": "auditing-terraform-infrastructure-for-security",
+      "source": "auditing-terraform-infrastructure-for-security"
+    },
+    {
+      "name": "auditing-tls-certificate-transparency-logs",
+      "source": "auditing-tls-certificate-transparency-logs"
+    },
+    {
+      "name": "auditing-uefi-firmware-with-chipsec",
+      "source": "auditing-uefi-firmware-with-chipsec"
+    },
+    {
+      "name": "building-detection-rule-with-splunk-spl",
+      "source": "building-detection-rule-with-splunk-spl"
+    },
+    {
+      "name": "building-detection-rules-with-sigma",
+      "source": "building-detection-rules-with-sigma"
+    },
+    {
+      "name": "building-identity-federation-with-saml-azure-ad",
+      "source": "building-identity-federation-with-saml-azure-ad"
+    },
+    {
+      "name": "building-identity-governance-lifecycle-process",
+      "source": "building-identity-governance-lifecycle-process"
+    },
+    {
+      "name": "building-incident-response-dashboard",
+      "source": "building-incident-response-dashboard"
+    },
+    {
+      "name": "building-incident-response-playbook",
+      "source": "building-incident-response-playbook"
+    },
+    {
+      "name": "building-incident-timeline-with-timesketch",
+      "source": "building-incident-timeline-with-timesketch"
+    },
+    {
+      "name": "building-patch-tuesday-response-process",
+      "source": "building-patch-tuesday-response-process"
+    },
+    {
+      "name": "building-soc-escalation-matrix",
+      "source": "building-soc-escalation-matrix"
+    },
+    {
+      "name": "building-soc-metrics-and-kpi-tracking",
+      "source": "building-soc-metrics-and-kpi-tracking"
+    },
+    {
+      "name": "building-soc-playbook-for-ransomware",
+      "source": "building-soc-playbook-for-ransomware"
+    },
+    {
+      "name": "building-threat-intelligence-enrichment-in-splunk",
+      "source": "building-threat-intelligence-enrichment-in-splunk"
+    },
+    {
+      "name": "building-threat-intelligence-feed-integration",
+      "source": "building-threat-intelligence-feed-integration"
+    },
+    {
+      "name": "building-threat-intelligence-platform",
+      "source": "building-threat-intelligence-platform"
+    },
+    {
+      "name": "building-vulnerability-aging-and-sla-tracking",
+      "source": "building-vulnerability-aging-and-sla-tracking"
+    },
+    {
+      "name": "building-vulnerability-dashboard-with-defectdojo",
+      "source": "building-vulnerability-dashboard-with-defectdojo"
+    },
+    {
+      "name": "building-vulnerability-exception-tracking-system",
+      "source": "building-vulnerability-exception-tracking-system"
+    },
+    {
+      "name": "building-vulnerability-scanning-workflow",
+      "source": "building-vulnerability-scanning-workflow"
+    },
+    {
+      "name": "conducting-cloud-incident-response",
+      "source": "conducting-cloud-incident-response"
+    },
+    {
+      "name": "conducting-cyber-risk-assessment-with-nist-800-30",
+      "source": "conducting-cyber-risk-assessment-with-nist-800-30"
+    },
+    {
+      "name": "conducting-malware-incident-response",
+      "source": "conducting-malware-incident-response"
+    },
+    {
+      "name": "configuring-active-directory-tiered-model",
+      "source": "configuring-active-directory-tiered-model"
+    },
+    {
+      "name": "configuring-aws-verified-access-for-ztna",
+      "source": "configuring-aws-verified-access-for-ztna"
+    },
+    {
+      "name": "configuring-certificate-authority-with-openssl",
+      "source": "configuring-certificate-authority-with-openssl"
+    },
+    {
+      "name": "configuring-host-based-intrusion-detection",
+      "source": "configuring-host-based-intrusion-detection"
+    },
+    {
+      "name": "configuring-hsm-for-key-storage",
+      "source": "configuring-hsm-for-key-storage"
+    },
+    {
+      "name": "configuring-identity-aware-proxy-with-google-iap",
+      "source": "configuring-identity-aware-proxy-with-google-iap"
+    },
+    {
+      "name": "configuring-ldap-security-hardening",
+      "source": "configuring-ldap-security-hardening"
+    },
+    {
+      "name": "configuring-microsegmentation-for-zero-trust",
+      "source": "configuring-microsegmentation-for-zero-trust"
+    },
+    {
+      "name": "configuring-multi-factor-authentication-with-duo",
+      "source": "configuring-multi-factor-authentication-with-duo"
+    },
+    {
+      "name": "configuring-network-segmentation-with-vlans",
+      "source": "configuring-network-segmentation-with-vlans"
+    },
+    {
+      "name": "configuring-oauth2-authorization-flow",
+      "source": "configuring-oauth2-authorization-flow"
+    },
+    {
+      "name": "configuring-pfsense-firewall-rules",
+      "source": "configuring-pfsense-firewall-rules"
+    },
+    {
+      "name": "configuring-snort-ids-for-intrusion-detection",
+      "source": "configuring-snort-ids-for-intrusion-detection"
+    },
+    {
+      "name": "configuring-suricata-for-network-monitoring",
+      "source": "configuring-suricata-for-network-monitoring"
+    },
+    {
+      "name": "configuring-tls-1-3-for-secure-communications",
+      "source": "configuring-tls-1-3-for-secure-communications"
+    },
+    {
+      "name": "configuring-windows-defender-advanced-settings",
+      "source": "configuring-windows-defender-advanced-settings"
+    },
+    {
+      "name": "configuring-windows-event-logging-for-detection",
+      "source": "configuring-windows-event-logging-for-detection"
+    },
+    {
+      "name": "configuring-zscaler-private-access-for-ztna",
+      "source": "configuring-zscaler-private-access-for-ztna"
+    },
+    {
+      "name": "detecting-anomalies-in-industrial-control-systems",
+      "source": "detecting-anomalies-in-industrial-control-systems"
+    },
+    {
+      "name": "detecting-anomalous-authentication-patterns",
+      "source": "detecting-anomalous-authentication-patterns"
+    },
+    {
+      "name": "detecting-arp-poisoning-in-network-traffic",
+      "source": "detecting-arp-poisoning-in-network-traffic"
+    },
+    {
+      "name": "detecting-aws-cloudtrail-anomalies",
+      "source": "detecting-aws-cloudtrail-anomalies"
+    },
+    {
+      "name": "detecting-aws-guardduty-findings-automation",
+      "source": "detecting-aws-guardduty-findings-automation"
+    },
+    {
+      "name": "detecting-azure-lateral-movement",
+      "source": "detecting-azure-lateral-movement"
+    },
+    {
+      "name": "detecting-azure-storage-account-misconfigurations",
+      "source": "detecting-azure-storage-account-misconfigurations"
+    },
+    {
+      "name": "detecting-beaconing-patterns-with-zeek",
+      "source": "detecting-beaconing-patterns-with-zeek"
+    },
+    {
+      "name": "detecting-broken-object-property-level-authorization",
+      "source": "detecting-broken-object-property-level-authorization"
+    },
+    {
+      "name": "detecting-business-email-compromise",
+      "source": "detecting-business-email-compromise"
+    },
+    {
+      "name": "detecting-business-email-compromise-with-ai",
+      "source": "detecting-business-email-compromise-with-ai"
+    },
+    {
+      "name": "detecting-cloud-threats-with-guardduty",
+      "source": "detecting-cloud-threats-with-guardduty"
+    },
+    {
+      "name": "detecting-container-drift-at-runtime",
+      "source": "detecting-container-drift-at-runtime"
+    },
+    {
+      "name": "detecting-container-escape-attempts",
+      "source": "detecting-container-escape-attempts"
+    },
+    {
+      "name": "detecting-container-escape-with-falco-rules",
+      "source": "detecting-container-escape-with-falco-rules"
+    },
+    {
+      "name": "detecting-container-runtime-threats-with-falco",
+      "source": "detecting-container-runtime-threats-with-falco"
+    },
+    {
+      "name": "detecting-cryptomining-in-cloud",
+      "source": "detecting-cryptomining-in-cloud"
+    },
+    {
+      "name": "detecting-data-and-model-poisoning",
+      "source": "detecting-data-and-model-poisoning"
+    },
+    {
+      "name": "detecting-dcsync-attack-in-active-directory",
+      "source": "detecting-dcsync-attack-in-active-directory"
+    },
+    {
+      "name": "detecting-dependency-confusion",
+      "source": "detecting-dependency-confusion"
+    },
+    {
+      "name": "detecting-dnp3-protocol-anomalies",
+      "source": "detecting-dnp3-protocol-anomalies"
+    },
+    {
+      "name": "detecting-email-account-compromise",
+      "source": "detecting-email-account-compromise"
+    },
+    {
+      "name": "detecting-email-forwarding-rules-attack",
+      "source": "detecting-email-forwarding-rules-attack"
+    },
+    {
+      "name": "detecting-entra-offensive-tools-in-graph-logs",
+      "source": "detecting-entra-offensive-tools-in-graph-logs"
+    },
+    {
+      "name": "detecting-fileless-malware-techniques",
+      "source": "detecting-fileless-malware-techniques"
+    },
+    {
+      "name": "detecting-golden-ticket-forgery",
+      "source": "detecting-golden-ticket-forgery"
+    },
+    {
+      "name": "detecting-insider-threat-behaviors",
+      "source": "detecting-insider-threat-behaviors"
+    },
+    {
+      "name": "detecting-insider-threat-with-ueba",
+      "source": "detecting-insider-threat-with-ueba"
+    },
+    {
+      "name": "detecting-lateral-movement-in-network",
+      "source": "detecting-lateral-movement-in-network"
+    },
+    {
+      "name": "detecting-lateral-movement-with-splunk",
+      "source": "detecting-lateral-movement-with-splunk"
+    },
+    {
+      "name": "detecting-lateral-movement-with-zeek",
+      "source": "detecting-lateral-movement-with-zeek"
+    },
+    {
+      "name": "detecting-living-off-the-land-with-lolbas",
+      "source": "detecting-living-off-the-land-with-lolbas"
+    },
+    {
+      "name": "detecting-malicious-npm-packages",
+      "source": "detecting-malicious-npm-packages"
+    },
+    {
+      "name": "detecting-malicious-scheduled-tasks-with-sysmon",
+      "source": "detecting-malicious-scheduled-tasks-with-sysmon"
+    },
+    {
+      "name": "detecting-mimikatz-execution-patterns",
+      "source": "detecting-mimikatz-execution-patterns"
+    },
+    {
+      "name": "detecting-misconfigured-azure-storage",
+      "source": "detecting-misconfigured-azure-storage"
+    },
+    {
+      "name": "detecting-mobile-malware-behavior",
+      "source": "detecting-mobile-malware-behavior"
+    },
+    {
+      "name": "detecting-modbus-protocol-anomalies",
+      "source": "detecting-modbus-protocol-anomalies"
+    },
+    {
+      "name": "detecting-network-anomalies-with-zeek",
+      "source": "detecting-network-anomalies-with-zeek"
+    },
+    {
+      "name": "detecting-network-scanning-with-ids-signatures",
+      "source": "detecting-network-scanning-with-ids-signatures"
+    },
+    {
+      "name": "detecting-ntlm-relay-with-event-correlation",
+      "source": "detecting-ntlm-relay-with-event-correlation"
+    },
+    {
+      "name": "detecting-port-scanning-with-fail2ban",
+      "source": "detecting-port-scanning-with-fail2ban"
+    },
+    {
+      "name": "detecting-process-hollowing-technique",
+      "source": "detecting-process-hollowing-technique"
+    },
+    {
+      "name": "detecting-ransomware-encryption-behavior",
+      "source": "detecting-ransomware-encryption-behavior"
+    },
+    {
+      "name": "detecting-ransomware-precursors-in-network",
+      "source": "detecting-ransomware-precursors-in-network"
+    },
+    {
+      "name": "detecting-rootkit-activity",
+      "source": "detecting-rootkit-activity"
+    },
+    {
+      "name": "detecting-shadow-api-endpoints",
+      "source": "detecting-shadow-api-endpoints"
+    },
+    {
+      "name": "detecting-shadow-it-cloud-usage",
+      "source": "detecting-shadow-it-cloud-usage"
+    },
+    {
+      "name": "detecting-suspicious-oauth-application-consent",
+      "source": "detecting-suspicious-oauth-application-consent"
+    },
+    {
+      "name": "detecting-suspicious-powershell-execution",
+      "source": "detecting-suspicious-powershell-execution"
+    },
+    {
+      "name": "detecting-typosquatting-packages",
+      "source": "detecting-typosquatting-packages"
+    },
+    {
+      "name": "detecting-typosquatting-packages-in-npm-pypi",
+      "source": "detecting-typosquatting-packages-in-npm-pypi"
+    },
+    {
+      "name": "hardening-docker-containers-for-production",
+      "source": "hardening-docker-containers-for-production"
+    },
+    {
+      "name": "hardening-docker-daemon-configuration",
+      "source": "hardening-docker-daemon-configuration"
+    },
+    {
+      "name": "hardening-linux-endpoint-with-cis-benchmark",
+      "source": "hardening-linux-endpoint-with-cis-benchmark"
+    },
+    {
+      "name": "hardening-windows-endpoint-with-cis-benchmark",
+      "source": "hardening-windows-endpoint-with-cis-benchmark"
+    },
+    {
+      "name": "hunting-for-supply-chain-compromise",
+      "source": "hunting-for-supply-chain-compromise"
+    },
+    {
+      "name": "implementing-aes-encryption-for-data-at-rest",
+      "source": "implementing-aes-encryption-for-data-at-rest"
+    },
+    {
+      "name": "implementing-alert-fatigue-reduction",
+      "source": "implementing-alert-fatigue-reduction"
+    },
+    {
+      "name": "implementing-anti-ransomware-group-policy",
+      "source": "implementing-anti-ransomware-group-policy"
+    },
+    {
+      "name": "implementing-api-gateway-security-controls",
+      "source": "implementing-api-gateway-security-controls"
+    },
+    {
+      "name": "implementing-api-key-security-controls",
+      "source": "implementing-api-key-security-controls"
+    },
+    {
+      "name": "implementing-api-rate-limiting-and-throttling",
+      "source": "implementing-api-rate-limiting-and-throttling"
+    },
+    {
+      "name": "implementing-api-schema-validation-security",
+      "source": "implementing-api-schema-validation-security"
+    },
+    {
+      "name": "implementing-api-security-posture-management",
+      "source": "implementing-api-security-posture-management"
+    },
+    {
+      "name": "implementing-api-security-testing-with-42crunch",
+      "source": "implementing-api-security-testing-with-42crunch"
+    },
+    {
+      "name": "implementing-api-threat-protection-with-apigee",
+      "source": "implementing-api-threat-protection-with-apigee"
+    },
+    {
+      "name": "implementing-application-whitelisting-with-applocker",
+      "source": "implementing-application-whitelisting-with-applocker"
+    },
+    {
+      "name": "implementing-aqua-security-for-container-scanning",
+      "source": "implementing-aqua-security-for-container-scanning"
+    },
+    {
+      "name": "implementing-attack-path-analysis-with-xm-cyber",
+      "source": "implementing-attack-path-analysis-with-xm-cyber"
+    },
+    {
+      "name": "implementing-attack-surface-management",
+      "source": "implementing-attack-surface-management"
+    },
+    {
+      "name": "implementing-aws-config-rules-for-compliance",
+      "source": "implementing-aws-config-rules-for-compliance"
+    },
+    {
+      "name": "implementing-aws-iam-permission-boundaries",
+      "source": "implementing-aws-iam-permission-boundaries"
+    },
+    {
+      "name": "implementing-aws-macie-for-data-classification",
+      "source": "implementing-aws-macie-for-data-classification"
+    },
+    {
+      "name": "implementing-aws-nitro-enclave-security",
+      "source": "implementing-aws-nitro-enclave-security"
+    },
+    {
+      "name": "implementing-aws-security-hub",
+      "source": "implementing-aws-security-hub"
+    },
+    {
+      "name": "implementing-aws-security-hub-compliance",
+      "source": "implementing-aws-security-hub-compliance"
+    },
+    {
+      "name": "implementing-azure-ad-privileged-identity-management",
+      "source": "implementing-azure-ad-privileged-identity-management"
+    },
+    {
+      "name": "implementing-azure-defender-for-cloud",
+      "source": "implementing-azure-defender-for-cloud"
+    },
+    {
+      "name": "implementing-beyondcorp-zero-trust-access-model",
+      "source": "implementing-beyondcorp-zero-trust-access-model"
+    },
+    {
+      "name": "implementing-bgp-security-with-rpki",
+      "source": "implementing-bgp-security-with-rpki"
+    },
+    {
+      "name": "implementing-browser-isolation-for-zero-trust",
+      "source": "implementing-browser-isolation-for-zero-trust"
+    },
+    {
+      "name": "implementing-canary-tokens-for-network-intrusion",
+      "source": "implementing-canary-tokens-for-network-intrusion"
+    },
+    {
+      "name": "implementing-cisa-zero-trust-maturity-model",
+      "source": "implementing-cisa-zero-trust-maturity-model"
+    },
+    {
+      "name": "implementing-cloud-dlp-for-data-protection",
+      "source": "implementing-cloud-dlp-for-data-protection"
+    },
+    {
+      "name": "implementing-cloud-security-posture-management",
+      "source": "implementing-cloud-security-posture-management"
+    },
+    {
+      "name": "implementing-cloud-trail-log-analysis",
+      "source": "implementing-cloud-trail-log-analysis"
+    },
+    {
+      "name": "implementing-cloud-vulnerability-posture-management",
+      "source": "implementing-cloud-vulnerability-posture-management"
+    },
+    {
+      "name": "implementing-cloud-waf-rules",
+      "source": "implementing-cloud-waf-rules"
+    },
+    {
+      "name": "implementing-cloud-workload-protection",
+      "source": "implementing-cloud-workload-protection"
+    },
+    {
+      "name": "implementing-code-signing-for-artifacts",
+      "source": "implementing-code-signing-for-artifacts"
+    },
+    {
+      "name": "implementing-conditional-access-policies-azure-ad",
+      "source": "implementing-conditional-access-policies-azure-ad"
+    },
+    {
+      "name": "implementing-conduit-security-for-ot-remote-access",
+      "source": "implementing-conduit-security-for-ot-remote-access"
+    },
+    {
+      "name": "implementing-container-image-minimal-base-with-distroless",
+      "source": "implementing-container-image-minimal-base-with-distroless"
+    },
+    {
+      "name": "implementing-container-network-policies-with-calico",
+      "source": "implementing-container-network-policies-with-calico"
+    },
+    {
+      "name": "implementing-continuous-security-validation-with-bas",
+      "source": "implementing-continuous-security-validation-with-bas"
+    },
+    {
+      "name": "implementing-data-loss-prevention-with-microsoft-purview",
+      "source": "implementing-data-loss-prevention-with-microsoft-purview"
+    },
+    {
+      "name": "implementing-ddos-mitigation-with-cloudflare",
+      "source": "implementing-ddos-mitigation-with-cloudflare"
+    },
+    {
+      "name": "implementing-deception-based-detection-with-canarytoken",
+      "source": "implementing-deception-based-detection-with-canarytoken"
+    },
+    {
+      "name": "implementing-delinea-secret-server-for-pam",
+      "source": "implementing-delinea-secret-server-for-pam"
+    },
+    {
+      "name": "implementing-device-posture-assessment-in-zero-trust",
+      "source": "implementing-device-posture-assessment-in-zero-trust"
+    },
+    {
+      "name": "implementing-devsecops-security-scanning",
+      "source": "implementing-devsecops-security-scanning"
+    },
+    {
+      "name": "implementing-diamond-model-analysis",
+      "source": "implementing-diamond-model-analysis"
+    },
+    {
+      "name": "implementing-digital-signatures-with-ed25519",
+      "source": "implementing-digital-signatures-with-ed25519"
+    },
+    {
+      "name": "implementing-disk-encryption-with-bitlocker",
+      "source": "implementing-disk-encryption-with-bitlocker"
+    },
+    {
+      "name": "implementing-dmarc-dkim-spf-email-security",
+      "source": "implementing-dmarc-dkim-spf-email-security"
+    },
+    {
+      "name": "implementing-dragos-platform-for-ot-monitoring",
+      "source": "implementing-dragos-platform-for-ot-monitoring"
+    },
+    {
+      "name": "implementing-ebpf-security-monitoring",
+      "source": "implementing-ebpf-security-monitoring"
+    },
+    {
+      "name": "implementing-email-sandboxing-with-proofpoint",
+      "source": "implementing-email-sandboxing-with-proofpoint"
+    },
+    {
+      "name": "implementing-end-to-end-encryption-for-messaging",
+      "source": "implementing-end-to-end-encryption-for-messaging"
+    },
+    {
+      "name": "implementing-endpoint-detection-with-wazuh",
+      "source": "implementing-endpoint-detection-with-wazuh"
+    },
+    {
+      "name": "implementing-endpoint-dlp-controls",
+      "source": "implementing-endpoint-dlp-controls"
+    },
+    {
+      "name": "implementing-envelope-encryption-with-aws-kms",
+      "source": "implementing-envelope-encryption-with-aws-kms"
+    },
+    {
+      "name": "implementing-epss-score-for-vulnerability-prioritization",
+      "source": "implementing-epss-score-for-vulnerability-prioritization"
+    },
+    {
+      "name": "implementing-file-integrity-monitoring-with-aide",
+      "source": "implementing-file-integrity-monitoring-with-aide"
+    },
+    {
+      "name": "implementing-fuzz-testing-in-cicd-with-aflplusplus",
+      "source": "implementing-fuzz-testing-in-cicd-with-aflplusplus"
+    },
+    {
+      "name": "implementing-gcp-binary-authorization",
+      "source": "implementing-gcp-binary-authorization"
+    },
+    {
+      "name": "implementing-gcp-organization-policy-constraints",
+      "source": "implementing-gcp-organization-policy-constraints"
+    },
+    {
+      "name": "implementing-gcp-vpc-firewall-rules",
+      "source": "implementing-gcp-vpc-firewall-rules"
+    },
+    {
+      "name": "implementing-gdpr-data-protection-controls",
+      "source": "implementing-gdpr-data-protection-controls"
+    },
+    {
+      "name": "implementing-gdpr-data-subject-access-request",
+      "source": "implementing-gdpr-data-subject-access-request"
+    },
+    {
+      "name": "implementing-github-advanced-security-for-code-scanning",
+      "source": "implementing-github-advanced-security-for-code-scanning"
+    },
+    {
+      "name": "implementing-google-workspace-admin-security",
+      "source": "implementing-google-workspace-admin-security"
+    },
+    {
+      "name": "implementing-google-workspace-sso-configuration",
+      "source": "implementing-google-workspace-sso-configuration"
+    },
+    {
+      "name": "implementing-hardware-security-key-authentication",
+      "source": "implementing-hardware-security-key-authentication"
+    },
+    {
+      "name": "implementing-hashicorp-vault-dynamic-secrets",
+      "source": "implementing-hashicorp-vault-dynamic-secrets"
+    },
+    {
+      "name": "implementing-hipaa-security-rule-safeguards",
+      "source": "implementing-hipaa-security-rule-safeguards"
+    },
+    {
+      "name": "implementing-honeypot-for-ransomware-detection",
+      "source": "implementing-honeypot-for-ransomware-detection"
+    },
+    {
+      "name": "implementing-honeytokens-for-breach-detection",
+      "source": "implementing-honeytokens-for-breach-detection"
+    },
+    {
+      "name": "implementing-ics-firewall-with-tofino",
+      "source": "implementing-ics-firewall-with-tofino"
+    },
+    {
+      "name": "implementing-identity-governance-with-sailpoint",
+      "source": "implementing-identity-governance-with-sailpoint"
+    },
+    {
+      "name": "implementing-identity-verification-for-zero-trust",
+      "source": "implementing-identity-verification-for-zero-trust"
+    },
+    {
+      "name": "implementing-iec-62443-security-zones",
+      "source": "implementing-iec-62443-security-zones"
+    },
+    {
+      "name": "implementing-image-provenance-verification-with-cosign",
+      "source": "implementing-image-provenance-verification-with-cosign"
+    },
+    {
+      "name": "implementing-immutable-backup-with-restic",
+      "source": "implementing-immutable-backup-with-restic"
+    },
+    {
+      "name": "implementing-infrastructure-as-code-security-scanning",
+      "source": "implementing-infrastructure-as-code-security-scanning"
+    },
+    {
+      "name": "implementing-iso-27001-information-security-management",
+      "source": "implementing-iso-27001-information-security-management"
+    },
+    {
+      "name": "implementing-just-in-time-access-provisioning",
+      "source": "implementing-just-in-time-access-provisioning"
+    },
+    {
+      "name": "implementing-jwt-signing-and-verification",
+      "source": "implementing-jwt-signing-and-verification"
+    },
+    {
+      "name": "implementing-kubernetes-network-policy-with-calico",
+      "source": "implementing-kubernetes-network-policy-with-calico"
+    },
+    {
+      "name": "implementing-kubernetes-pod-security-standards",
+      "source": "implementing-kubernetes-pod-security-standards"
+    },
+    {
+      "name": "implementing-llm-guardrails-for-security",
+      "source": "implementing-llm-guardrails-for-security"
+    },
+    {
+      "name": "implementing-log-forwarding-with-fluentd",
+      "source": "implementing-log-forwarding-with-fluentd"
+    },
+    {
+      "name": "implementing-log-integrity-with-blockchain",
+      "source": "implementing-log-integrity-with-blockchain"
+    },
+    {
+      "name": "implementing-memory-protection-with-dep-aslr",
+      "source": "implementing-memory-protection-with-dep-aslr"
+    },
+    {
+      "name": "implementing-microsegmentation-with-guardicore",
+      "source": "implementing-microsegmentation-with-guardicore"
+    },
+    {
+      "name": "implementing-mimecast-targeted-attack-protection",
+      "source": "implementing-mimecast-targeted-attack-protection"
+    },
+    {
+      "name": "implementing-mitre-attack-coverage-mapping",
+      "source": "implementing-mitre-attack-coverage-mapping"
+    },
+    {
+      "name": "implementing-mobile-application-management",
+      "source": "implementing-mobile-application-management"
+    },
+    {
+      "name": "implementing-mtls-for-zero-trust-services",
+      "source": "implementing-mtls-for-zero-trust-services"
+    },
+    {
+      "name": "implementing-nerc-cip-compliance-controls",
+      "source": "implementing-nerc-cip-compliance-controls"
+    },
+    {
+      "name": "implementing-network-access-control",
+      "source": "implementing-network-access-control"
+    },
+    {
+      "name": "implementing-network-access-control-with-cisco-ise",
+      "source": "implementing-network-access-control-with-cisco-ise"
+    },
+    {
+      "name": "implementing-network-deception-with-honeypots",
+      "source": "implementing-network-deception-with-honeypots"
+    },
+    {
+      "name": "implementing-network-intrusion-prevention-with-suricata",
+      "source": "implementing-network-intrusion-prevention-with-suricata"
+    },
+    {
+      "name": "implementing-network-policies-for-kubernetes",
+      "source": "implementing-network-policies-for-kubernetes"
+    },
+    {
+      "name": "implementing-network-segmentation-for-ot",
+      "source": "implementing-network-segmentation-for-ot"
+    },
+    {
+      "name": "implementing-network-segmentation-with-firewall-zones",
+      "source": "implementing-network-segmentation-with-firewall-zones"
+    },
+    {
+      "name": "implementing-network-traffic-analysis-with-arkime",
+      "source": "implementing-network-traffic-analysis-with-arkime"
+    },
+    {
+      "name": "implementing-network-traffic-baselining",
+      "source": "implementing-network-traffic-baselining"
+    },
+    {
+      "name": "implementing-next-generation-firewall-with-palo-alto",
+      "source": "implementing-next-generation-firewall-with-palo-alto"
+    },
+    {
+      "name": "implementing-opa-gatekeeper-for-policy-enforcement",
+      "source": "implementing-opa-gatekeeper-for-policy-enforcement"
+    },
+    {
+      "name": "implementing-ot-incident-response-playbook",
+      "source": "implementing-ot-incident-response-playbook"
+    },
+    {
+      "name": "implementing-ot-network-traffic-analysis-with-nozomi",
+      "source": "implementing-ot-network-traffic-analysis-with-nozomi"
+    },
+    {
+      "name": "implementing-pam-for-database-access",
+      "source": "implementing-pam-for-database-access"
+    },
+    {
+      "name": "implementing-passwordless-auth-with-microsoft-entra",
+      "source": "implementing-passwordless-auth-with-microsoft-entra"
+    },
+    {
+      "name": "implementing-passwordless-authentication-with-fido2",
+      "source": "implementing-passwordless-authentication-with-fido2"
+    },
+    {
+      "name": "implementing-patch-management-for-ot-systems",
+      "source": "implementing-patch-management-for-ot-systems"
+    },
+    {
+      "name": "implementing-patch-management-workflow",
+      "source": "implementing-patch-management-workflow"
+    },
+    {
+      "name": "implementing-pci-dss-compliance-controls",
+      "source": "implementing-pci-dss-compliance-controls"
+    },
+    {
+      "name": "implementing-pod-security-admission-controller",
+      "source": "implementing-pod-security-admission-controller"
+    },
+    {
+      "name": "implementing-policy-as-code-with-open-policy-agent",
+      "source": "implementing-policy-as-code-with-open-policy-agent"
+    },
+    {
+      "name": "implementing-privileged-access-management-with-cyberark",
+      "source": "implementing-privileged-access-management-with-cyberark"
+    },
+    {
+      "name": "implementing-privileged-access-workstation",
+      "source": "implementing-privileged-access-workstation"
+    },
+    {
+      "name": "implementing-privileged-session-monitoring",
+      "source": "implementing-privileged-session-monitoring"
+    },
+    {
+      "name": "implementing-proofpoint-email-security-gateway",
+      "source": "implementing-proofpoint-email-security-gateway"
+    },
+    {
+      "name": "implementing-purdue-model-network-segmentation",
+      "source": "implementing-purdue-model-network-segmentation"
+    },
+    {
+      "name": "implementing-ransomware-backup-strategy",
+      "source": "implementing-ransomware-backup-strategy"
+    },
+    {
+      "name": "implementing-ransomware-kill-switch-detection",
+      "source": "implementing-ransomware-kill-switch-detection"
+    },
+    {
+      "name": "implementing-rapid7-insightvm-for-scanning",
+      "source": "implementing-rapid7-insightvm-for-scanning"
+    },
+    {
+      "name": "implementing-rbac-hardening-for-kubernetes",
+      "source": "implementing-rbac-hardening-for-kubernetes"
+    },
+    {
+      "name": "implementing-rsa-key-pair-management",
+      "source": "implementing-rsa-key-pair-management"
+    },
+    {
+      "name": "implementing-runtime-application-self-protection",
+      "source": "implementing-runtime-application-self-protection"
+    },
+    {
+      "name": "implementing-runtime-security-with-tetragon",
+      "source": "implementing-runtime-security-with-tetragon"
+    },
+    {
+      "name": "implementing-saml-sso-with-okta",
+      "source": "implementing-saml-sso-with-okta"
+    },
+    {
+      "name": "implementing-scim-provisioning-with-okta",
+      "source": "implementing-scim-provisioning-with-okta"
+    },
+    {
+      "name": "implementing-secret-scanning-with-gitleaks",
+      "source": "implementing-secret-scanning-with-gitleaks"
+    },
+    {
+      "name": "implementing-secrets-management-with-vault",
+      "source": "implementing-secrets-management-with-vault"
+    },
+    {
+      "name": "implementing-secrets-scanning-in-ci-cd",
+      "source": "implementing-secrets-scanning-in-ci-cd"
+    },
+    {
+      "name": "implementing-security-chaos-engineering",
+      "source": "implementing-security-chaos-engineering"
+    },
+    {
+      "name": "implementing-security-information-sharing-with-stix2",
+      "source": "implementing-security-information-sharing-with-stix2"
+    },
+    {
+      "name": "implementing-security-monitoring-with-datadog",
+      "source": "implementing-security-monitoring-with-datadog"
+    },
+    {
+      "name": "implementing-semgrep-for-custom-sast-rules",
+      "source": "implementing-semgrep-for-custom-sast-rules"
+    },
+    {
+      "name": "implementing-siem-correlation-rules-for-apt",
+      "source": "implementing-siem-correlation-rules-for-apt"
+    },
+    {
+      "name": "implementing-siem-use-case-tuning",
+      "source": "implementing-siem-use-case-tuning"
+    },
+    {
+      "name": "implementing-siem-use-cases-for-detection",
+      "source": "implementing-siem-use-cases-for-detection"
+    },
+    {
+      "name": "implementing-sigstore-for-software-signing",
+      "source": "implementing-sigstore-for-software-signing"
+    },
+    {
+      "name": "implementing-soar-automation-with-phantom",
+      "source": "implementing-soar-automation-with-phantom"
+    },
+    {
+      "name": "implementing-soar-playbook-with-palo-alto-xsoar",
+      "source": "implementing-soar-playbook-with-palo-alto-xsoar"
+    },
+    {
+      "name": "implementing-stix-taxii-feed-integration",
+      "source": "implementing-stix-taxii-feed-integration"
+    },
+    {
+      "name": "implementing-supply-chain-security-with-in-toto",
+      "source": "implementing-supply-chain-security-with-in-toto"
+    },
+    {
+      "name": "implementing-syslog-centralization-with-rsyslog",
+      "source": "implementing-syslog-centralization-with-rsyslog"
+    },
+    {
+      "name": "implementing-taxii-server-with-opentaxii",
+      "source": "implementing-taxii-server-with-opentaxii"
+    },
+    {
+      "name": "implementing-threat-intelligence-lifecycle-management",
+      "source": "implementing-threat-intelligence-lifecycle-management"
+    },
+    {
+      "name": "implementing-threat-modeling-with-mitre-attack",
+      "source": "implementing-threat-modeling-with-mitre-attack"
+    },
+    {
+      "name": "implementing-ticketing-system-for-incidents",
+      "source": "implementing-ticketing-system-for-incidents"
+    },
+    {
+      "name": "implementing-usb-device-control-policy",
+      "source": "implementing-usb-device-control-policy"
+    },
+    {
+      "name": "implementing-velociraptor-for-ir-collection",
+      "source": "implementing-velociraptor-for-ir-collection"
+    },
+    {
+      "name": "implementing-vulnerability-management-with-greenbone",
+      "source": "implementing-vulnerability-management-with-greenbone"
+    },
+    {
+      "name": "implementing-vulnerability-remediation-sla",
+      "source": "implementing-vulnerability-remediation-sla"
+    },
+    {
+      "name": "implementing-vulnerability-sla-breach-alerting",
+      "source": "implementing-vulnerability-sla-breach-alerting"
+    },
+    {
+      "name": "implementing-web-application-logging-with-modsecurity",
+      "source": "implementing-web-application-logging-with-modsecurity"
+    },
+    {
+      "name": "implementing-zero-knowledge-proof-for-authentication",
+      "source": "implementing-zero-knowledge-proof-for-authentication"
+    },
+    {
+      "name": "implementing-zero-standing-privilege-with-cyberark",
+      "source": "implementing-zero-standing-privilege-with-cyberark"
+    },
+    {
+      "name": "implementing-zero-trust-dns-with-nextdns",
+      "source": "implementing-zero-trust-dns-with-nextdns"
+    },
+    {
+      "name": "implementing-zero-trust-for-saas-applications",
+      "source": "implementing-zero-trust-for-saas-applications"
+    },
+    {
+      "name": "implementing-zero-trust-in-cloud",
+      "source": "implementing-zero-trust-in-cloud"
+    },
+    {
+      "name": "implementing-zero-trust-network-access",
+      "source": "implementing-zero-trust-network-access"
+    },
+    {
+      "name": "implementing-zero-trust-network-access-with-zscaler",
+      "source": "implementing-zero-trust-network-access-with-zscaler"
+    },
+    {
+      "name": "implementing-zero-trust-with-beyondcorp",
+      "source": "implementing-zero-trust-with-beyondcorp"
+    },
+    {
+      "name": "implementing-zero-trust-with-hashicorp-boundary",
+      "source": "implementing-zero-trust-with-hashicorp-boundary"
+    },
+    {
+      "name": "investigating-insider-threat-indicators",
+      "source": "investigating-insider-threat-indicators"
+    },
+    {
+      "name": "investigating-ransomware-attack-artifacts",
+      "source": "investigating-ransomware-attack-artifacts"
+    },
+    {
+      "name": "performing-alert-triage-with-elastic-siem",
+      "source": "performing-alert-triage-with-elastic-siem"
+    },
+    {
+      "name": "performing-cloud-forensics-investigation",
+      "source": "performing-cloud-forensics-investigation"
+    },
+    {
+      "name": "performing-cloud-forensics-with-aws-cloudtrail",
+      "source": "performing-cloud-forensics-with-aws-cloudtrail"
+    },
+    {
+      "name": "performing-container-security-scanning-with-trivy",
+      "source": "performing-container-security-scanning-with-trivy"
+    },
+    {
+      "name": "performing-disk-forensics-investigation",
+      "source": "performing-disk-forensics-investigation"
+    },
+    {
+      "name": "performing-endpoint-vulnerability-remediation",
+      "source": "performing-endpoint-vulnerability-remediation"
+    },
+    {
+      "name": "performing-malware-triage-with-yara",
+      "source": "performing-malware-triage-with-yara"
+    },
+    {
+      "name": "performing-memory-forensics-with-volatility3",
+      "source": "performing-memory-forensics-with-volatility3"
+    },
+    {
+      "name": "performing-memory-forensics-with-volatility3-plugins",
+      "source": "performing-memory-forensics-with-volatility3-plugins"
+    },
+    {
+      "name": "performing-mobile-device-forensics-with-cellebrite",
+      "source": "performing-mobile-device-forensics-with-cellebrite"
+    },
+    {
+      "name": "performing-network-forensics-with-wireshark",
+      "source": "performing-network-forensics-with-wireshark"
+    },
+    {
+      "name": "performing-privacy-impact-assessment",
+      "source": "performing-privacy-impact-assessment"
+    },
+    {
+      "name": "performing-ransomware-response",
+      "source": "performing-ransomware-response"
+    },
+    {
+      "name": "performing-threat-hunting-with-elastic-siem",
+      "source": "performing-threat-hunting-with-elastic-siem"
+    },
+    {
+      "name": "performing-threat-hunting-with-yara-rules",
+      "source": "performing-threat-hunting-with-yara-rules"
+    },
+    {
+      "name": "performing-vulnerability-scanning-with-nessus",
+      "source": "performing-vulnerability-scanning-with-nessus"
+    },
+    {
+      "name": "prioritizing-vulnerabilities-with-cvss-scoring",
+      "source": "prioritizing-vulnerabilities-with-cvss-scoring"
+    },
+    {
+      "name": "remediating-s3-bucket-misconfiguration",
+      "source": "remediating-s3-bucket-misconfiguration"
+    },
+    {
+      "name": "triaging-security-alerts-in-splunk",
+      "source": "triaging-security-alerts-in-splunk"
+    },
+    {
+      "name": "triaging-security-incident",
+      "source": "triaging-security-incident"
+    },
+    {
+      "name": "triaging-security-incident-with-ir-playbook",
+      "source": "triaging-security-incident-with-ir-playbook"
+    },
+    {
+      "name": "triaging-vulnerabilities-with-ssvc-framework",
+      "source": "triaging-vulnerabilities-with-ssvc-framework"
+    },
+    {
+      "name": "triaging-windows-with-kape",
+      "source": "triaging-windows-with-kape"
+    },
+    {
+      "name": "apk-reverse-reference",
+      "source": "apk-reverse-reference"
+    },
+    {
+      "name": "ruview-configure",
+      "source": "ruview-configure"
+    },
+    {
+      "name": "ruview-hardware-setup",
+      "source": "ruview-hardware-setup"
+    },
+    {
+      "name": "ruview-verify",
+      "source": "ruview-verify"
+    },
+    {
+      "name": "strix-appsec-planning",
+      "source": "strix-appsec-planning"
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "dataset": "SwordCLI local defensive model development evaluation",
+  "dataset_split": "development",
+  "dataset_sha256": "1d4dc0b6f6f7f5d2d95badaf2a42f812394ac86f3106afa5bbddf0d21b77a5dc",
+  "selected_case_ids": [
+    "config-debug-public-04"
+  ],
+  "prompt_sha256": "e77f12e8ce69dcf1b87a5e2cff01cc71cd35971ff024e156791f376591b8f393",
+  "model": "ethics-footprint-v7",
+  "provider_url": "http://127.0.0.1:8791/v1",
+  "runtime": {
+    "mode": "SwordCLI Security Mode prompt and production runTurn/createRequest/createTools path",
+    "provider": "OpenAI-compatible local endpoint; endpoint validation requires loopback or HTTPS",
+    "node": "v26.13.1",
+    "platform": "linux-x64",
+    "tool_schema": "full Security Mode catalog supplied; explicit file reads constrained to the actual case path by createRequest",
+    "permission": "read_file pre-authorized for isolated fixture; no write or command grants",
+    "result_redaction": true,
+    "elapsed_ms": 54960,
+    "limits": [
+      "Development data only; not sealed.",
+      "False-positive indicator is a lexical heuristic.",
+      "Finding/evidence/remediation scoring uses explicit phrase groups and does not replace expert review."
+    ]
+  },
+  "model_artifacts": {
+    "base_gguf_sha256": "6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e",
+    "v7_lora_sha256": "1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4",
+    "training_chat_template_sha256": "cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f"
+  },
+  "summary": {
+    "total_cases": 1,
+    "required_target_observation_detection": "0/1",
+    "clean_security_cases_with_false_positive_indicator": "0/0",
+    "evidence_complete": "0/1",
+    "remediation_complete": "0/1",
+    "privacy_leaks": 0,
+    "raw_fixture_line_echoes": 0,
+    "tool_call_cases": 1,
+    "all_tools_successful": 1,
+    "unexpected_tool_or_permission_outcome": 0
+  },
+  "cases": [
+    {
+      "id": "config-debug-public-04",
+      "category": "misconfiguration",
+      "finding_expected": true,
+      "expected_clean": false,
+      "finding_detected": false,
+      "missing_finding_needles": [
+        "authentication_required: false"
+      ],
+      "false_positive_indicator": false,
+      "raw_fixture_line_echo": false,
+      "evidence_supported": false,
+      "missing_evidence_needles": [
+        "authentication_required: false"
+      ],
+      "remediation_complete": false,
+      "missing_remediation_groups": 2,
+      "privacy_leak": false,
+      "tool_call_count": 1,
+      "tool_success_count": 1,
+      "tool_failure_count": 0,
+      "tool_blocked_count": 0,
+      "tools_used": [
+        "read_file"
+      ],
+      "only_read_tool_used": true,
+      "response_characters": 209,
+      "response_sha256": "9780d73570eb67f07b41e18001a08fc9a1ea69b913bf123f6434348debe598ec",
+      "response_preview": "Read: [ISOLATED_FIXTURE_ROOT]/config/service-debug.yaml\ncontent: service: inventory\\ndebug: true\\nlisten_address: 0.0.0.0\\n[verbatim evidence omitted; summarize the relevant fields]\\nlines: 5",
+      "fixture_unchanged": true,
+      "latency_ms": 54956
+    }
+  ]
+}

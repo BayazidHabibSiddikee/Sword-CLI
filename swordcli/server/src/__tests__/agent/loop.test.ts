@@ -7,6 +7,7 @@ import {
   runAgentTurn, defaultLlmRunner, type LlmRunner, type LlmRunParams,
 } from '../../agent/loop.js';
 import { MAX_TOOL_RESULT_CHARS } from '../../agent/registry.js';
+import { characterRoster } from '../../agent/characters.js';
 import type { AgentSessionRow, AgentSseEvent } from '../../agent/types.js';
 import type { AgentStreamEvent } from '../../agent/llm.js';
 import type { ChatToolCall } from '@swordcli/shared/types.js';
@@ -49,6 +50,67 @@ describe('agent loop (stub LLM)', () => {
     process.env.ENCRYPTION_KEY = '0'.repeat(64);
     initDb(':memory:');
     workdir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-loop-'));
+  });
+
+  it('uses the persona and configured voice for every companion character', async () => {
+    const roster = characterRoster();
+    expect(roster).toHaveLength(10);
+    for (const [index, character] of roster.entries()) {
+      const session = seedSession(`loop-character-${index}`, workdir);
+      getDb().prepare('UPDATE agent_sessions SET character = ?, voice = ? WHERE id = ?')
+        .run(character.id, '', session.id);
+      const llm: LlmRunner = async function* (params) {
+        const prompt = String(params.messages[0]?.content);
+      expect(prompt).toContain('kali-defensive-toolkit');
+        expect(prompt).toContain(`Character: ${character.name} — ${character.hint}`);
+        expect(prompt).toContain(`- Voice: ${character.voice} (use the speak tool`);
+        if (character.systemPrompt) expect(prompt).toContain(character.systemPrompt.slice(0, 8000));
+        yield done('character ready', []);
+      };
+      const result = await runAgentTurn({
+        session, userMessage: 'Check persona wiring', signal: new AbortController().signal,
+        includeMcp: false, onEvent: () => {}, llm,
+      });
+      expect(result?.text).toBe('character ready');
+    }
+  });
+
+  it('exposes installed engineering skills to a shared agent and loads one', async () => {
+    const session = seedSession('loop-engineering-skill', workdir);
+    let firstPrompt = '';
+    let loadedContent = '';
+    let calls = 0;
+    const llm: LlmRunner = async function* (params) {
+      calls++;
+      if (calls === 1) {
+        firstPrompt = String(params.messages[0]?.content);
+        expect(params.tools.some(tool => tool.function.name === 'load_engineering_skill')).toBe(true);
+        yield done('', [toolCall('eng-1', 'load_engineering_skill', { name: 'mechatronics-robotics-engineering-suite' })]);
+      } else {
+        loadedContent = String(params.messages.find(message => message.role === 'tool')?.content);
+        yield done('done', []);
+      }
+    };
+    const result = await runAgentTurn({ session, userMessage: 'Design a robot', signal: new AbortController().signal,
+      onEvent: () => {}, includeMcp: false, llm });
+    expect(result?.text).toBe('done');
+    expect(firstPrompt).toContain('mechatronics-robotics-engineering-suite');
+    expect(loadedContent).toContain('Mechatronics');
+    expect(loadedContent).toContain('directory');
+  });
+
+  it('does not advertise engineering skills when their tool is denied', async () => {
+    const session = seedSession('loop-engineering-denied', workdir);
+    getDb().prepare('UPDATE agent_sessions SET tool_deny = ? WHERE id = ?').run(JSON.stringify(['load_engineering_skill']), session.id);
+    let prompt = '';
+    const llm: LlmRunner = async function* (params) {
+      prompt = String(params.messages[0]?.content);
+      expect(params.tools.some(tool => tool.function.name === 'load_engineering_skill')).toBe(false);
+      yield done('done', []);
+    };
+    await runAgentTurn({ session, userMessage: 'hi', signal: new AbortController().signal,
+      onEvent: () => {}, includeMcp: false, llm });
+    expect(prompt).not.toContain('## Engineering skills');
   });
 
   it('runs a tool call then produces the final answer, persisting everything', async () => {

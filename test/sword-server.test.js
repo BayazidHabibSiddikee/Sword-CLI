@@ -11,7 +11,7 @@ function startServer() {
   return new Promise((resolve, reject) => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sword-srv-test-'));
     const dbFile = path.join(tmpDir, 'sword.db');
-    const port = 33100 + Math.floor(Math.random() * 1000);
+    const port = 0;
     const proc = spawn(process.execPath, [SERVER_ENTRY], {
       env: { ...process.env, SWORD_PORT: String(port), SWORD_HOST: '127.0.0.1', SWORD_DB_FILE: dbFile, NODE_ENV: 'test' },
       stdio: ['ignore', 'pipe', 'pipe'],
@@ -19,19 +19,36 @@ function startServer() {
 
     let out = '';
     let token = '';
+    let readyResolved = false;
     const timer = setTimeout(() => {
       proc.kill('SIGKILL');
+      fs.rmSync(tmpDir, { recursive: true, force: true });
       reject(new Error(`sword-server failed to start in time. Output:\n${out}`));
-    }, 10000);
+    }, 30000);
+
+    proc.once('error', (error) => {
+      clearTimeout(timer);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      reject(new Error(`sword-server process could not start: ${error.message}`));
+    });
+    proc.once('exit', (code, signal) => {
+      if (readyResolved) return;
+      clearTimeout(timer);
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+      reject(new Error(`sword-server exited before readiness (code ${code}, signal ${signal}). Output:\n${out}`));
+    });
 
     proc.stdout.on('data', (chunk) => {
       out += chunk.toString();
       const tokenMatch = out.match(/api_token|First boot token:\s*(\S+)/i);
       if (tokenMatch && tokenMatch[1]) token = tokenMatch[1];
-      if (out.includes(`[sword-server] http://127.0.0.1:${port}`)) {
+      const ready = out.match(/\[sword-server\] http:\/\/127\.0\.0\.1:(\d+)/);
+      if (ready) {
+        const boundPort = Number(ready[1]);
         clearTimeout(timer);
+        readyResolved = true;
         resolve({
-          baseUrl: `http://127.0.0.1:${port}`,
+          baseUrl: `http://127.0.0.1:${boundPort}`,
           dbFile,
           tmpDir,
           token,
@@ -56,8 +73,7 @@ test('sword-server health, auth gate, personas, status, tools, and sessions CRUD
     process.env.SWORD_DB_FILE = srv.dbFile;
     const { getSetting, closeDb } = await import('../sword-server/src/db.js');
     apiToken = getSetting('api_token') || '';
-    closeDb();
-  }
+    closeDb();  }
   assert.ok(apiToken.length > 10, 'api_token should be minted on first boot');
 
   // 1. Unauthenticated / and /health

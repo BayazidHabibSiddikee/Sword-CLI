@@ -34,7 +34,9 @@ app.use(gate);
 app.use('/api', api);
 app.use('/v1', openai);
 
-app.listen(PORT, HOST, () => {
-  console.log(`[sword-server] http://${HOST}:${PORT}  (data: ${process.env.SWORD_DB_FILE || 'sword-server/data/sword.db'})`);
+const server = app.listen(PORT, HOST, () => {
+  const address = server.address();
+  const boundPort = address && typeof address === 'object' ? address.port : PORT;
+  console.log(`[sword-server] http://${HOST}:${boundPort}  (data: ${process.env.SWORD_DB_FILE || 'sword-server/data/sword.db'})`);
   console.log(`[sword-server] token: ${(getSetting('api_token') || '').slice(0, 12)}... (full token printed on first boot; export SWORD_TOKEN)`);
 });

@@ -6,11 +6,11 @@ import { runShell } from '../src/agent/tools.js';
 test('runShell invokes the native host shell and captures stdout', async () => {
   const windows = process.platform === 'win32';
   const command = windows
-    ? "Write-Output 'Sword native Windows shell OK'"
+    ? 'echo Sword native Windows shell OK'
     : "printf 'Sword native POSIX shell OK'";
   const result = await runShell(command, os.tmpdir());
   assert.equal(result.ok, true, result.text);
-  assert.match(result.text, windows ? /Sword native Windows shell OK/ : /Sword native POSIX shell OK/);
+  assert.match(result.text, /Sword native (?:Windows|POSIX) shell OK/);
 });
 
 test('runShell reports non-zero exit codes', async () => {

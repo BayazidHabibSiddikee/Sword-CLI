@@ -18,8 +18,8 @@ jobs:
     name: Root CLI
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -32,8 +32,18 @@ jobs:
         # sword-server has its own package.json (dotenv, better-sqlite3-multiple-ciphers)
         # that the root npm ci does not install.
         run: npm ci --prefix sword-server
+      - name: Audit root dependencies
+        run: npm audit --audit-level=high
+      - name: Audit sword-server dependencies
+        run: npm audit --prefix sword-server --audit-level=high
       - name: Root tests
         run: npm test
+      - name: Check model verifier and evaluation scoring without inference
+        run: python3 -m unittest discover -s test -p 'test*.py'
+      - name: Rebuild the public development corpus and check its provenance
+        run: |
+          python3 scripts/build-ethics-footprint-independent-eval.py
+          git diff --exit-code -- data/ethics-footprint-independent-eval-v3.json data/ethics-footprint-independent-eval-v3.manifest.json
       - name: Root coverage
         run: npm run test:coverage
       - name: CI smoke (pack dry-run + coverage gate)
@@ -43,8 +53,8 @@ jobs:
     name: swordcli workspace
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -55,6 +65,8 @@ jobs:
         # Use npm ci with the committed swordcli/package-lock.json.
         # 'npm ci --prefix swordcli' reads swordcli/package-lock.json correctly.
         run: npm ci --prefix swordcli
+      - name: Audit swordcli workspace dependencies
+        run: npm audit --prefix swordcli --audit-level=high
       - name: Install media test runtimes
         run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
       - name: Build companion server
@@ -66,7 +78,7 @@ jobs:
       - name: Smoke test production API and built web client
         run: |
           cd swordcli/server
-          NODE_ENV=production PORT=3553 HOST=127.0.0.1 FREEAPI_ENV_PATH=/tmp/sword-empty.env ENCRYPTION_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef node dist/index.js > /tmp/sword-server.log 2>&1 &
+          ENCRYPTION_KEY="$(node -p 'require("node:crypto").randomBytes(32).toString("hex")')" NODE_ENV=production PORT=3553 HOST=127.0.0.1 FREEAPI_ENV_PATH=/tmp/sword-empty.env node dist/index.js > /tmp/sword-server.log 2>&1 &
           server_pid=$!
           trap 'kill "$server_pid" 2>/dev/null || true; wait "$server_pid" 2>/dev/null || true' EXIT
           for attempt in $(seq 1 30); do

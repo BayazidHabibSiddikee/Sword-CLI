@@ -2,6 +2,7 @@
 set -euo pipefail
 
 REPO_URL="${SWORD_REPO_URL:-https://github.com/BayazidHabibSiddikee/Sword-CLI.git}"
+REPO_REF="${SWORD_REPO_REF:-}"
 INSTALL_DIR="${SWORD_HOME:-$HOME/.sword-cli}"
 BIN_DIR="${SWORD_BIN_DIR:-$HOME/.local/bin}"
 WORKBENCH_PORT="${SWORD_BACKEND_PORT:-${SWORD_WEB_PORT:-3553}}"
@@ -143,8 +144,12 @@ cmd_update() {
   ensure_encryption_key
   register_bin
   info "Update complete."
-  (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
-  open_workbench
+  if [[ "${SWORD_INSTALL_SKIP_START:-0}" != "1" ]]; then
+    (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
+    open_workbench
+  else
+    info "Platform startup skipped (SWORD_INSTALL_SKIP_START=1)."
+  fi
 }
 
 open_workbench() {
@@ -201,16 +206,24 @@ cmd_install() {
     git -C "$INSTALL_DIR" pull --ff-only
   else
     info "Cloning Sword-CLI into $INSTALL_DIR..."
-    git clone "$REPO_URL" "$INSTALL_DIR"
+    if [[ -n "$REPO_REF" ]]; then
+      git clone --branch "$REPO_REF" "$REPO_URL" "$INSTALL_DIR"
+    else
+      git clone "$REPO_URL" "$INSTALL_DIR"
+    fi
   fi
   install_deps
   register_bin
   init_env
   ensure_encryption_key
-  info "Starting Sword-CLI platform..."
-  (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
+  if [[ "${SWORD_INSTALL_SKIP_START:-0}" != "1" ]]; then
+    info "Starting Sword-CLI platform..."
+    (cd "$INSTALL_DIR" && ./sword.mjs up) || warn "Run '$BIN_DIR/sword up' to start the platform."
+  else
+    info "Platform startup skipped (SWORD_INSTALL_SKIP_START=1)."
+  fi
   info "Installation complete!"
-  open_workbench
+  if [[ "${SWORD_INSTALL_SKIP_START:-0}" != "1" ]]; then open_workbench; fi
   info "After configuring and testing a provider, start the agent with: sword"
   info "Workbench: $WORKBENCH_URL"
   info "CLI / TUI: sword | sword tui"
