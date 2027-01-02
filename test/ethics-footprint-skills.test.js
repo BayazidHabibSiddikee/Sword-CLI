@@ -29,6 +29,8 @@ test('security mode includes the defensive pack and constrains load_skill to rea
   assert.ok(security.some(skill => skill.name === 'ethics-footprint'));
   assert.ok(security.some(skill => skill.name === 'analyzing-indicators-of-compromise'));
   assert.ok(security.some(skill => skill.name === 'kali-defensive-toolkit'));
+  assert.ok(!security.some(skill => skill.name === 'hexstrike-defensive-review'),
+    'new skill stays outside the V7-trained Security Mode catalog');
   assert.ok(!security.some(skill => skill.name === 'offensive-linux-privesc'));
   assert.equal(filterSkillsForMode(all, 'dev').length, all.length);
   const definitions = [{ function: { name: 'load_skill', parameters: {
@@ -38,6 +40,7 @@ test('security mode includes the defensive pack and constrains load_skill to rea
   const enumNames = constrained[0].function.parameters.properties.skill_name.enum;
   assert.ok(enumNames.includes('analyzing-indicators-of-compromise'));
   assert.ok(!enumNames.includes('offensive-linux-privesc'));
+  assert.ok(!enumNames.includes('hexstrike-defensive-review'));
   assert.deepEqual(definitions[0].function.parameters.properties.skill_name, { type: 'string' });
 });
 
