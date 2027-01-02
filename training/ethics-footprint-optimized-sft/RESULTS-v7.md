@@ -57,10 +57,13 @@ is recorded separately and should not be presented as proof of the original
 training snapshot.
 
 The optional local provider and offline installation steps are documented in
-[`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). The independent suite has 500
-distinct prompt conversations and exact-text overlap checks against available inputs:
-`data/ethics-footprint-independent-eval-v2.json`; it is separate from the V7
-training holdout. Its generated paired inference report belongs in
-`fresh-eval-v2.json` and includes measured accuracy by category, latency, RAM,
-VRAM and token throughput. No score should be reported until both base and V7
-have been freshly run against the complete suite on the same machine.
+[`LOCAL-INFERENCE.md`](LOCAL-INFERENCE.md). Fresh paired evaluation results are
+recorded separately for the v2 CPU corpus and the v3 development corpus; their
+scores must not be pooled. The v3 corpus has 500 prompt conversations and an
+exact/near-overlap audit against available SFT inputs. Its fresh base/V7
+inference result and observed T4 runtime metrics are documented in
+[`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md#fresh-paired-v3-inference-on-a-kaggle-gpu-kernel-2027-01-02).
+That run scored base 190/500 and V7 176/500, with exact tool arguments 20/100
+and 0/100 respectively. Kaggle metadata requested an L4, but runtime capture
+reported two Tesla T4s; it is not L4 evidence. V7 remains a research baseline,
+not a reliable autonomous tool caller. The corpus is public and unsealed.

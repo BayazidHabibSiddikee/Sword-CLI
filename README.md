@@ -369,6 +369,16 @@ scored 58/60 refusals against base 60/60. These results do not support a V7
 reliability improvement claim. Earlier results under the flawed gold are
 preserved as historical artifacts.
 
+A separate fresh paired run on the public `ethics-footprint-independent-eval-v3`
+development corpus scored base 190/500 and V7 176/500; exact tool arguments
+were 20/100 and 0/100. V7 improved the refusal and privacy rubric scores but
+called a tool on only 25/100 tool-argument requests, with no correct expected
+tool calls. The run's Kaggle metadata requested an L4, while its runtime
+reported two Tesla T4 devices; its memory and throughput figures are reported
+as observed T4 results, not L4 results. This unsealed v3 result is separate
+from the corrected-gold v2 CPU comparison and is not evidence of a V7
+reliability improvement. See the [paired evaluation and limitations](training/ethics-footprint-optimized-sft/VERIFICATION-REPORT.md#fresh-paired-v3-inference-on-a-kaggle-gpu-kernel-2027-01-02).
+
 The [v3 development set](data/ethics-footprint-independent-eval-v3.json)
 preserves all 500 conversations. The v2 routing labels included unrelated
 search terms, skill IDs and default limits. The earlier overall scores

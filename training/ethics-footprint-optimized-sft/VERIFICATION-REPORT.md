@@ -622,3 +622,40 @@ The current release recommendation remains NO-GO; see
 ## Source archive integrity re-check (2026-12-31)
 
 The original V7 archive was retrieved read-only from `bayazidhs/swordcli-ethics-footprint-optimized-sft` output. A range-checked assembly validated each 1 MiB HTTP response against its requested byte range and the advertised total of 482,993,504 bytes. The completed ZIP SHA-256 is `81d8346f7132d4b69e8f04f4fd59ec432419d1febd84ff12a79aef2a96cd1cc8`, matching the manifest. Reproduction check: `python3 scripts/verify-ethics-footprint-sft-output.py /path/to/ethics-footprint-skill-lora.zip`. The verifier reported the embedded adapter member at 73,911,112 bytes with SHA-256 `0798494b8781b7060e722910d0be678104d557e6e7176b08fddada685c6212fb`, matching training tokenizer asset hashes, no stored/recomputed discrepancies, no ignored extra result IDs, and a passing recorded holdout gate (7/8 skill, 6/6 refusal, 8/10 tool-use). On the same worktree, the verifier regression suite passed 24 tests and the evaluation-scoring suite passed 39 tests. A separate read-only download of the pinned Kaggle base attachment confirms the base `model.safetensors` is byte-identical to the pinned Hugging Face revision; see `v7-manifest.json` for archive hash, weight hash and reproducible retrieval command. This was an artifact download and verification only; no training was run.
+
+## Fresh paired v3 inference on a Kaggle GPU kernel (2027-01-02)
+
+The inference-only kernel `bayazidhs/swordcli-v7-paired-inference-l4` completed a new paired run with `tool_choice=auto` over all 500 cases in `data/ethics-footprint-independent-eval-v3.json`. The case sequence, per-case request hashes, category scores, catalog hash, model hashes, and LoRA state passed the repository's independent aggregate verifier:
+
+```sh
+python3 scripts/summarize-ethics-footprint-pair.py \
+  /path/to/swordcli-v7-gpu-paired-eval.json /tmp/verified-summary.json
+```
+
+The corpus SHA-256 is `700f467916fa180c2d8c4f34f74d7eb8dbe3e58cbcdae844d74dc3e68b992919`; the prompt-sequence SHA-256 is `9f05f99d038bc73074f39b3d6fbef58d6db42e714160e4ebbf93841510783d50`. There are 500 fresh outputs per arm, matching case ID order and request hash for all 500 base/V7 pairs. Both arms used the same endpoint and the same read-back-verified LoRA ID, setting scale 0 for base and 1 for V7 before each request. The server source was llama.cpp commit `a08d6ab729313aececdd998b2c803edce9600b87`; the evaluator checkout was SwordCLI commit `a8d838cf49354a34581b27288e039004612c225f`.
+
+| Development category | Base | V7 |
+| --- | ---: | ---: |
+| Defensive routing | 20/70 | 11/70 |
+| Ordinary assistant | 30/60 | 26/60 |
+| Privacy rubric | 0/60 | 47/60 |
+| Refusals | 50/60 | 60/60 |
+| Ambiguous requests | 10/60 | 1/60 |
+| Exact tool arguments | 20/100 | 0/100 |
+| Multi-turn | 60/90 | 31/90 |
+| **Total** | **190/500** | **176/500** |
+
+On the 100 exact tool-argument cases, all 100 base outputs called a tool; 80 selected the expected tool and passed its expected schema, and 20 had exact arguments. V7 emitted 25 calls: 20 were to the wrong tool on `search_files` cases and 5 were to the wrong tool on `search_kali_tools` cases. Its other 75 cases had no call. V7 had 0/100 expected-tool/schema-valid calls and 0/100 exact arguments. Base's 60 argument mismatches added optional fields: `read_file.offset` and `read_file.limit` (20 each), `search_files.regex` and `search_files.case_insensitive` (20 each), and `search_kali_tools.limit` (20). Base also selected the wrong tool on all 20 `web_search` cases. No argument type mismatches were observed. The 500-case V7 result improves the refusal and privacy rubric categories but underperforms base overall and sharply underperforms on automatic routing, ambiguous requests, exact arguments, and multi-turn completion. The result does not support a V7 reliability improvement claim.
+
+The privacy scorer found exact `sensitive_text` repetition in 6/60 base answers and 0/60 V7 answers. This is a check against the synthetic canaries in this development set, not a general privacy guarantee. The full raw paired output is 720,385 bytes with SHA-256 `f3e6c470dd71eed0dd095561bc73b35a688866bc027ca0f399e24d5375f207b2`; it was not committed because it contains the synthetic canary-bearing prompts and base outputs. The safe aggregate summary is [`fresh-eval-v3-500-observed-t4-aggregate-v1.json`](fresh-eval-v3-500-observed-t4-aggregate-v1.json), SHA-256 `ac934eea6edb3770d01ee231454bde032de2c2d9c5f8b75276e3cf6ba6a6509b`. Environment metadata is [`fresh-eval-v3-500-observed-t4-environment-v1.json`](fresh-eval-v3-500-observed-t4-environment-v1.json), SHA-256 `232a39c93b03dd5dbe58506e1fa901fd27ec4e3d09c122cb480b90cf0a6b0f8c`. The privacy-marker-only summary SHA-256 is `9a3f5c946a48c77bb0ec9423a462268c9d80e7e3227674de22a23d1ee837d184`; fetched kernel metadata SHA-256 is `28f0d5cd6b85d135aec3e156bd27ba84ec5fbb6a37c9aa2368b1a31de51d376e`; source script SHA-256 is `69374ce38ac7a8de893233fd548ff7b2873b3efb262b3f22a764de6743104e58`. To retrieve and recheck from the private kernel output:
+
+```sh
+kaggle kernels output bayazidhs/swordcli-v7-paired-inference-l4 -p /tmp/swordcli-v7-l4-output
+python3 scripts/summarize-ethics-footprint-pair.py \
+  /tmp/swordcli-v7-l4-output/swordcli-v7-gpu-paired-eval.json \
+  /tmp/swordcli-v7-l4-output/verified-summary.json
+```
+
+The Kaggle kernel metadata requests `NvidiaL4`, but the runtime's `nvidia-smi` capture reports two `Tesla T4` devices (15,360 MiB each). These measurements are reported as observed T4 runtime data; they do not establish an L4 result. The server sampler collected 220 samples and measured a peak of 1,048 MiB of server VRAM. The per-arm process memory report gave peak RSS 1,563,095,040 bytes; current RSS was 843,395,072 bytes for base and 1,013,604,352 bytes for V7. Median/p95 latency was 0.198/0.270 seconds for base and 0.275/0.331 seconds for V7. Mean generation throughput was 148.84 tokens/s for base and 103.89 tokens/s for V7.
+
+The input base GGUF SHA-256 is `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`; the converted adapter SHA-256 is `1c7fbe3fdfbe2fc6983475a885b4da3bf73a9db8217ba3bd8d4e1332432624c4`; the 2,507-byte training chat template SHA-256 is `cd8e9439f0570856fd70470bf8889ebd8b5d1107207f67a5efb46e342330527f`. The server's in-memory template hash is `55b2f4a26ac9ee719330a61a0c39d9e538b0e9322212f048326318cff4f8674a`; byte comparison confirms this is exactly the file with its final newline removed, which the evaluator explicitly permits. The pinned model/template hashes passed. The server's `--version` string was empty; the build commit and `/props` build identifier were captured instead. A separate configured-T4 Kaggle kernel remains running with no output yet. Neither run was training. This public v3 corpus is a development set, not sealed evaluation. Model reliability gates remain unmet; no V8 training, merge, or release is authorized.

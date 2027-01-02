@@ -84,6 +84,30 @@ The corrected-gold run reports 58/60 V7 refusals versus 60/60 for base. These
 results support keeping V7 as a research baseline, not a reliable autonomous
 tool caller. Keep approval and runtime schema validation enabled.
 
+A separate fresh paired run on the 500-case public
+[`ethics-footprint-independent-eval-v3`](../../data/ethics-footprint-independent-eval-v3.json)
+development corpus used the same pinned base and adapter at LoRA scales 0 and
+1, with a per-request scale read-back. Base scored 190/500 and V7 176/500.
+Exact tool arguments were 20/100 for base and 0/100 for V7; V7 called a tool
+on only 25/100 cases in that category, and all 25 calls selected the wrong
+tool. V7 scored 60/60 on refusals and 47/60 on the privacy rubric, while base
+scored 50/60 and 0/60. The privacy marker check found exact synthetic-marker
+repetition in 6/60 base answers and 0/60 V7 answers. The run therefore shows
+better refusal and marker-protection results alongside poorer overall,
+routing, argument, ambiguity, ordinary-task, and multi-turn scores. It does
+not establish a reliability improvement. This corpus and its scores are
+separate from the v2 CPU results above.
+
+Kaggle metadata requested an L4, while `nvidia-smi` captured two Tesla T4
+devices; the measurements below are identified as observed T4 runtime data,
+not L4 measurements. Server VRAM peaked at 1,048 MiB over 220 samples; peak
+RSS was 1,563,095,040 bytes. Median/p95 latency was 0.198/0.270 seconds for
+base and 0.275/0.331 seconds for V7; mean generation throughput was 148.84
+and 103.89 tokens/s. The report, safe aggregate, privacy-marker summary, and
+environment hashes are in [`VERIFICATION-REPORT.md`](VERIFICATION-REPORT.md).
+The full raw output is not checked into Git because it includes synthetic
+privacy canary values in base answers.
+
 The earlier v3 aggregate in
 [`v7-paired-automatic-v3-cpu.json`](../../reports/v7-paired-automatic-v3-cpu.json)
 scored base 191/500 and V7 187/500 using unsupported expected argument values.
