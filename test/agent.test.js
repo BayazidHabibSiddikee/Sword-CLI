@@ -103,6 +103,10 @@ test('runTurn returns a redacted execution ledger for completed calls', async ()
     { tool: 'read_file', status: 'succeeded', resultState: 'returned' },
     { tool: 'write_file', status: 'blocked', resultState: 'error' },
   ]);
+  assert.deepEqual(result.execution.map(({ evidence, findingVerification, errorCategory }) => ({ evidence, findingVerification, errorCategory })), [
+    { evidence: { state: 'returned', kind: 'file_content', reference: 'safe-1' }, findingVerification: 'not_independently_verified', errorCategory: undefined },
+    { evidence: { state: 'unavailable', kind: 'none', reference: null }, findingVerification: 'not_verified', errorCategory: 'permission_or_scope_denied' },
+  ]);
   assert.doesNotMatch(JSON.stringify(result.execution), /SENSITIVE|private reason|secret\.txt/);
 });
 
@@ -397,6 +401,8 @@ test('aborted turn checkpoints synthetic tool results for every unanswered call'
   } catch (error) { abortError = error; }
   assert.ok(abortError);
   assert.deepEqual(abortError.execution.map(item => item.status), ['skipped', 'skipped']);
+  assert.ok(abortError.execution.every(item => item.errorCategory === 'not_executed'
+    && item.evidence.state === 'unavailable' && item.findingVerification === 'not_verified'));
   const toolMessages = checkpoint.filter(message => message.role === 'tool');
   assert.deepEqual(toolMessages.map(message => message.tool_call_id).sort(), ['a', 'b']);
   for (const message of toolMessages) assert.deepEqual(JSON.parse(message.content), { error: 'aborted' });

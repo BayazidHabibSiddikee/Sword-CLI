@@ -488,18 +488,58 @@ function requiredToolGroundedText(text, execution, requiredTool) {
 }
 
 function executionRecord(call, outcome, index) {
-  if (!outcome) return { id: call?.id ?? null, tool: call?.function?.name ?? null, status: 'skipped', resultState: 'empty' };
+  if (!outcome) return {
+    id: call?.id ?? null,
+    tool: call?.function?.name ?? null,
+    status: 'skipped',
+    errorCategory: 'not_executed',
+    resultState: 'empty',
+    evidence: { state: 'unavailable', kind: 'none', reference: null },
+    findingVerification: 'not_verified',
+  };
   const result = outcome.result;
   const errorText = typeof result?.error === 'string' ? result.error : '';
   const blocked = /(?:action denied|denied by the current approval|\[scope\])/i.test(errorText);
+  const status = outcome.ok ? 'succeeded' : (blocked ? 'blocked' : 'failed');
+  const tool = call?.function?.name ?? null;
+  const hasEvidence = outcome.ok && result != null;
   return {
     id: call?.id ?? null,
-    tool: call?.function?.name ?? null,
-    status: outcome.ok ? 'succeeded' : (blocked ? 'blocked' : 'failed'),
+    tool,
+    status,
+    ...(outcome.ok ? {} : { errorCategory: blocked ? 'permission_or_scope_denied' : executionErrorCategory(errorText) }),
     durationMs: Number.isFinite(outcome.ms) ? outcome.ms : 0,
     resultState: result == null ? 'empty' : (outcome.ok ? 'returned' : 'error'),
     callIndex: Number.isInteger(outcome.index) ? outcome.index : index,
+    evidence: {
+      state: hasEvidence ? 'returned' : 'unavailable',
+      kind: hasEvidence ? evidenceKind(tool) : 'none',
+      reference: hasEvidence && typeof call?.id === 'string' ? call.id : null,
+    },
+    // A successful tool result records an observation. It does not by itself
+    // establish that an interpretation or finding is correct.
+    findingVerification: hasEvidence ? 'not_independently_verified' : 'not_verified',
   };
+}
+
+function executionErrorCategory(errorText) {
+  if (/\b(?:timed?\s*out|timeout)\b/i.test(errorText)) return 'timeout';
+  if (/\b(?:abort(?:ed)?|cancel(?:led|ed))\b/i.test(errorText)) return 'aborted';
+  if (/\b(?:invalid|malformed)\s+(?:tool\s+)?arguments?\b|\bschema\b/i.test(errorText)) return 'invalid_arguments';
+  return 'tool_error';
+}
+
+function evidenceKind(tool) {
+  switch (tool) {
+    case 'read_file': return 'file_content';
+    case 'read_pdf': return 'document_text';
+    case 'run_command': return 'command_output';
+    case 'list_files': return 'filesystem_listing';
+    case 'search_files': return 'search_results';
+    case 'fetch_web':
+    case 'web_search': return 'web_result';
+    default: return 'tool_result';
+  }
 }
 
 function normalizeReadTarget(target) {
