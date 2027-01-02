@@ -145,6 +145,16 @@ and licenses are recorded in `cli/skills/ethics-footprint/library/SOURCE.json`.
 The third-party applications themselves and a private fraud complaint PDF are
 not included.
 
+SwordCLI also bundles six original HexStrike-inspired review guides for
+defensive assessment results: general, web application, cloud/container,
+forensics, network exposure, and dependency/advisory reviews. These guides
+help analyze supplied reports and artifacts; they do not install or invoke
+HexStrike AI or launch scans. They are available through normal skill
+discovery and stay outside the V7 Security Mode catalog. The upstream
+[HexStrike AI repository](https://github.com/0x4m4/hexstrike-ai) provides an
+MCP security-testing framework and capability catalog, not a standalone
+SwordCLI skill pack.
+
 ### Engineering skill bundle
 
 To build a portable bundle of the embedded, analog/digital electronics,
